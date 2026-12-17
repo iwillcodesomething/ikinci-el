@@ -7,7 +7,8 @@ import sys
 from urllib.parse import unquote
 from typing import List, Optional
 
-from .ayristir import html_ayristir, metin_ayristir
+from . import eklenti
+from .ayristir import metin_ayristir
 from .cek import Cekici, EngelHatasi
 from .depo import Depo
 from .foto import FotoHatasi, dhash, ozet_metin, pillow_var
@@ -71,7 +72,7 @@ def komut_ara(a) -> int:
             engelli += 1
             print(f"{ad}: ENGEL: {e}")
             continue
-        print(_ozet(ad, _kaydet(depo, html_ayristir(html, url), ad)))
+        print(_ozet(ad, _kaydet(depo, eklenti.ayristir(ad, html, url), ad)))
     depo.kapat()
     return 3 if hedefler and engelli == len(hedefler) else 0
 
@@ -93,7 +94,7 @@ def _girdileri_kaydet(depo: Depo, a) -> List[str]:
         kaynak = a.kaynak or (kaynak_bul(a.url).ad if a.url else "diger")
         dizin = None
         if "<html" in icerik[:5000].lower() or "<script" in icerik[:20000].lower():
-            hamlar = html_ayristir(icerik, a.url or "")
+            hamlar = eklenti.ayristir(kaynak, icerik, a.url or "")
             dizin = os.path.dirname(os.path.abspath(g)) if g != "-" else None
         else:
             hamlar = metin_ayristir(icerik)
@@ -166,13 +167,30 @@ def komut_rapor(a) -> int:
 def komut_kaynaklar(a) -> int:
     for k in KAYNAKLAR.values():
         yol = "yalnızca kullanıcı girdisi" if k.erisim == KULLANICI else "otomatik + kullanıcı girdisi"
-        print(f"- {k.ad}: {yol}. {k.not_}")
+        ek = f" [eklenti: {os.path.basename(eklenti.YUKLU[k.ad].dosya)}]" if k.ad in eklenti.YUKLU else ""
+        print(f"- {k.ad}: {yol}. {k.not_}{ek}")
     return 0
+
+
+def komut_kaynak_test(a) -> int:
+    with open(a.dosya, encoding="utf-8", errors="replace") as f:
+        html = f.read()
+    sonuc = eklenti.saglik(a.kaynak, html, a.url or "")
+    if a.json:
+        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+    else:
+        print(f"{sonuc['kaynak']}: {sonuc['durum']}. {sonuc['gecerli']}/{sonuc['ham']} ilan geçerli"
+              f"{' (eklenti ayrıştırıcısı)' if sonuc['kanca'] else ' (genel ayrıştırıcı)'}.")
+        for alan, oran in sonuc["kapsam"].items():
+            print(f"  - {alan}: %{round(oran * 100)}")
+    return 0 if sonuc["gecerli"] else 1
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="ikinciel", description="İkinci el ilan toplama ve analiz")
     p.add_argument("--db", default=None, help="SQLite yolu (varsayılan ~/.ikinciel/ilanlar.db)")
+    p.add_argument("--eklenti-dizini", default=os.environ.get("IKINCIEL_EKLENTI_DIZINI"),
+                   help="Eklenti .py dosyalarının dizini (varsayılan: IKINCIEL_EKLENTI_DIZINI, yoksa yüklenmez)")
     alt = p.add_subparsers(dest="komut", required=True)
 
     s = alt.add_parser("ara", help="Otomatik izinli kaynaklarda arama sayfasını çeker")
@@ -211,5 +229,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     s = alt.add_parser("kaynaklar", help="Kaynakları ve erişim yollarını listeler")
     s.set_defaults(f=komut_kaynaklar)
 
+    s = alt.add_parser("kaynak-test", help="Kayıtlı bir sayfanın kaynakla ne kadar iyi okunduğunu ölçer")
+    s.add_argument("dosya")
+    s.add_argument("--kaynak", required=True)
+    s.add_argument("--url")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_kaynak_test)
+
     a = p.parse_args(argv)
+    for hata in eklenti.yukle_dizin(a.eklenti_dizini):
+        print(f"Eklenti atlandı: {hata}", file=sys.stderr)
     return a.f(a)
