@@ -1,0 +1,30 @@
+---
+name: ikinci-el
+description: Türkiye ikinci el ilan pazarlarındaki (letgo, Dolap, Gardrops, hepsiburada, n11, Getmobil; sahibinden, arabam ve Facebook Marketplace için kullanıcının kaydettiği sayfa veya yapıştırdığı metin) ilanları toplar, normalleştirir, SQLite'ta saklar ve Türkçe fiyat/fırsat/şüphe raporu üretir. "X için en uygun fiyat", "bu ilan değer mi", "şüpheli ilan var mı" gibi isteklerde kullan.
+---
+
+# ikinci-el
+
+## Ne zaman kullanılır
+
+- "S25+ için en uygun fiyat ne?", "bu ilan değer mi?", "şüpheli ilan var mı?", "iPhone 13 piyasası ne durumda?"
+
+## Sınırlar (her durumda)
+
+- CAPTCHA, Cloudflare veya başka bot korumasını aşma; kimlik/tarayıcı taklidi yapma; giriş gerektiren sayfa çekme.
+- Engel mesajı gelirse yeniden deneme yapma. Kullanıcıdan sayfayı tarayıcıda açıp kaydetmesini (Ctrl+S, "Web sayfası, yalnızca HTML") veya ilan metnini yapıştırmasını iste.
+- Satıcı adı, telefonu veya profil bağlantısını rapora yazma.
+- sahibinden.com, arabam.com ve Facebook Marketplace yalnızca kullanıcının verdiği dosya veya metinle çalışır (bkz. docs/ERISIM.md).
+
+## Akış
+
+1. Toplama
+   - Otomatik kaynak: `python -m ikinciel ara "galaxy s25+" --kaynak letgo,dolap`
+   - Kullanıcı tarayıcıdaki arama adresini verdiyse: `python -m ikinciel ara --url "<adres>"`
+   - Kayıtlı sayfa veya metin: `python -m ikinciel ekle dosya.html --kaynak sahibinden` ya da metni `--metin -` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
+2. Rapor: `python -m ikinciel rapor "galaxy s25+"` (JSON için `--json`).
+3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar, şüpheli düşük fiyatlar, hangi kaynakların okunamadığı.
+
+## Kaynak listesi
+
+`python -m ikinciel kaynaklar` her kaynağın erişim yolunu gösterir.
