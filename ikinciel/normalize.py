@@ -11,6 +11,11 @@ def kucuk(s: str) -> str:
     return (s or "").translate(TR_KUCUK).lower()
 
 
+def katla(s: str) -> str:
+    """Eşleştirme için: Türkçe küçük harf + ı/i farkını yok say ("IBAN" ile "iban" eşleşsin)."""
+    return kucuk(s).replace("ı", "i")
+
+
 # --- kişisel veri ---
 TELEFON = re.compile(r"(?:\+?90[\s.-]?|0)?\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
 EPOSTA = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -128,9 +133,9 @@ def hafiza_bul(metin: str) -> Optional[int]:
 
 
 def durum_bul(*metinler: str) -> Optional[str]:
-    k = kucuk(" ".join(m for m in metinler if m)).replace("https://schema.org/", "").replace("http://schema.org/", "")
+    k = katla(" ".join(m for m in metinler if m)).replace("https://schema.org/", "").replace("http://schema.org/", "")
     for ad, kelimeler in DURUMLAR:
-        if any(w in k for w in kelimeler):
+        if any(katla(w) in k for w in kelimeler):
             return ad
     return None
 

@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS fiyat_gecmisi (
     fiyat REAL NOT NULL,
     zaman TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS foto_ozetleri (
+    ilan_id TEXT NOT NULL REFERENCES ilanlar(id),
+    ozet TEXT NOT NULL,
+    UNIQUE(ilan_id, ozet)
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -75,6 +80,16 @@ class Depo:
                 self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (satir["id"], satir["fiyat"], zaman))
                 return "fiyat_degisti"
             return "ayni"
+
+    def foto_ekle(self, ilan_id: str, ozet: str) -> None:
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO foto_ozetleri VALUES (?,?)", (ilan_id, ozet))
+
+    def foto_ozetleri(self) -> Dict[str, List[int]]:
+        sonuc: Dict[str, List[int]] = {}
+        for r in self.db.execute("SELECT ilan_id, ozet FROM foto_ozetleri"):
+            sonuc.setdefault(r["ilan_id"], []).append(int(r["ozet"], 16))
+        return sonuc
 
     def kapat(self) -> None:
         self.db.close()

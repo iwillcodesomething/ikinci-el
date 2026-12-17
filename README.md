@@ -7,7 +7,8 @@ Türkiye'deki ikinci el ilan pazarlarındaki ilanları toplayan, karşılaştır
 - İlanları toplar: izin verilen kaynaklardan kibar çekiciyle, diğerlerinden kullanıcının kaydettiği sayfa veya yapıştırdığı metinle.
 - Normalleştirir: marka, model, hafıza, durum, fiyat (TL), araçlar için yıl ve km.
 - SQLite'ta saklar ve fiyat geçmişini tutar.
-- Türkçe rapor üretir: fiyat aralığı (medyan, çeyrekler), fırsat ilanları, piyasanın çok altındaki şüpheli fiyatlar.
+- Türkçe rapor üretir: fiyat aralığı (medyan, çeyrekler), duruma göre fırsat skoru, aykırı fiyatlar, fiyat düşürenler, haftalık eğilim.
+- Şüphe işaretlerini bulur: piyasanın çok altı fiyat, kapora/önce ödeme gibi kalıplar, başlık–açıklama çelişkisi, kopya veya stok fotoğraf.
 
 ## Kaynaklar ve kullanım şartları
 
@@ -36,6 +37,8 @@ python -m ikinciel ara --url "https://www.letgo.com/..."      # tarayıcıdaki a
 python -m ikinciel ekle kayitli-sayfa.html --kaynak sahibinden
 pbpaste | python -m ikinciel ekle --metin --kaynak arabam     # yapıştırılan metin, ilanlar '---' ile ayrılır
 python -m ikinciel rapor "galaxy s25+ 256gb"                  # --json ile makine okunur çıktı
+python -m ikinciel incele ilan.html                            # "bu ilan değer mi?" + şüphe işaretleri
+python -m ikinciel foto <ilan_id> foto1.jpg foto2.jpg          # kopya foto tespiti için (Pillow gerekir)
 ```
 
 Testler: `python -m unittest discover -s tests -t .`
