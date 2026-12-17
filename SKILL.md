@@ -18,7 +18,7 @@ description: Türkiye ikinci el ilan pazarlarındaki (letgo, Dolap, Gardrops, he
 
 ## Akış
 
-Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Python 3.9+ yeterli; ek paket gerekmez. Veritabanı varsayılan olarak `~/.ikinciel/ilanlar.db`; değiştirmek için komuttan önce `--db yol` ver.
+Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Python 3.10+ yeterli; ek paket gerekmez. Veritabanı varsayılan olarak `~/.ikinciel/ilanlar.db`; değiştirmek için komuttan önce `--db yol` ver.
 
 1. Toplama
    - Otomatik kaynak: `python -m ikinciel ara "galaxy s25+" --kaynak letgo,dolap`

@@ -27,7 +27,7 @@ Skill her durumda robots.txt'e uyar, dürüst bir User-Agent kullanır, CAPTCHA 
 
 ## Kullanım
 
-Python 3.9+ yeterli, ek paket gerekmez.
+Python 3.10+ yeterli, ek paket gerekmez.
 
 ```
 python -m ikinciel kaynaklar
