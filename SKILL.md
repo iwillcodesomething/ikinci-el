@@ -18,11 +18,14 @@ description: Türkiye ikinci el ilan pazarlarındaki (letgo, Dolap, Gardrops, he
 
 ## Akış
 
+Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Python 3.9+ yeterli; ek paket gerekmez. Veritabanı varsayılan olarak `~/.ikinciel/ilanlar.db`; değiştirmek için komuttan önce `--db yol` ver.
+
 1. Toplama
    - Otomatik kaynak: `python -m ikinciel ara "galaxy s25+" --kaynak letgo,dolap`
    - Kullanıcı tarayıcıdaki arama adresini verdiyse: `python -m ikinciel ara --url "<adres>"`
-   - Kayıtlı sayfa veya metin: `python -m ikinciel ekle dosya.html --kaynak sahibinden` ya da metni `--metin -` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
+   - Kayıtlı sayfa veya metin: `python -m ikinciel ekle dosya.html --kaynak sahibinden` ya da metni `--metin` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
 2. Rapor: `python -m ikinciel rapor "galaxy s25+"` (JSON için `--json`).
+   - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
 3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar, şüpheli düşük fiyatlar, hangi kaynakların okunamadığı.
 
 ## Kaynak listesi

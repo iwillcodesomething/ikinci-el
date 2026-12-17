@@ -1,0 +1,92 @@
+"""SQLite deposu: ilanlar ve fiyat geçmişi (K-09)."""
+
+import json
+import os
+import sqlite3
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+SEMA = """
+CREATE TABLE IF NOT EXISTS ilanlar (
+    id TEXT PRIMARY KEY,
+    kaynak TEXT NOT NULL,
+    url TEXT,
+    baslik TEXT NOT NULL,
+    fiyat REAL NOT NULL,
+    para_birimi TEXT NOT NULL,
+    marka TEXT,
+    model TEXT,
+    hafiza_gb INTEGER,
+    durum TEXT,
+    yil INTEGER,
+    km INTEGER,
+    konum TEXT,
+    aciklama TEXT,
+    gorseller TEXT,
+    ilan_tarihi TEXT,
+    ilk_gorulme TEXT NOT NULL,
+    son_gorulme TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fiyat_gecmisi (
+    ilan_id TEXT NOT NULL REFERENCES ilanlar(id),
+    fiyat REAL NOT NULL,
+    zaman TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
+CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
+"""
+
+ALANLAR = ("id", "kaynak", "url", "baslik", "fiyat", "para_birimi", "marka", "model", "hafiza_gb",
+           "durum", "yil", "km", "konum", "aciklama", "gorseller", "ilan_tarihi")
+
+
+def simdi() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Depo:
+    def __init__(self, yol: Optional[str] = None):
+        yol = yol or os.path.expanduser("~/.ikinciel/ilanlar.db")
+        if yol != ":memory:":
+            os.makedirs(os.path.dirname(os.path.abspath(yol)), exist_ok=True)
+        self.db = sqlite3.connect(yol)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SEMA)
+
+    def kaydet(self, ilan: Dict, zaman: Optional[str] = None) -> str:
+        """'yeni', 'fiyat_degisti' veya 'ayni' döner."""
+        zaman = zaman or simdi()
+        satir = dict(ilan)
+        satir["gorseller"] = json.dumps(satir.get("gorseller") or [], ensure_ascii=False)
+        eski = self.db.execute("SELECT fiyat FROM ilanlar WHERE id=?", (satir["id"],)).fetchone()
+        with self.db:
+            if eski is None:
+                self.db.execute(
+                    f"INSERT INTO ilanlar ({','.join(ALANLAR)}, ilk_gorulme, son_gorulme) "
+                    f"VALUES ({','.join('?' * len(ALANLAR))}, ?, ?)",
+                    [satir.get(a) for a in ALANLAR] + [zaman, zaman])
+                self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (satir["id"], satir["fiyat"], zaman))
+                return "yeni"
+            guncel = [a for a in ALANLAR if a != "id"]
+            self.db.execute(
+                f"UPDATE ilanlar SET {','.join(a + '=?' for a in guncel)}, son_gorulme=? WHERE id=?",
+                [satir.get(a) for a in guncel] + [zaman, satir["id"]])
+            if abs(eski["fiyat"] - satir["fiyat"]) > 0.005:
+                self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (satir["id"], satir["fiyat"], zaman))
+                return "fiyat_degisti"
+            return "ayni"
+
+    def kapat(self) -> None:
+        self.db.close()
+
+    def ilanlar(self) -> List[Dict]:
+        sonuc = []
+        for r in self.db.execute("SELECT * FROM ilanlar"):
+            d = dict(r)
+            d["gorseller"] = json.loads(d["gorseller"] or "[]")
+            sonuc.append(d)
+        return sonuc
+
+    def gecmis(self, ilan_id: str) -> List[Dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT fiyat, zaman FROM fiyat_gecmisi WHERE ilan_id=? ORDER BY zaman", (ilan_id,))]
