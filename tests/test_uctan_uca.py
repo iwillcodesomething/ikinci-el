@@ -36,7 +36,8 @@ class UctanUcaTesti(unittest.TestCase):
         self.assertEqual(a["aykiri_yuksek"], [])  # 45.000 TL sıfır: durum farkı aykırı sayılmaz
         kod, md = calistir("--db", self.db, "rapor", "galaxy s25+ 256gb")
         self.assertIn("Medyan: **40.200 TL**", md)
-        self.assertIn("Piyasanın çok altında", md)
+        self.assertIn("Şüphe işaretleri", md)
+        self.assertIn("kapora", md)
         self.assertNotIn("0555 123 45 67", md)
 
     def test_fiyat_gecmisi(self):

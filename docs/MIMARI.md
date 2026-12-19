@@ -11,8 +11,11 @@ kullanıcı isteği ("S25+ için en uygun fiyat")
   cek.py         kibar çekici: robots.txt, hız sınırı, önbellek, engel tespiti
   ayristir.py    HTML/metin → JSON-LD, gömülü JSON, OpenGraph, düz metin → ham ilan
   normalize.py   marka, model, hafıza, durum, fiyat (TL), yıl, km; kişisel veri maskeleme
-  depo.py        SQLite: ilanlar + fiyat_gecmisi
-  rapor.py       istatistik + Türkçe Markdown veya JSON
+  depo.py        SQLite: ilanlar + fiyat_gecmisi + foto_ozetleri
+  fiyat.py       dayanıklı istatistik, aykırı değer, fırsat skoru, eğilim (V2)
+  supheli.py     şüphe kuralları, metin çelişkisi, kopya fotoğraf (V3)
+  foto.py        dHash algısal özet (Pillow isteğe bağlı)
+  rapor.py       sorgu raporu ve tek ilan incelemesi, Türkçe Markdown veya JSON
 ```
 
 ## Veri akışı

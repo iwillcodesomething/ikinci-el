@@ -25,8 +25,10 @@ Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Pyt
    - Kullanıcı tarayıcıdaki arama adresini verdiyse: `python -m ikinciel ara --url "<adres>"`
    - Kayıtlı sayfa veya metin: `python -m ikinciel ekle dosya.html --kaynak sahibinden` ya da metni `--metin` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
 2. Rapor: `python -m ikinciel rapor "galaxy s25+"` (JSON için `--json`).
+   - "Bu ilan değer mi?" sorusunda: `python -m ikinciel incele ilan.html` veya metni `incele --metin` ile ver. Önce aynı model için `ara`/`ekle` ile ilan toplanmışsa karşılaştırma daha güvenilir olur.
+   - Kullanıcı ilan fotoğraflarını dosya olarak verdiyse: `python -m ikinciel foto <ilan_id> foto1.jpg ...` (Pillow gerekir; yoksa bu adımı atla).
    - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
-3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru tahmindir; kesin değer gibi sunma.
+3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru ve şüphe skoru tahmindir; kesin hüküm gibi sunma, şüphe gerekçelerini aynen aktar.
 
 ## Kaynak listesi
 

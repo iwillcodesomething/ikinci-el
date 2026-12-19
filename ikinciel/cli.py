@@ -2,25 +2,40 @@
 
 import argparse
 import json
+import os
 import sys
+from urllib.parse import unquote
 from typing import List, Optional
 
 from .ayristir import html_ayristir, metin_ayristir
 from .cek import Cekici, EngelHatasi
 from .depo import Depo
+from .foto import FotoHatasi, dhash, ozet_metin, pillow_var
 from .kaynaklar import KAYNAKLAR, KULLANICI, kaynak_bul
 from .normalize import normalize
-from .rapor import analiz, markdown
+from .rapor import analiz, incele, incele_markdown, markdown
 
 
-def _kaydet(depo: Depo, hamlar, kaynak: str) -> dict:
-    sayac = {"yeni": 0, "fiyat_degisti": 0, "ayni": 0, "atlandi": 0}
+def _kaydet(depo: Depo, hamlar, kaynak: str, html_dizini: str = None) -> dict:
+    """Ham ilanları kaydeder. Kayıtlı HTML'in yanındaki yerel fotoğrafların özetini çıkarır (K-18)."""
+    sayac = {"yeni": 0, "fiyat_degisti": 0, "ayni": 0, "atlandi": 0, "idler": []}
     for h in hamlar:
         n = normalize(h, kaynak)
         if n is None:
             sayac["atlandi"] += 1
             continue
         sayac[depo.kaydet(n)] += 1
+        sayac["idler"].append(n["id"])
+        if html_dizini and pillow_var():
+            for g in n["gorseller"]:
+                if g.startswith(("http:", "https:", "data:")):
+                    continue
+                yol = os.path.normpath(os.path.join(html_dizini, unquote(g)))
+                if os.path.isfile(yol):
+                    try:
+                        depo.foto_ekle(n["id"], ozet_metin(dhash(yol)))
+                    except FotoHatasi:
+                        pass
     return sayac
 
 
@@ -61,38 +76,86 @@ def komut_ara(a) -> int:
     return 3 if hedefler and engelli == len(hedefler) else 0
 
 
-def komut_ekle(a) -> int:
-    depo = Depo(a.db)
+def _girdileri_kaydet(depo: Depo, a) -> List[str]:
     girdiler = list(a.dosya or [])
     if a.metin:
         girdiler.append("-")
     if not girdiler:
-        print("Dosya veya --metin - gerekli.", file=sys.stderr)
-        return 2
+        print("Dosya veya --metin gerekli.", file=sys.stderr)
+        return None
+    idler = []
     for g in girdiler:
         if g == "-":
             icerik = sys.stdin.read()
         else:
             with open(g, encoding="utf-8", errors="replace") as f:
                 icerik = f.read()
-        kaynak = a.kaynak or "diger"
+        kaynak = a.kaynak or (kaynak_bul(a.url).ad if a.url else "diger")
+        dizin = None
         if "<html" in icerik[:5000].lower() or "<script" in icerik[:20000].lower():
             hamlar = html_ayristir(icerik, a.url or "")
-            if not a.kaynak and a.url:
-                kaynak = kaynak_bul(a.url).ad
+            dizin = os.path.dirname(os.path.abspath(g)) if g != "-" else None
         else:
             hamlar = metin_ayristir(icerik)
-        print(_ozet(kaynak if g == "-" else f"{kaynak} ({g})", _kaydet(depo, hamlar, kaynak)))
+        sayac = _kaydet(depo, hamlar, kaynak, dizin)
+        idler += sayac["idler"]
+        print(_ozet(kaynak if g == "-" else f"{kaynak} ({g})", sayac))
+    return idler
+
+
+def komut_ekle(a) -> int:
+    depo = Depo(a.db)
+    idler = _girdileri_kaydet(depo, a)
     depo.kapat()
+    return 2 if idler is None else 0
+
+
+def komut_incele(a) -> int:
+    depo = Depo(a.db)
+    idler = _girdileri_kaydet(depo, a)
+    if idler is None:
+        depo.kapat()
+        return 2
+    tum = depo.ilanlar()
+    fotolar = depo.foto_ozetleri()
+    depo.kapat()
+    harita = {i["id"]: i for i in tum}
+    sonuclar = [incele(harita[i], tum, fotolar) for i in dict.fromkeys(idler) if i in harita]
+    if not sonuclar:
+        print("İlan okunamadı: başlık ve fiyat bulunamadı.")
+        return 1
+    if a.json:
+        print(json.dumps(sonuclar, ensure_ascii=False, indent=2))
+    else:
+        print("\n\n".join(incele_markdown(x) for x in sonuclar))
     return 0
+
+
+def komut_foto(a) -> int:
+    depo = Depo(a.db)
+    if a.ilan_id not in {i["id"] for i in depo.ilanlar()}:
+        print(f"İlan bulunamadı: {a.ilan_id}", file=sys.stderr)
+        depo.kapat()
+        return 2
+    kod = 0
+    for yol in a.dosyalar:
+        try:
+            depo.foto_ekle(a.ilan_id, ozet_metin(dhash(yol)))
+            print(f"{yol}: özet eklendi")
+        except FotoHatasi as e:
+            print(f"{yol}: {e}", file=sys.stderr)
+            kod = 1
+    depo.kapat()
+    return kod
 
 
 def komut_rapor(a) -> int:
     depo = Depo(a.db)
     ilanlar = depo.ilanlar()
     gecmis = {i["id"]: depo.gecmis(i["id"]) for i in ilanlar}
+    fotolar = depo.foto_ozetleri()
     depo.kapat()
-    sonuc = analiz(ilanlar, a.sorgu, gecmis)
+    sonuc = analiz(ilanlar, a.sorgu, gecmis, fotolar)
     if a.json:
         print(json.dumps(sonuc, ensure_ascii=False, indent=2))
     else:
@@ -125,6 +188,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--kaynak", help="Kaynak adı (sahibinden, arabam, facebook, ...)")
     s.add_argument("--url", help="Kayıtlı sayfanın asıl adresi")
     s.set_defaults(f=komut_ekle)
+
+    s = alt.add_parser("incele", help="Tek ilanı ekler, piyasayla karşılaştırır ve şüphe işaretlerini verir")
+    s.add_argument("dosya", nargs="*")
+    s.add_argument("--metin", action="store_true", help="Metni stdin'den oku")
+    s.add_argument("--kaynak")
+    s.add_argument("--url")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_incele)
+
+    s = alt.add_parser("foto", help="Yerel fotoğrafların algısal özetini bir ilana ekler (Pillow gerekir)")
+    s.add_argument("ilan_id")
+    s.add_argument("dosyalar", nargs="+")
+    s.set_defaults(f=komut_foto)
 
     s = alt.add_parser("rapor", help="Sorguya göre fiyat raporu")
     s.add_argument("sorgu")
