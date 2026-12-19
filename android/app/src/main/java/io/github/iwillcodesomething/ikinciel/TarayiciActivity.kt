@@ -24,7 +24,7 @@ import org.json.JSONObject
  * Açılan sayfa yüklenince ekrandaki HTML okunur ve Python motoruna verilir.
  *
  * İsteğe bağlı "Otomatik gez" (varsayılan kapalı, K-34): yalnızca kullanıcı açınca, sonuç sayfasındaki
- * ilanları ve sonraki sayfayı sırayla açar. Sayfa başına en az 6 sn bekler, oturumda en çok 40 sayfa;
+ * ilanları ve sonraki sayfayı sırayla açar. Hız kullanıcı seçer (6/4/3 sn, 40/70/120 sayfa; K-35), ekran açık kalır;
  * doğrulama veya giriş sayfası çıkınca durur. Kullanıcının kendi isteğiyle, kendi oturumunda çalışan bir
  * tarayıcı aracı olduğu için robots.txt kontrolü yapılmaz (Ekrem'in kararı, K-34). Tarayıcı kimliği değiştirilmez,
  * tıklama/kaydırma taklidi, rastgele bekleme veya tespitten kaçma yoktur. Form doldurmaz.
@@ -33,8 +33,12 @@ class TarayiciActivity : Activity() {
     companion object {
         const val ADRES = "adres"
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
-        private const val OTOMATIK_ARALIK = 6000L // sayfalar arası sabit bekleme
-        private const val OTOMATIK_SINIR = 40 // oturum başına en çok sayfa
+        // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
+        private val HIZLAR = listOf(
+            Triple("Yavaş: 6 sn aralık, 40 sayfa", 6000L, 40),
+            Triple("Orta: 4 sn aralık, 70 sayfa", 4000L, 70),
+            Triple("Hızlı: 3 sn aralık, 120 sayfa (engel riski daha yüksek)", 3000L, 120),
+        )
         private val GIRIS = Regex("login|giris|uye-girisi|signin|oturum-ac", RegexOption.IGNORE_CASE)
     }
 
@@ -45,7 +49,8 @@ class TarayiciActivity : Activity() {
     private val okuma = Runnable { oku() }
     private lateinit var otoDugme: Button
     private var otomatik = false
-    private var uyariGosterildi = false
+    private var otomatikAralik = 6000L
+    private var otomatikSinir = 40
     private var gecisBekliyor = false
     private var acilanSayfa = 0
     private val kuyruk = ArrayDeque<String>()
@@ -165,15 +170,29 @@ class TarayiciActivity : Activity() {
     // ---------------- Otomatik gez (K-34) ----------------
 
     private fun otomatikSor() {
-        if (uyariGosterildi) { otomatikBaslat(); return }
+        var secim = 0
         AlertDialog.Builder(this)
             .setTitle("Otomatik gezme")
-            .setMessage("Açarsanız uygulama bu sitede sonuç sayfasındaki ilanları ve sonraki sayfayı sırayla kendisi açar.\n\n" +
-                "• Sayfa başına en az 6 saniye bekler, en çok 40 sayfa açar.\n" +
-                "• Doğrulama veya giriş sayfası çıkarsa durur; doğrulamayı siz geçersiniz.\n" +
-                "• Tarayıcı kimliği değiştirilmez, bot sanılmamak için hiçbir önlem alınmaz.\n\n" +
-                "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir.")
-            .setPositiveButton("Aç") { _, _ -> uyariGosterildi = true; otomatikBaslat() }
+            .setSingleChoiceItems(HIZLAR.map { it.first }.toTypedArray(), 0) { _, i -> secim = i }
+            .setPositiveButton("Devam") { _, _ -> riskSor(secim) }
+            .setNegativeButton("Vazgeç", null)
+            .show()
+    }
+
+    private fun riskSor(secim: Int) {
+        val (ad, aralik, sinir) = HIZLAR[secim]
+        val hizli = aralik < 6000L
+        AlertDialog.Builder(this)
+            .setTitle(if (hizli) "Engel riski artar" else "Otomatik gezme")
+            .setMessage("$ad\n\nUygulama bu sitede sonuç sayfasındaki ilanları ve sonraki sayfayı sırayla kendisi açar. " +
+                "Ekran açık kalır; telefonu bırakabilirsiniz. Doğrulama veya giriş sayfası çıkarsa durur, doğrulamayı siz geçersiniz.\n\n" +
+                (if (hizli) "Hızlı gezme sitenin sizi bot sanıp engelleme olasılığını artırır. " else "") +
+                "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir. Yine de açılsın mı?")
+            .setPositiveButton("Aç") { _, _ ->
+                otomatikAralik = aralik
+                otomatikSinir = sinir
+                otomatikBaslat()
+            }
             .setNegativeButton("Vazgeç", null)
             .show()
     }
@@ -181,6 +200,7 @@ class TarayiciActivity : Activity() {
     private fun otomatikBaslat() {
         if (web.url == null) return
         otomatik = true
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acilanSayfa = 0
         kuyruk.clear()
         otoDugme.text = "Durdur"
@@ -189,12 +209,22 @@ class TarayiciActivity : Activity() {
     }
 
     private fun durdur(mesaj: String) {
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val calisiyordu = otomatik
         otomatik = false
         gecisBekliyor = false
         kuyruk.clear()
         zamanlayici.removeCallbacksAndMessages(GECIS)
         if (::otoDugme.isInitialized) otoDugme.text = "Otomatik gez"
         durum.text = mesaj
+        if (calisiyordu && acilanSayfa > 0 && !isFinishing) {
+            AlertDialog.Builder(this)
+                .setTitle("Tarama durdu")
+                .setMessage("$mesaj\n\n$acilanSayfa sayfa açıldı. En iyi teklif sonuç ekranında hazır.")
+                .setPositiveButton("Sonuçlara git") { _, _ -> finish() }
+                .setNegativeButton("Burada kal", null)
+                .show()
+        }
     }
 
     private object GECIS
@@ -214,7 +244,7 @@ class TarayiciActivity : Activity() {
 
     private fun siradaki() {
         if (!otomatik || gecisBekliyor) return
-        if (acilanSayfa >= OTOMATIK_SINIR) { durdur("Oturum sınırı doldu ($OTOMATIK_SINIR sayfa)."); return }
+        if (acilanSayfa >= otomatikSinir) { durdur("Oturum sınırı doldu ($otomatikSinir sayfa)."); return }
         var hedef: String? = null
         while (kuyruk.isNotEmpty()) {
             val x = kuyruk.removeFirst()
@@ -227,8 +257,8 @@ class TarayiciActivity : Activity() {
             gecisBekliyor = false
             if (!otomatik) return@postAtTime
             acilanSayfa++
-            durum.text = "Otomatik: $acilanSayfa/$OTOMATIK_SINIR sayfa, sırada ${kuyruk.size}."
+            durum.text = "Otomatik: $acilanSayfa/$otomatikSinir sayfa, sırada ${kuyruk.size}."
             web.loadUrl(h)
-        }, GECIS, android.os.SystemClock.uptimeMillis() + OTOMATIK_ARALIK)
+        }, GECIS, android.os.SystemClock.uptimeMillis() + otomatikAralik)
     }
 }

@@ -38,7 +38,7 @@ Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le ay
 - İndir: [ikinci-el.apk](https://github.com/iwillcodesomething/ikinci-el/releases/latest/download/ikinci-el.apk) (telefonda açın, bilinmeyen kaynaklara izin verin).
 - **Ara:** ürünü yazın (ör. "Galaxy Tab S10+"). Getmobil arka planda taranır; sahibinden ve letgo düğmeleri aramayı uygulama içi tarayıcıda açar. Açtığınız sonuç ve ilan sayfaları kendiliğinden okunur.
 - **En iyi teklif:** her ilan gerekçeli artı/eksi puan alır (hasar, garanti, fatura, kutu, pil, fiyatın ortalamaya göre yeri, şüphe). En üstte önerilen ilan, altında en ucuz kusursuz ilan, fiyat dağılımı ve puan sıralaması. Ağırlıklar: [KARARLAR K-31](docs/KARARLAR.md).
-- **Otomatik gez (isteğe bağlı, kapalı başlar):** açarsanız tarayıcı sonuç sayfasındaki ilanları ve sonraki sayfayı yavaşça (6 sn aralıkla, en çok 40 sayfa) kendisi açar; doğrulama çıkınca durur. Site bunu kural dışı sayabilir, risk kullanıcıdadır (K-34).
+- **Otomatik gez (isteğe bağlı, kapalı başlar):** açarsanız tarayıcı sonuç sayfasındaki ilanları ve sonraki sayfayı kendisi açar; hızı siz seçersiniz (6, 4 veya 3 sn aralık), ekran açık kalır, doğrulama çıkınca durur. Site bunu kural dışı sayabilir, risk kullanıcıdadır (K-34).
 - **Paylaş:** sahibinden/letgo uygulamasında Paylaş → İkinci El; ilan eklenir ve sıralamadaki yeri gösterilir.
 - Satıcı adı, telefonu ve profil bilgisi kaydedilmez; bot koruması aşılmaz.
 
