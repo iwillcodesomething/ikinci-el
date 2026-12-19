@@ -27,6 +27,7 @@ Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Pyt
 2. Rapor: `python -m ikinciel rapor "galaxy s25+"` (JSON için `--json`).
    - "Bu ilan değer mi?" sorusunda: `python -m ikinciel incele ilan.html` veya metni `incele --metin` ile ver. Önce aynı model için `ara`/`ekle` ile ilan toplanmışsa karşılaştırma daha güvenilir olur.
    - Kullanıcı ilan fotoğraflarını dosya olarak verdiyse: `python -m ikinciel foto <ilan_id> foto1.jpg ...` (Pillow gerekir; yoksa bu adımı atla).
+   - Getmobil yalnızca telefonlarda çalışır (marka ve model sorguda olmalı, ör. "iphone 13"). letgo, Dolap, Gardrops, hepsiburada ve n11 çoğu zaman engel döndürür; o zaman doğrudan kayıtlı sayfa veya metin iste.
    - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
 3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru ve şüphe skoru tahmindir; kesin hüküm gibi sunma, şüphe gerekçelerini aynen aktar.
 

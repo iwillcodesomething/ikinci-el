@@ -45,3 +45,13 @@ class RobotsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AramaAdresiTest(unittest.TestCase):
+    def test_sablonlar(self):
+        from ikinciel.kaynaklar import KAYNAKLAR as K
+        self.assertEqual(K["letgo"].arama_url("iPhone 13"), "https://www.letgo.com/items/q-iphone-13")
+        self.assertEqual(K["getmobil"].arama_url("galaxy s25+"),
+                         "https://getmobil.com/satin-al/cep-telefonu/samsung/galaxy-s25-plus/")
+        self.assertIsNone(K["getmobil"].arama_url("nike ayakkabı"))  # telefon değil: kategori yok
+        self.assertIsNone(K["sahibinden"].arama_url("iphone"))

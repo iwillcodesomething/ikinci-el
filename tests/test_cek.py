@@ -85,6 +85,23 @@ class CekiciTesti(unittest.TestCase):
         self.assertTrue(all(s <= 5.0 for s in saat.uyunan))
         self.assertAlmostEqual(sum(saat.uyunan), 10.0)  # robots → a → b, her biri 5 sn arayla
 
+    def test_dogrulama_sayfasi_engeldir(self):
+        sayfa = b"<html><head><title>Challenge Validation</title></head><body></body></html>"
+        ag = SahteAg({"https://www.letgo.com/robots.txt": (404, "", b""),
+                      "https://www.letgo.com/items/q-x": (200, "https://www.letgo.com/items/q-x", sayfa)})
+        c, _ = cekici(ag)
+        with self.assertRaises(EngelHatasi):
+            c.getir("https://www.letgo.com/items/q-x")
+
+    def test_crawl_delay_uyulur(self):
+        ag = SahteAg({"https://dolap.com/robots.txt": (200, "", b"User-agent: *\nCrawl-delay: 12\n"),
+                      "https://dolap.com/a": (200, "https://dolap.com/a", SAYFA),
+                      "https://dolap.com/b": (200, "https://dolap.com/b", SAYFA)})
+        c, saat = cekici(ag)
+        c.getir("https://dolap.com/a")
+        c.getir("https://dolap.com/b")
+        self.assertAlmostEqual(sum(saat.uyunan), 24.0)
+
     def test_aralik_gevsetilemez(self):
         c = Cekici(onbellek_dizini=tempfile.mkdtemp(), aralik=0.1, http_get=SahteAg({}))
         self.assertGreaterEqual(c.aralik, 5.0)
