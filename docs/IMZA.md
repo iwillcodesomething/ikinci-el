@@ -15,6 +15,21 @@ base64 -i ikinciel.p12 | pbcopy
 
 Son satır anahtarı panoya kopyalar.
 
+### Alternatif: Termux (telefonda)
+
+Parolayı komut sorduğunda yazın; hiçbir yere kopyalamayın.
+
+```
+pkg install openjdk-17 gh
+keytool -genkeypair -storetype PKCS12 -keystore ikinciel.p12 -alias ikinciel -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=ikinci-el"
+gh auth login
+base64 -w0 ikinciel.p12 | gh secret set IMZA_KEYSTORE_B64 -R iwillcodesomething/ikinci-el
+gh secret set IMZA_PAROLASI -R iwillcodesomething/ikinci-el
+gh secret set IMZA_TAKMA_ADI -R iwillcodesomething/ikinci-el --body ikinciel
+```
+
+PKCS12'de anahtar parolası depo parolasıyla aynıdır; derleme ikisi için de `IMZA_PAROLASI`'nı kullanır. Termux yolunda 2. adım gerekmez, `gh secret set` gizli değişkenleri kendisi ekler.
+
 ## 2. GitHub'a ekleyin
 
 Depo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, üç kez:
