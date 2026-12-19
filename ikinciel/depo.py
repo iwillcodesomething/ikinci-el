@@ -72,6 +72,11 @@ class Depo:
                     [satir.get(a) for a in ALANLAR] + [zaman, zaman])
                 self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (satir["id"], satir["fiyat"], zaman))
                 return "yeni"
+            # Liste sayfası açıklama/konum taşımaz: ilan sayfasından gelen dolu alanı boşla ezme.
+            onceki = dict(self.db.execute("SELECT * FROM ilanlar WHERE id=?", (satir["id"],)).fetchone())
+            for alan in ("aciklama", "konum", "durum", "hafiza_gb"):
+                if not satir.get(alan) and onceki.get(alan):
+                    satir[alan] = onceki[alan]
             guncel = [a for a in ALANLAR if a != "id"]
             self.db.execute(
                 f"UPDATE ilanlar SET {','.join(a + '=?' for a in guncel)}, son_gorulme=? WHERE id=?",

@@ -175,6 +175,19 @@ def komut_rapor(a) -> int:
     return 0
 
 
+def komut_en_iyi(a) -> int:
+    from .teklif import degerlendir as teklif_degerlendir, ozet_markdown
+    depo = Depo(a.db)
+    ilanlar = depo.ilanlar()
+    depo.kapat()
+    sonuc = teklif_degerlendir(ilanlar, a.sorgu)
+    if a.json:
+        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+    else:
+        print(ozet_markdown(sonuc, a.en_fazla))
+    return 0
+
+
 def komut_kaynaklar(a) -> int:
     for k in KAYNAKLAR.values():
         yol = "yalnızca kullanıcı girdisi" if k.erisim == KULLANICI else "otomatik + kullanıcı girdisi"
@@ -240,6 +253,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--json", action="store_true")
     s.add_argument("--en-fazla", type=int, default=10)
     s.set_defaults(f=komut_rapor)
+
+    s = alt.add_parser("en-iyi", help="Sorguya uyan ilanları puanlar, en iyi teklifi gerekçesiyle verir")
+    s.add_argument("sorgu")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--en-fazla", type=int, default=10)
+    s.set_defaults(f=komut_en_iyi)
 
     s = alt.add_parser("kaynaklar", help="Kaynakları ve erişim yollarını listeler")
     s.set_defaults(f=komut_kaynaklar)

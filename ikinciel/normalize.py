@@ -86,6 +86,11 @@ MARKALAR = {
 }
 
 MODEL_DESENLERI = [
+    # Tabletler telefon desenlerinden önce: "Galaxy Tab S10+" telefon S10+ sanılmasın.
+    ("samsung", re.compile(r"(?:galaxy\s*)?tab\s*(s|a)\s?(\d{1,2})\s*(ultra|\+|plus|fe\+?|lite)?(?![\w])", re.I),
+     lambda m: "galaxy tab " + kucuk(m.group(1)) + m.group(2) + {"plus": "+", "+": "+"}.get(kucuk(m.group(3) or ""), (" " + kucuk(m.group(3))) if m.group(3) else "")),
+    ("apple", re.compile(r"ipad\s*(pro|air|mini)?\s*(\d{1,2}(?:[.,]\d)?)?", re.I),
+     lambda m: "ipad" + (" " + kucuk(m.group(1)) if m.group(1) else "") + (" " + m.group(2).replace(",", ".") if m.group(2) else "")),
     ("apple", re.compile(r"iphone\s*(\d{1,2}|x[rs]?|se)\s*(pro\s*max|pro|plus|mini|max|e)?", re.I),
      lambda m: "iphone " + kucuk(m.group(1)) + (" " + re.sub(r"\s+", " ", kucuk(m.group(2))) if m.group(2) else "")),
     ("samsung", re.compile(r"(?:galaxy\s*)?\b(s|a|m|note)\s?(\d{1,3})\s*(ultra|\+|plus|fe|edge)?(?![\w])", re.I),
