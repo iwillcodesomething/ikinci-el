@@ -70,7 +70,11 @@ def komut_ekle(a) -> int:
         print("Dosya veya --metin - gerekli.", file=sys.stderr)
         return 2
     for g in girdiler:
-        icerik = sys.stdin.read() if g == "-" else open(g, encoding="utf-8", errors="replace").read()
+        if g == "-":
+            icerik = sys.stdin.read()
+        else:
+            with open(g, encoding="utf-8", errors="replace") as f:
+                icerik = f.read()
         kaynak = a.kaynak or "diger"
         if "<html" in icerik[:5000].lower() or "<script" in icerik[:20000].lower():
             hamlar = html_ayristir(icerik, a.url or "")

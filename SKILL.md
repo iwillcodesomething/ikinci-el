@@ -26,7 +26,7 @@ Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Pyt
    - Kayıtlı sayfa veya metin: `python -m ikinciel ekle dosya.html --kaynak sahibinden` ya da metni `--metin` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
 2. Rapor: `python -m ikinciel rapor "galaxy s25+"` (JSON için `--json`).
    - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
-3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar, şüpheli düşük fiyatlar, hangi kaynakların okunamadığı.
+3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru tahmindir; kesin değer gibi sunma.
 
 ## Kaynak listesi
 

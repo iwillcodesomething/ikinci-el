@@ -33,7 +33,7 @@ class UctanUcaTesti(unittest.TestCase):
         self.assertEqual(a["ilan_sayisi"], 8)  # 6 yapıştırma + 2 letgo (512GB hariç)
         self.assertEqual(a["istatistik"]["medyan"], 40200)
         self.assertEqual([i["fiyat"] for i in a["supheli_dusuk"]], [19000])
-        self.assertIn(38000, [i["fiyat"] for i in a["firsatlar"]])
+        self.assertEqual(a["aykiri_yuksek"], [])  # 45.000 TL sıfır: durum farkı aykırı sayılmaz
         kod, md = calistir("--db", self.db, "rapor", "galaxy s25+ 256gb")
         self.assertIn("Medyan: **40.200 TL**", md)
         self.assertIn("Piyasanın çok altında", md)
@@ -55,7 +55,8 @@ class UctanUcaTesti(unittest.TestCase):
         self.assertIn("otomatik toplanmaz", cikti)
 
     def test_ara_engelde_durur(self):
-        cf = open(os.path.join(FIX, "cloudflare.html"), "rb").read()
+        with open(os.path.join(FIX, "cloudflare.html"), "rb") as f:
+            cf = f.read()
 
         def ag(url):
             if url.endswith("robots.txt"):

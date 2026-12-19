@@ -63,7 +63,8 @@ class CekiciTesti(unittest.TestCase):
             c.getir("https://dolap.com/ara?q=x")
 
     def test_captcha_ve_durum_kodlari(self):
-        cf = open(os.path.join(FIX, "cloudflare.html"), "rb").read()
+        with open(os.path.join(FIX, "cloudflare.html"), "rb") as f:
+            cf = f.read()
         for yanit in [(200, "https://dolap.com/ara", cf), (403, "https://dolap.com/ara", b""),
                       (429, "https://dolap.com/ara", b""), (200, "https://dolap.com/giris?r=1", SAYFA)]:
             ag = SahteAg({"https://dolap.com/robots.txt": (404, "", b""), "https://dolap.com/ara": yanit})
