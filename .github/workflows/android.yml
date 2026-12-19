@@ -33,11 +33,18 @@ jobs:
       - name: İmza anahtarı (varsa gizli değişkenden)
         env:
           IMZA_B64: ${{ secrets.IMZA_KEYSTORE_B64 }}
+          IMZA_PAROLASI: ${{ secrets.IMZA_PAROLASI }}
         run: |
           if [ -n "$IMZA_B64" ]; then
             echo "$IMZA_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/imza.keystore"
-            echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
-            echo "IMZA_DURUMU=sabit anahtar" >> "$GITHUB_ENV"
+            # Anahtar ve parola tutmuyorsa derleme bozulmasın: geçici anahtara düş (K-30)
+            if keytool -list -keystore "$RUNNER_TEMP/imza.keystore" -storepass "$(printf %s "$IMZA_PAROLASI" | tr -d '\r\n')" >/dev/null 2>&1; then
+              echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
+              echo "IMZA_DURUMU=sabit anahtar" >> "$GITHUB_ENV"
+            else
+              echo "::warning::Gizli imza anahtarı bu parolayla açılmadı; geçici anahtarla derleniyor."
+              echo "IMZA_DURUMU=geçici anahtar (gizli imza parolası tutmadı)" >> "$GITHUB_ENV"
+            fi
           else
             echo "::notice::IMZA_KEYSTORE_B64 yok; APK derleme makinesinin hata ayıklama anahtarıyla imzalanır."
             echo "IMZA_DURUMU=geçici anahtar (güncellemede kaldır-kur gerekir)" >> "$GITHUB_ENV"
