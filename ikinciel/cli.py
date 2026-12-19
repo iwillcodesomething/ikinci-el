@@ -12,7 +12,7 @@ from .ayristir import metin_ayristir
 from .cek import Cekici, EngelHatasi
 from .depo import Depo
 from .foto import FotoHatasi, dhash, ozet_metin, pillow_var
-from .kaynaklar import KAYNAKLAR, KULLANICI, kaynak_bul
+from .kaynaklar import CANLI_DENEME_TARIHI, KAYNAKLAR, KULLANICI, kaynak_bul
 from .normalize import normalize
 from .rapor import analiz, incele, incele_markdown, markdown
 
@@ -54,7 +54,14 @@ def komut_ara(a) -> int:
         if not a.sorgu:
             print("Sorgu veya --url gerekli.", file=sys.stderr)
             return 2
-        adlar = a.kaynak.split(",") if a.kaynak else [k.ad for k in KAYNAKLAR.values() if k.arama_sablonu]
+        if a.kaynak:
+            adlar = a.kaynak.split(",")
+        else:
+            adlar = [k.ad for k in KAYNAKLAR.values() if k.arama_sablonu and k.canli != "engelli"]
+            atlanan = [k.ad for k in KAYNAKLAR.values() if k.arama_sablonu and k.canli == "engelli"]
+            if atlanan:
+                print(f"Atlandı (canlı denemede siteler isteği reddetti): {', '.join(atlanan)}. "
+                      f"Denemek için --kaynak ile seçin; olmazsa sayfayı kaydedip 'ekle' ile verin.")
         for ad in adlar:
             k = KAYNAKLAR.get(ad.strip())
             if not k:
@@ -63,7 +70,11 @@ def komut_ara(a) -> int:
             if k.erisim == KULLANICI or not k.arama_sablonu:
                 print(f"{k.ad}: otomatik toplanmaz. {k.not_}")
                 continue
-            hedefler.append((k.ad, k.arama_url(a.sorgu)))
+            url = k.arama_url(a.sorgu)
+            if not url:
+                print(f"{k.ad}: bu sorgu için adres kurulamadı. {k.not_}")
+                continue
+            hedefler.append((k.ad, url))
     engelli = 0
     for ad, url in hedefler:
         try:
@@ -167,6 +178,10 @@ def komut_rapor(a) -> int:
 def komut_kaynaklar(a) -> int:
     for k in KAYNAKLAR.values():
         yol = "yalnızca kullanıcı girdisi" if k.erisim == KULLANICI else "otomatik + kullanıcı girdisi"
+        if k.canli == "calisiyor":
+            yol += f" (canlı denemede çalıştı, {CANLI_DENEME_TARIHI})"
+        elif k.canli == "engelli":
+            yol += f" (canlı denemede site isteği reddetti, {CANLI_DENEME_TARIHI}; çoğunlukla kayıtlı sayfa gerekir)"
         ek = f" [eklenti: {os.path.basename(eklenti.YUKLU[k.ad].dosya)}]" if k.ad in eklenti.YUKLU else ""
         print(f"- {k.ad}: {yol}. {k.not_}{ek}")
     return 0

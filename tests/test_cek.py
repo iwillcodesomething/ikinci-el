@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from ikinciel.cek import USER_AGENT, Cekici, EngelHatasi
+from ikinciel.cek import USER_AGENT, AgHatasi, Cekici, EngelHatasi
 
 FIX = os.path.join(os.path.dirname(__file__), "fixtures")
 
@@ -101,6 +101,14 @@ class CekiciTesti(unittest.TestCase):
         c.getir("https://dolap.com/a")
         c.getir("https://dolap.com/b")
         self.assertAlmostEqual(sum(saat.uyunan), 24.0)
+
+    def test_ag_hatasi_anlasilir(self):
+        def kopuk(url):
+            raise OSError("ağ yok")
+        c, _ = cekici(kopuk)
+        with self.assertRaises(AgHatasi) as b:
+            c.getir("https://getmobil.com/satin-al/cep-telefonu/apple/iphone-13/")
+        self.assertIn("bağlanılamadı", str(b.exception))
 
     def test_aralik_gevsetilemez(self):
         c = Cekici(onbellek_dizini=tempfile.mkdtemp(), aralik=0.1, http_get=SahteAg({}))

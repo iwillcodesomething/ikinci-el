@@ -16,6 +16,7 @@ class Kaynak:
     erisim: str
     arama_sablonu: Optional[str]  # {q}: sorgu (+ ile), {slug}: tireli küçük harf
     not_: str
+    canli: str = ""  # son canlı denemenin sonucu: "calisiyor", "engelli" veya boş (denenmedi)
 
     def arama_url(self, sorgu: str) -> Optional[str]:
         if not self.arama_sablonu:
@@ -49,20 +50,23 @@ KAYNAKLAR = {
         Kaynak("facebook", ("facebook.com", "fb.com"), KULLANICI, None,
                "Giriş zorunlu; kayıtlı sayfa veya metin kullanın."),
         Kaynak("letgo", ("letgo.com",), OTOMATIK, "https://www.letgo.com/items/q-{slug}",
-               "robots.txt /arama adresini yasaklıyor; /items/q-... yolu kullanılır."),
+               "robots.txt /arama adresini yasaklıyor; /items/q-... yolu kullanılır.", "engelli"),
         Kaynak("dolap", ("dolap.com",), OTOMATIK, "https://dolap.com/ara?q={q}",
-               "Arama şablonu doğrulanmadı."),
+               "Arama şablonu doğrulanmadı.", "engelli"),
         Kaynak("gardrops", ("gardrops.com",), OTOMATIK, "https://www.gardrops.com/arama?q={q}",
-               "Arama şablonu doğrulanmadı."),
+               "Arama şablonu doğrulanmadı.", "engelli"),
         Kaynak("hepsiburada", ("hepsiburada.com",), OTOMATIK, "https://www.hepsiburada.com/ara?q={q}+ikinci+el",
-               "Arama şablonu doğrulanmadı."),
+               "Arama şablonu doğrulanmadı.", "engelli"),
         Kaynak("n11", ("n11.com",), OTOMATIK, "https://www.n11.com/arama?q={q}+yenilenmi%C5%9F",
-               "Arama şablonu doğrulanmadı."),
+               "Arama şablonu doğrulanmadı.", "engelli"),
         Kaynak("getmobil", ("getmobil.com",), OTOMATIK, "https://getmobil.com/satin-al/cep-telefonu/{marka}/{model}/",
-               "robots.txt /ara... yollarını yasaklıyor; marka/model kategori sayfası kullanılır (yalnızca telefon)."),
+               "robots.txt /ara... yollarını yasaklıyor; marka/model kategori sayfası kullanılır (yalnızca telefon).", "calisiyor"),
         Kaynak("diger", (), OTOMATIK, None, "Kayıtta olmayan site; yalnızca --url veya kullanıcı girdisi."),
     ]
 }
+
+
+CANLI_DENEME_TARIHI = "2026-12-19"
 
 
 def kaynak_bul(ad_veya_url: str) -> Kaynak:
