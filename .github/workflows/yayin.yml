@@ -1,8 +1,11 @@
 name: yayin
-# v* etiketi gelince: testler, temiz kurulum, skill zip'i ve GitHub Release (ön sürüm değil).
+# Testler, temiz kurulum, skill zip'i ve GitHub Release (ön sürüm değil).
+# İki yol: v* etiketi gönderilince, ya da Actions → yayin → "Run workflow" ile elle
+# (elle çalıştırınca etiket ikinciel/__init__.py'deki sürümden üretilir, main'in son commit'ine konur).
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -16,16 +19,21 @@ jobs:
       - run: python -m pip install pillow
       - run: python -m unittest discover -s tests -t .
       - run: bash araclar/kurulum_dogrula.sh
-      - name: Sürüm etiketle uyumlu mu
+      - name: Sürüm ve etiket
+        id: surum
         run: |
-          SURUM=$(python -c "import ikinciel; print(ikinciel.__version__)")
-          test "v$SURUM" = "$GITHUB_REF_NAME"
+          ETIKET="v$(python -c "import ikinciel; print(ikinciel.__version__)")"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then test "$ETIKET" = "$GITHUB_REF_NAME"; fi
+          echo "etiket=$ETIKET" >> "$GITHUB_OUTPUT"
       - run: python araclar/paketle.py dist
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip \
-            --title "ikinci-el $GITHUB_REF_NAME" \
-            --notes-file "docs/surumler/$GITHUB_REF_NAME.md" \
+          ETIKET="${{ steps.surum.outputs.etiket }}"
+          if gh release view "$ETIKET" >/dev/null 2>&1; then echo "$ETIKET zaten yayında"; exit 1; fi
+          gh release create "$ETIKET" dist/*.zip \
+            --target "$GITHUB_SHA" \
+            --title "ikinci-el $ETIKET" \
+            --notes-file "docs/surumler/$ETIKET.md" \
             --latest
