@@ -39,11 +39,14 @@ pbpaste | python -m ikinciel ekle --metin --kaynak arabam     # yapıştırılan
 python -m ikinciel rapor "galaxy s25+ 256gb"                  # --json ile makine okunur çıktı
 python -m ikinciel incele ilan.html                            # "bu ilan değer mi?" + şüphe işaretleri
 python -m ikinciel foto <ilan_id> foto1.jpg foto2.jpg          # kopya foto tespiti için (Pillow gerekir)
+python -m ikinciel --eklenti-dizini ornekler kaynak-test sayfa.html --kaynak ornekpazar   # eklenti / kaynak sağlığı
 ```
 
 Testler: `python -m unittest discover -s tests -t .`
 
 Claude skill olarak kullanmak için repoyu skill klasörüne kopyalayın; Claude `SKILL.md` dosyasını okuyarak komutları çalıştırır.
+
+Yeni site eklemek için kod değiştirmeye gerek yok; tek dosyalık eklenti yeterli: [docs/EKLENTI.md](docs/EKLENTI.md).
 
 ## Belgeler
 

@@ -7,7 +7,8 @@ kullanıcı isteği ("S25+ için en uygun fiyat")
         │
   python -m ikinciel <komut>
         │
-  kaynaklar.py   site kaydı: alan adı, arama şablonu, erişim yolu
+  kaynaklar.py   yerleşik site kaydı: alan adı, arama şablonu, erişim yolu
+  eklenti.py     dış kaynak eklentileri, ayrıştırma kancası, sağlık denetimi (V4)
   cek.py         kibar çekici: robots.txt, hız sınırı, önbellek, engel tespiti
   ayristir.py    HTML/metin → JSON-LD, gömülü JSON, OpenGraph, düz metin → ham ilan
   normalize.py   marka, model, hafıza, durum, fiyat (TL), yıl, km; kişisel veri maskeleme
@@ -32,4 +33,4 @@ kullanıcı isteği ("S25+ için en uygun fiyat")
 
 ## Genişletme
 
-Kaynak, `ikinciel/kaynaklar.py` içindeki kayda bir `Kaynak` satırıyla eklenir (V4'te eklenti dosyasına taşınacak).
+Yerleşik kaynaklar `ikinciel/kaynaklar.py` içindedir. Yeni site, kodu değiştirmeden tek dosyalık bir eklentiyle eklenir: [EKLENTI](EKLENTI.md).

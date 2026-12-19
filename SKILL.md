@@ -30,6 +30,6 @@ Komutları bu skill'in klasöründe çalıştır (`python -m ikinciel ...`). Pyt
    - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
 3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru ve şüphe skoru tahmindir; kesin hüküm gibi sunma, şüphe gerekçelerini aynen aktar.
 
-## Kaynak listesi
+## Kaynak listesi ve eklentiler
 
-`python -m ikinciel kaynaklar` her kaynağın erişim yolunu gösterir.
+`python -m ikinciel kaynaklar` her kaynağın erişim yolunu gösterir. Kullanıcının eklenti dizini varsa komutlardan önce `--eklenti-dizini <dizin>` ver. Bir kaynaktan ilan okunamıyorsa kayıtlı sayfayla `python -m ikinciel kaynak-test sayfa.html --kaynak <ad>` çalıştır ve sonucu kullanıcıya bildir. Yeni site eklemek: docs/EKLENTI.md. Kullanıcı istemedikçe eklenti dosyası yazma veya yükleme.
