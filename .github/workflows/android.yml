@@ -1,0 +1,65 @@
+name: android
+# APK'yı derler. Dal push'unda APK'yı "uygulama-onizleme" ön sürümüne koyar (sabit bağlantı:
+# releases/download/uygulama-onizleme/ikinci-el.apk). Asıl sürüm APK'sı yayin iş akışında eklenir.
+on:
+  pull_request:
+    paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main, "v*-uygulama*"]
+    paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
+  workflow_call:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: İmza anahtarı (varsa gizli değişkenden)
+        env:
+          IMZA_B64: ${{ secrets.IMZA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$IMZA_B64" ]; then
+            echo "$IMZA_B64" | base64 -d > "$RUNNER_TEMP/imza.keystore"
+            echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::notice::IMZA_KEYSTORE_B64 yok; APK derleme makinesinin hata ayıklama anahtarıyla imzalanır."
+          fi
+      - name: APK
+        env:
+          IMZA_PAROLASI: ${{ secrets.IMZA_PAROLASI }}
+          IMZA_TAKMA_ADI: ${{ secrets.IMZA_TAKMA_ADI }}
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/release/app-release.apk ikinci-el.apk && ls -l ikinci-el.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ikinci-el-apk
+          path: ikinci-el.apk
+      - name: Önizleme sürümüne koy (yalnızca sürüm dallarında)
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOT="Test amaçlı uygulama önizlemesi. Dal: $GITHUB_REF_NAME, commit: ${GITHUB_SHA::7}. Kurulum: APK'yı telefonda açın, 'bilinmeyen kaynaklara izin ver' deyin."
+          if ! gh release view uygulama-onizleme >/dev/null 2>&1; then
+            gh release create uygulama-onizleme --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Uygulama önizleme (test)" --notes "$NOT"
+          else
+            gh release edit uygulama-onizleme --notes "$NOT"
+          fi
+          gh release upload uygulama-onizleme ikinci-el.apk --clobber

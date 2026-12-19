@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etiket ve büyüteç: ilan fiyatını incele -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34,38 L58,38 L74,54 L58,70 L34,70 Z" />
+    <path android:fillColor="#1E6B52"
+        android:pathData="M42,50 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path android:strokeColor="#FFD54F" android:strokeWidth="5" android:fillColor="#00000000"
+        android:pathData="M64,66 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:strokeColor="#FFD54F" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M70.5,72.5 L78,80" />
+</vector>
