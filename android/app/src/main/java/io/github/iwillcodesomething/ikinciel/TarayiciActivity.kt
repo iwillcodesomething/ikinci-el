@@ -24,8 +24,9 @@ import org.json.JSONObject
  * Açılan sayfa yüklenince ekrandaki HTML okunur ve Python motoruna verilir.
  *
  * İsteğe bağlı "Otomatik gez" (varsayılan kapalı, K-34): yalnızca kullanıcı açınca, sonuç sayfasındaki
- * ilanları ve sonraki sayfayı sırayla açar. Sayfa başına en az 6 sn bekler, oturumda en çok 40 sayfa,
- * robots.txt'e uyar; doğrulama veya giriş sayfası çıkınca durur. Tarayıcı kimliği değiştirilmez,
+ * ilanları ve sonraki sayfayı sırayla açar. Sayfa başına en az 6 sn bekler, oturumda en çok 40 sayfa;
+ * doğrulama veya giriş sayfası çıkınca durur. Kullanıcının kendi isteğiyle, kendi oturumunda çalışan bir
+ * tarayıcı aracı olduğu için robots.txt kontrolü yapılmaz (Ekrem'in kararı, K-34). Tarayıcı kimliği değiştirilmez,
  * tıklama/kaydırma taklidi, rastgele bekleme veya tespitten kaçma yoktur. Form doldurmaz.
  */
 class TarayiciActivity : Activity() {
@@ -169,7 +170,6 @@ class TarayiciActivity : Activity() {
             .setTitle("Otomatik gezme")
             .setMessage("Açarsanız uygulama bu sitede sonuç sayfasındaki ilanları ve sonraki sayfayı sırayla kendisi açar.\n\n" +
                 "• Sayfa başına en az 6 saniye bekler, en çok 40 sayfa açar.\n" +
-                "• Sitenin robots.txt kuralına uyar.\n" +
                 "• Doğrulama veya giriş sayfası çıkarsa durur; doğrulamayı siz geçersiniz.\n" +
                 "• Tarayıcı kimliği değiştirilmez, bot sanılmamak için hiçbir önlem alınmaz.\n\n" +
                 "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir.")
@@ -179,20 +179,13 @@ class TarayiciActivity : Activity() {
     }
 
     private fun otomatikBaslat() {
-        val adres = web.url ?: return
-        Motor.calistir(this, "otomatik_izin", adres) { sonuc ->
-            val j = try { JSONObject(sonuc) } catch (e: Exception) { JSONObject() }
-            if (!j.optBoolean("izin", false)) {
-                durum.text = j.optString("neden", j.optString("hata", "Otomatik gezmeye izin yok."))
-                return@calistir
-            }
-            otomatik = true
-            acilanSayfa = 0
-            kuyruk.clear()
-            otoDugme.text = "Durdur"
-            durum.text = "Otomatik gezme açık."
-            oku() // bulunduğu sayfadan başla
-        }
+        if (web.url == null) return
+        otomatik = true
+        acilanSayfa = 0
+        kuyruk.clear()
+        otoDugme.text = "Durdur"
+        durum.text = "Otomatik gezme açık."
+        oku() // bulunduğu sayfadan başla
     }
 
     private fun durdur(mesaj: String) {
@@ -230,22 +223,12 @@ class TarayiciActivity : Activity() {
         val h = hedef ?: run { durdur("Gezilecek sayfa kalmadı. ${durum.text}"); return }
         if (GIRIS.containsMatchIn(h)) { durdur("Giriş sayfasına gidilmez; otomatik gezme durdu."); return }
         gecisBekliyor = true
-        Motor.calistir(this, "otomatik_izin", h) { sonuc ->
-            val j = try { JSONObject(sonuc) } catch (e: Exception) { JSONObject() }
-            if (!otomatik) return@calistir
-            if (!j.optBoolean("izin", false)) {
-                gecisBekliyor = false
-                ziyaret.add(h)
-                siradaki() // bu adres yasak; sıradakine geç
-                return@calistir
-            }
-            zamanlayici.postAtTime({
-                gecisBekliyor = false
-                if (!otomatik) return@postAtTime
-                acilanSayfa++
-                durum.text = "Otomatik: $acilanSayfa/$OTOMATIK_SINIR sayfa, sırada ${kuyruk.size}."
-                web.loadUrl(h)
-            }, GECIS, android.os.SystemClock.uptimeMillis() + OTOMATIK_ARALIK)
-        }
+        zamanlayici.postAtTime({
+            gecisBekliyor = false
+            if (!otomatik) return@postAtTime
+            acilanSayfa++
+            durum.text = "Otomatik: $acilanSayfa/$OTOMATIK_SINIR sayfa, sırada ${kuyruk.size}."
+            web.loadUrl(h)
+        }, GECIS, android.os.SystemClock.uptimeMillis() + OTOMATIK_ARALIK)
     }
 }

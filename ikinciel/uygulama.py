@@ -383,21 +383,6 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
                   "detaylar": detaylar, "sonraki_sayfa": sonraki})
 
 
-_OTOMATIK_CEKICI = None
-
-
-def otomatik_izin(url: str) -> str:
-    """Otomatik gezme (K-34) için robots.txt izni; dürüst User-Agent ile okunur, okunamazsa izin yok."""
-    global _OTOMATIK_CEKICI
-    if _OTOMATIK_CEKICI is None:
-        _OTOMATIK_CEKICI = Cekici(onbellek_dizini=_AYAR["onbellek"])
-    try:
-        izin = _OTOMATIK_CEKICI.robots_izin(url)
-    except EngelHatasi as e:
-        return _json({"izin": False, "neden": f"robots.txt okunamadı: {e}"})
-    return _json({"izin": izin, "neden": None if izin else "Sitenin robots.txt dosyası bu adresin otomatik gezilmesine izin vermiyor."})
-
-
 def kayitlari_sil() -> str:
     depo = _depo()
     try:
