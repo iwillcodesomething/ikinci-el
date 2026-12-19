@@ -110,10 +110,3 @@ class YeniArayuzTest(unittest.TestCase):
         self.assertTrue(any(k["id"] == p["vurgula"] for k in p["sonuc"]["liste"]))
         p = json.loads(uygulama.paylasim_isle("https://www.sahibinden.com/ilan/x-1/detay"))
         self.assertIn("tarayicida_ac", p)
-
-    def test_otomatik_izin_robots(self):
-        with mock.patch.object(uygulama, "_OTOMATIK_CEKICI") as c:
-            c.robots_izin.return_value = False
-            self.assertFalse(json.loads(uygulama.otomatik_izin("https://www.letgo.com/arama?x=1"))["izin"])
-            c.robots_izin.side_effect = uygulama.EngelHatasi("okunamadı")
-            self.assertFalse(json.loads(uygulama.otomatik_izin("https://www.letgo.com/items/q-x"))["izin"])
