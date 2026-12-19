@@ -48,7 +48,7 @@ Depo → **Settings** → **Secrets and variables** → **Actions** → **New re
 
 1. Uygulamada en alttaki **Tüm kayıtları dışa aktar** ile JSON'u kaydedin (ör. Drive'a).
 2. Eski uygulamayı kaldırın.
-3. Yeni APK'yı kurun (önizleme sürüm notunda "İmza: sabit anahtar" yazmalı). Yeni derleme için Actions → **android** → **Run workflow**.
+3. Yeni APK'yı kurun (önizleme sürüm notunda "İmza: sabit anahtar" yazmalı). Yeni derleme için haber verin, başlatılsın (PR main'e birleşince Actions → **android** → **Run workflow** ile kendiniz de başlatabilirsiniz).
 4. **Yedeği içe aktar** ile JSON'u seçin.
 
 Bundan sonraki APK'lar doğrudan güncelleme olarak kurulur.
