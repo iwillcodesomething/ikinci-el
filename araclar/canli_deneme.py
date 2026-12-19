@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ikinciel import eklenti  # noqa: E402
-from ikinciel.cek import Cekici, EngelHatasi, _urllib_get  # noqa: E402
+from ikinciel.cek import USER_AGENT, Cekici, EngelHatasi, _urllib_get  # noqa: E402
 from ikinciel.kaynaklar import KAYNAKLAR, OTOMATIK  # noqa: E402
 from ikinciel.normalize import normalize  # noqa: E402
 
@@ -39,7 +39,7 @@ class Kaydedici:
             self.robots[urlparse(url).netloc] = [
                 x.strip() for x in satirlar
                 if x.lower().startswith(("user-agent", "disallow", "allow", "crawl-delay"))
-            ][:60]
+            ][:20]
         return durum, son_url, govde
 
 
@@ -86,6 +86,20 @@ def _yapi(html):
     return y
 
 
+def ana_sayfa_yoklama(cekici, kok, sorgu):
+    """Arama yasaksa: ana sayfadaki arama formu ve izinli yol örnekleri (yalnızca yollar)."""
+    try:
+        html = cekici.getir(kok)
+    except Exception as e:
+        return {"hata": str(e)[:200]}
+    formlar = re.findall(r"<form[^>]*action=[\"']([^\"']*)[\"'][^>]*>(.*?)</form>", html, re.S | re.I)
+    form_ozet = [(act, re.findall(r'<input[^>]*name=["\']([^"\']+)', ic)[:5]) for act, ic in formlar[:5]]
+    kelime = sorgu.split()[0].lower()
+    yollar = sorted({h for h in re.findall(r'href=["\'](/[^"\'#]*)', html) if kelime in h.lower()})[:15]
+    izinli = [y for y in yollar if cekici.robots_izin(kok.rstrip("/") + y)]
+    return {"formlar": form_ozet, "sorgu_gecen_yollar": yollar, "izinli": izinli, "yapi": _yapi(html)}
+
+
 def dene(ad, cekici, kaydedici):
     k = KAYNAKLAR[ad]
     sorgu = SORGULAR.get(ad, VARSAYILAN_SORGU)
@@ -99,7 +113,11 @@ def dene(ad, cekici, kaydedici):
         s["neden"] = str(e)
         s["http"] = kaydedici.son
         if not s.get("robots_izin"):
-            s["robots"] = kaydedici.robots.get(urlparse(url).netloc)
+            p = urlparse(url)
+            rp = cekici._robots.get(f"{p.scheme}://{p.netloc}")
+            if rp is not None:
+                s["robots_kural"] = rp.karar(USER_AGENT, url)[1]
+            s["ana_sayfa"] = ana_sayfa_yoklama(cekici, f"{p.scheme}://{p.netloc}/", sorgu)
         return s
     except Exception as e:  # ağ hatası vb.
         s["durum"] = "hata"

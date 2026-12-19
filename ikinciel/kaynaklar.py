@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 from typing import Optional
-from urllib.parse import quote_plus, urlparse
+import re
+from urllib.parse import quote, quote_plus, urlparse
 
 OTOMATIK = "otomatik"
 KULLANICI = "yalnizca_kullanici_girdisi"
@@ -13,13 +14,14 @@ class Kaynak:
     ad: str
     alan_adlari: tuple
     erisim: str
-    arama_sablonu: Optional[str]  # {q} sorguyla doldurulur; doğrulanmadı (K-08)
+    arama_sablonu: Optional[str]  # {q}: sorgu (+ ile), {slug}: tireli küçük harf
     not_: str
 
     def arama_url(self, sorgu: str) -> Optional[str]:
         if not self.arama_sablonu:
             return None
-        return self.arama_sablonu.format(q=quote_plus(sorgu))
+        slug = re.sub(r"[^\w]+", "-", sorgu.replace("I", "ı").replace("İ", "i").lower()).strip("-")
+        return self.arama_sablonu.format(q=quote_plus(sorgu), slug=quote(slug))
 
 
 KAYNAKLAR = {
@@ -31,8 +33,8 @@ KAYNAKLAR = {
                "Üyelik sözleşmesi md. 6.2 toplu ulaşmayı yasaklıyor; kayıtlı sayfa veya metin kullanın."),
         Kaynak("facebook", ("facebook.com", "fb.com"), KULLANICI, None,
                "Giriş zorunlu; kayıtlı sayfa veya metin kullanın."),
-        Kaynak("letgo", ("letgo.com",), OTOMATIK, "https://www.letgo.com/arama?query_text={q}",
-               "Arama şablonu doğrulanmadı; tarayıcıdaki arama adresini --url ile verebilirsiniz."),
+        Kaynak("letgo", ("letgo.com",), OTOMATIK, "https://www.letgo.com/items/q-{slug}",
+               "robots.txt /arama adresini yasaklıyor; /items/q-... yolu kullanılır."),
         Kaynak("dolap", ("dolap.com",), OTOMATIK, "https://dolap.com/ara?q={q}",
                "Arama şablonu doğrulanmadı."),
         Kaynak("gardrops", ("gardrops.com",), OTOMATIK, "https://www.gardrops.com/arama?q={q}",

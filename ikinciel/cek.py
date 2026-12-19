@@ -9,12 +9,12 @@ import os
 import time
 import urllib.error
 import urllib.request
-import urllib.robotparser
 from typing import Callable, Optional, Tuple
 from urllib.parse import urlparse
 
 from . import __version__
 from .kaynaklar import KULLANICI, kaynak_bul
+from .robots import Robots
 
 USER_AGENT = f"ikinci-el-skill/{__version__} (+https://github.com/iwillcodesomething/ikinci-el)"
 VARSAYILAN_ARALIK = 5.0  # saniye, alan adı başına
@@ -56,12 +56,13 @@ class Cekici:
         self.saat, self.uyu = saat, uyu
         self._son_istek = {}
         self._robots = {}
+        self._host_aralik = {}
 
     # --- yardımcılar ---
     def _bekle(self, host: str) -> None:
         son = self._son_istek.get(host)
         if son is not None:
-            kalan = self.aralik - (self.saat() - son)
+            kalan = self._host_aralik.get(host, self.aralik) - (self.saat() - son)
             if kalan > 0:
                 self.uyu(kalan)
         self._son_istek[host] = self.saat()
@@ -94,15 +95,17 @@ class Cekici:
                 durum, _, govde = self.http_get(kok + "/robots.txt")
             except Exception:
                 durum, govde = 599, b""
-            rp = urllib.robotparser.RobotFileParser()
             if durum >= 500 or durum in (401, 403):
-                rp.disallow_all = True  # emin olunamıyorsa çekme
+                rp = Robots(hepsi_yasak=True)  # emin olunamıyorsa çekme
             elif durum >= 400:
-                rp.allow_all = True  # robots.txt yok: standart gereği serbest
+                rp = Robots(hepsi_izinli=True)  # robots.txt yok: standart gereği serbest
             else:
-                rp.parse(govde.decode("utf-8", "replace").splitlines())
+                rp = Robots(govde.decode("utf-8", "replace"))
             self._robots[kok] = rp
-        return self._robots[kok].can_fetch(USER_AGENT, url)
+            gecikme = rp.gecikme(USER_AGENT)
+            if gecikme and gecikme > self.aralik:
+                self._host_aralik[p.netloc] = min(gecikme, 60.0)  # Crawl-delay daha kibarsa uy
+        return self._robots[kok].izin(USER_AGENT, url)
 
     # --- ana işlev ---
     def getir(self, url: str) -> str:
