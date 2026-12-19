@@ -129,16 +129,31 @@ def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
     return None
 
 
+# "64GB hafıza kartı", "Sandisk 128GB" cihazın depolaması değildir.
+KART_YAKINI = re.compile(r"kart|card|\bsd\b|micro ?sd|sandisk|lexar|kingston|flash|usb|bellek|harici", re.I)
+
+
 def hafiza_bul(metin: str) -> Optional[int]:
-    for m in HAFIZA.finditer(metin or ""):
+    metin = metin or ""
+    for m in HAFIZA.finditer(metin):
+        yakin = metin[max(0, m.start() - 20):m.end() + 30]
+        if KART_YAKINI.search(yakin):
+            continue
         n = int(m.group(1)) * (1024 if kucuk(m.group(2)) == "tb" else 1)
         if n in (16, 32, 64, 128, 256, 512, 1024, 2048):
             return n
     return None
 
 
+# "sıfır gibi", "sıfırdan farksız", "sıfır sayılır" kullanılmış ürünlerdir: sıfır değil, çok iyi.
+SIFIR_GIBI = re.compile(
+    r"s[iı]f[iı]r\s*(gibi|ayar[iı]nda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|niteliğinde)"
+    r"|s[iı]f[iı]rdan\s*(fark(s[iı]z|[iı] yok)|ay[iı]rt edilemez|kalma)")
+
+
 def durum_bul(*metinler: str) -> Optional[str]:
     k = katla(" ".join(m for m in metinler if m)).replace("https://schema.org/", "").replace("http://schema.org/", "")
+    k = SIFIR_GIBI.sub(" yeni gibi ", k)
     for ad, kelimeler in DURUMLAR:
         if any(katla(w) in k for w in kelimeler):
             return ad
@@ -163,6 +178,19 @@ def km_bul(metin: str, ham=None) -> Optional[int]:
     return int(re.sub(r"\D", "", m.group(1))) if m else None
 
 
+def url_duzelt(url: Optional[str]) -> Optional[str]:
+    """Aynı ilanın mobil/masaüstü adresi tek kayıt olsun: m. → www., parça (#) atılır; ilan sayfasında sorgu atılır."""
+    if not url:
+        return url
+    from urllib.parse import urlsplit, urlunsplit
+    p = urlsplit(str(url).strip())
+    host = p.netloc
+    if host.startswith("m."):
+        host = "www." + host[2:]
+    sorgu = "" if "/ilan/" in p.path else p.query
+    return urlunsplit((p.scheme, host, p.path, sorgu, ""))
+
+
 def ilan_kimligi(kaynak: str, url: Optional[str], baslik: str, aciklama: str) -> str:
     anahtar = f"{kaynak}|{url}" if url else f"{kaynak}|{kucuk(baslik)}|{kucuk(aciklama)[:300]}"
     return hashlib.sha256(anahtar.encode()).hexdigest()[:16]
@@ -179,7 +207,7 @@ def normalize(ham: Dict[str, Any], kaynak: str) -> Optional[Dict[str, Any]]:
     model = model_bul(baslik, marka)
     if model and not marka:
         marka = model.split()[0]
-    url = ham.get("url")
+    url = url_duzelt(ham.get("url"))
     return {
         "id": ilan_kimligi(kaynak, url, baslik, aciklama),
         "kaynak": kaynak,

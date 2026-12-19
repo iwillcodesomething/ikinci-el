@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS foto_ozetleri (
     ozet TEXT NOT NULL,
     UNIQUE(ilan_id, ozet)
 );
+CREATE TABLE IF NOT EXISTS ziyaretler (
+    url TEXT PRIMARY KEY,
+    zaman TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -95,6 +99,16 @@ class Depo:
         for r in self.db.execute("SELECT ilan_id, ozet FROM foto_ozetleri"):
             sonuc.setdefault(r["ilan_id"], []).append(int(r["ozet"], 16))
         return sonuc
+
+    def ziyaret_et(self, url: str, zaman: Optional[str] = None) -> None:
+        """Otomatik gezmede açılan sayfa (K-38: aynı sayfa 24 saat içinde yeniden açılmaz)."""
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO ziyaretler VALUES (?,?)", (url, zaman or simdi()))
+
+    def son_ziyaretler(self, saat: float = 24) -> set:
+        from datetime import timedelta
+        sinir = (datetime.now(timezone.utc) - timedelta(hours=saat)).isoformat(timespec="seconds")
+        return {r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman >= ?", (sinir,))}
 
     def kapat(self) -> None:
         self.db.close()

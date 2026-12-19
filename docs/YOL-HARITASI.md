@@ -11,3 +11,13 @@
 | 1.1.0 | Android uygulaması (Kotlin + gömülü Python, Paylaş hedefi, uygulama içi tarayıcı, Getmobil arama), skill kullanılabilirlik düzeltmeleri | `v6-uygulama`, `v6-skill-kullanim` dalları |
 
 Her sürüm: dal + PR + fixture testleri + CI. Birleştirme Ekrem'in onayıyla.
+
+## 1.3.0 – sahibinden'den az istekle tam kapsam (K-38, K-39, K-40)
+- [x] A7C testinden çıkan motor hataları: "+", nesil (II), aksesuar/kategori, lensli set, "sıfır gibi", aralıklı model yazımı, shutter/garanti/yaş, meta açıklama.
+- [x] İstek bütçesi: önce liste (50'lik, fiyata göre artan), detay yalnızca en iyi 10 aday, 24 saat önbellek, öğrenilen `price_min`.
+- [x] Erken durma: artan fiyatta sınır hesabıyla; birinci olabilecek ilan okunmadan kalmaz.
+- [x] Geri çekilme: yavaş yanıtta aralık iki katı; doğrulama veya 403/429'da durma, artan bekleme (30 dk → 8 saat); saatlik 60 sayfa.
+- [x] Tarayıcı: sayfa henüz çizilmemişse istek atmadan yeniden okuma; doğrulama geçilince liste kendiliğinden okunur; durum yazısı kendi satırında.
+- [ ] Tazelik izleme (kayıtlı arama, "en yeni" ilk sayfa, bildirim).
+- [ ] sahibinden kategori + marka/model filtresi (gerçek sayfa örneği gerekiyor).
+- [ ] Ek fiyat referansı: izinli kaynaklardan Actions'ta statik fiyat tablosu; sıfır fiyat × değer kaybı.

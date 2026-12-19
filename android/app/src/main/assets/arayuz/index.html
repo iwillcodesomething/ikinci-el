@@ -19,6 +19,7 @@ button.ikincil{background:var(--yuzey2);color:var(--yazi);font-weight:500}button
 .cipler{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.cip{background:var(--yuzey2);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ikincil)}
 .kart{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:18px;padding:14px;margin:12px 0;box-shadow:var(--golge)}
 .kucuk{font-size:13px;color:var(--ikincil)}.bas{font-weight:650;font-size:16px;margin:0}
+.uyari{border:1px solid var(--uyari);color:var(--uyari);font-size:14px}
 .oneri{border:2px solid var(--vurgu);background:linear-gradient(180deg,var(--vurgu2),var(--yuzey) 60%)}
 .etiket{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--vurgu);margin-bottom:6px}
 .satir{display:flex;align-items:center;gap:12px}.genis{flex:1;min-width:0}
@@ -77,7 +78,7 @@ function supRozet(k){return k.supheli==="yüksek"?`<span class="rozet kt">şüph
 function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-${k.id}">
   ${etiket?`<div class="etiket">${etiket}</div>`:""}
   <div class="satir"><div class="genis"><p class="bas">${kac(k.baslik)}</p>
-  <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}</div>
+  <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.set?" · lensli set":""}</div>
   <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
   ${sinif==="oneri"?maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`}
   ${k.url?`<p style="margin:10px 0 0"><button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button></p>`:""}</div>`}
@@ -97,7 +98,9 @@ function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div clas
   aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
+    if(s.oneri&&s.oneri_dogrulanmadi)h+=`<div class="kart uyari">Bu ilanın açıklaması henüz okunmadı. Almadan önce "İlanı aç" ile açın; açıklama okunur ve puan güncellenir.</div>`;
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
+    if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi lensli set");
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm uygun ilanlar (puana göre)</div><div class="liste">${s.liste.map(k=>ilanKart(k)).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}

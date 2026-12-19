@@ -82,14 +82,19 @@ class YeniArayuzTest(unittest.TestCase):
         r = json.loads(uygulama.sayfa_oku(json.dumps(oku("tarayici", "sahibinden_arama.html")),
                                           "https://www.sahibinden.com/arama?query_text=iphone+13"))
         self.assertEqual(r["tur"], "liste")
-        self.assertEqual(len(r["detaylar"]), 2)
+        # K-38: önce liste sayfaları; sonraki sayfa 50'lik, detay henüz açılmaz
+        self.assertEqual(r["detaylar"], [])
         self.assertIn("pagingOffset=20", r["sonraki_sayfa"])
+        self.assertIn("pagingSize=50", r["sonraki_sayfa"])
+        son_sayfa = oku("tarayici", "sahibinden_arama.html").replace('href="/arama?query_text=iphone+13&pagingOffset=20"', 'href="#"')
+        r = json.loads(uygulama.sayfa_oku(son_sayfa, "https://www.sahibinden.com/arama?query_text=iphone+13&pagingOffset=20"))
+        self.assertIsNone(r["sonraki_sayfa"])
+        self.assertEqual(len(r["detaylar"]), 2)  # liste bitti: en iyi adayların detayı
         r = json.loads(uygulama.sayfa_oku(oku("tarayici", "sahibinden_ilan.html"),
                                           "https://www.sahibinden.com/ilan/iphone-13-111/detay"))
         self.assertEqual(r["tur"], "ilan")
-        r = json.loads(uygulama.sayfa_oku(oku("tarayici", "sahibinden_arama.html"),
-                                          "https://www.sahibinden.com/arama?query_text=iphone+13"))
-        self.assertEqual(len(r["detaylar"]), 1)  # açıklaması okunan ilan bir daha önerilmez
+        r = json.loads(uygulama.sayfa_oku(son_sayfa, "https://www.sahibinden.com/arama?query_text=iphone+13&pagingOffset=40"))
+        self.assertEqual(len(r["detaylar"]), 1)  # açıklaması okunan (24 saatte açılan) ilan bir daha açılmaz
         r = json.loads(uygulama.sayfa_oku(oku("cloudflare.html"), "https://www.letgo.com/items/q-x"))
         self.assertEqual(r["tur"], "dogrulama")
 

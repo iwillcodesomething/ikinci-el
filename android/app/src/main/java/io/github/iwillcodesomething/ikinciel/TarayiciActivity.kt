@@ -11,6 +11,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -23,9 +24,11 @@ import org.json.JSONObject
  * Uygulama içi tarayıcı (K-29, K-34). Kullanıcı siteyi kendisi gezer; doğrulama çıkarsa kendisi geçer.
  * Açılan sayfa yüklenince ekrandaki HTML okunur ve Python motoruna verilir.
  *
- * İsteğe bağlı "Otomatik gez" (varsayılan kapalı, K-34): yalnızca kullanıcı açınca, sonuç sayfasındaki
- * ilanları ve sonraki sayfayı sırayla açar. Hız kullanıcı seçer (6/4/3 sn, 40/70/120 sayfa; K-35); arka planda
- * kalıcı bildirimle sürer (K-36);
+ * İsteğe bağlı "Otomatik gez" (varsayılan kapalı, K-34): yalnızca kullanıcı açınca önce sonuç sayfalarını
+ * (50'lik, fiyata göre artan), sonra yalnızca en iyi adayların ilan sayfasını açar (K-38 istek bütçesi).
+ * Hız kullanıcı seçer (10/6/4 sn; K-35); arka planda kalıcı bildirimle sürer (K-36). Engel işaretinde
+ * (doğrulama sayfası, 403/429, çok yavaş yanıt) geri çekilir: durur ve artan bekleme süresi dolmadan yeniden
+ * başlamaz; site başına saatlik sayfa bütçesi vardır (K-38 Faz 2);
  * doğrulama veya giriş sayfası çıkınca durur. Kullanıcının kendi isteğiyle, kendi oturumunda çalışan bir
  * tarayıcı aracı olduğu için robots.txt kontrolü yapılmaz (Ekrem'in kararı, K-34). Tarayıcı kimliği değiştirilmez,
  * tıklama/kaydırma taklidi, rastgele bekleme veya tespitten kaçma yoktur. Form doldurmaz.
@@ -36,10 +39,16 @@ class TarayiciActivity : Activity() {
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
-            Triple("Yavaş: 6 sn aralık, 40 sayfa", 6000L, 40),
-            Triple("Orta: 4 sn aralık, 70 sayfa", 4000L, 70),
-            Triple("Hızlı: 3 sn aralık, 120 sayfa (engel riski daha yüksek)", 3000L, 120),
+            Triple("Yavaş: 10 sn aralık, 30 sayfa (önerilen)", 10000L, 30),
+            Triple("Orta: 6 sn aralık, 50 sayfa", 6000L, 50),
+            Triple("Hızlı: 4 sn aralık, 80 sayfa (engel riski daha yüksek)", 4000L, 80),
         )
+        private const val SAATLIK_BUTCE = 60          // site başına bir saatte otomatik açılan en çok sayfa
+        private const val YAVAS_YANIT_MS = 8000L       // bundan yavaş yanıt: site yavaşlatıyor, aralık iki katına
+        private const val EN_UZUN_ARALIK = 30000L
+        private const val ILK_BEKLEME_DK = 30L         // engelden sonra ilk bekleme; her yeni engelde iki katı
+        private const val EN_UZUN_BEKLEME_DK = 8 * 60L
+        private const val YENIDEN_OKUMA_SAYISI = 6     // sayfa henüz çizilmediyse (yalnızca DOM okunur, istek yok)
         private val GIRIS = Regex("login|giris|uye-girisi|signin|oturum-ac", RegexOption.IGNORE_CASE)
     }
 
@@ -56,6 +65,9 @@ class TarayiciActivity : Activity() {
     private var acilanSayfa = 0
     private val kuyruk = ArrayDeque<String>()
     private val ziyaret = HashSet<String>()
+    private var yuklemeBaslangic = 0L
+    private var yenidenOkuma = 0
+    private val ayar by lazy { getSharedPreferences("tarama", MODE_PRIVATE) }
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
 
@@ -71,8 +83,23 @@ class TarayiciActivity : Activity() {
                     return !(sema == "http" || sema == "https") // başka uygulamaya geçişleri açma
                 }
 
+                override fun onReceivedHttpError(v: WebView, istek: WebResourceRequest, yanit: WebResourceResponse) {
+                    if (otomatik && istek.isForMainFrame && (yanit.statusCode == 429 || yanit.statusCode == 403)) {
+                        engelKaydet("Site ${yanit.statusCode} yanıtı verdi (çok fazla istek / erişim engeli).")
+                    }
+                }
+
                 override fun onPageFinished(v: WebView, adres: String?) {
                     this@TarayiciActivity.title = v.title ?: adres
+                    yenidenOkuma = 0
+                    if (otomatik && yuklemeBaslangic > 0) {
+                        val sure = android.os.SystemClock.uptimeMillis() - yuklemeBaslangic
+                        yuklemeBaslangic = 0
+                        if (sure > YAVAS_YANIT_MS && otomatikAralik < EN_UZUN_ARALIK) {
+                            otomatikAralik = minOf(otomatikAralik * 2, EN_UZUN_ARALIK)
+                            durum.text = "Site yavaş yanıt verdi (${sure / 1000} sn); aralık ${otomatikAralik / 1000} sn'ye çıkarıldı."
+                        }
+                    }
                     if (otomatik && adres != null && GIRIS.containsMatchIn(adres)) {
                         durdur("Site giriş istedi; otomatik gezme durdu.")
                     }
@@ -96,25 +123,31 @@ class TarayiciActivity : Activity() {
             textSize = 13f
             setPadding(dp(12), dp(6), dp(8), dp(6))
         }
-        val alt = LinearLayout(this).apply {
+        val dugmeler = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(durum, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             otoDugme = Button(this@TarayiciActivity).apply {
                 text = "Otomatik gez"
                 isAllCaps = false
                 setOnClickListener { if (otomatik) durdur("Otomatik gezme durduruldu.") else otomatikSor() }
             }
-            addView(otoDugme)
+            val agirlik = { LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f) }
+            addView(otoDugme, agirlik())
             addView(Button(this@TarayiciActivity).apply {
                 text = "Yeniden oku"
                 isAllCaps = false
-                setOnClickListener { oku() }
-            })
+                setOnClickListener { yenidenOkuma = 0; oku() }
+            }, agirlik())
             addView(Button(this@TarayiciActivity).apply {
                 text = "Sonuçlar"
                 isAllCaps = false
                 setOnClickListener { finish() }
-            })
+            }, agirlik())
+        }
+        // Durum yazısı kendi satırında: düğmelerin yanında sıkışıp harf harf kırılmasın
+        val alt = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(durum, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(dugmeler, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         val kok = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -170,8 +203,21 @@ class TarayiciActivity : Activity() {
         web.evaluateJavascript("document.documentElement.outerHTML") { html ->
             Motor.calistir(this, "sayfa_oku", html ?: "", adres) { sonuc ->
                 bekle.visibility = View.GONE
+                title = web.title ?: adres // "Bir dakika lütfen" gibi eski başlık kalmasın
                 val j = try { JSONObject(sonuc) } catch (e: Exception) { JSONObject().put("mesaj", sonuc) }
                 durum.text = j.optString("mesaj", j.optString("hata", ""))
+                val tur = j.optString("tur")
+                // Sayfa henüz çizilmediyse ya da doğrulama sürüyorsa: istek atmadan, yalnızca ekrandaki sayfayı
+                // birkaç saniye sonra yeniden oku (kullanıcı doğrulamayı geçince liste kendiliğinden okunur).
+                if (tur == "bos" && yenidenOkuma < YENIDEN_OKUMA_SAYISI) {
+                    yenidenOkuma++
+                    zamanlayici.postDelayed(okuma, 2500L)
+                    return@calistir
+                }
+                if (tur == "dogrulama" && !otomatik && yenidenOkuma < 120) {
+                    yenidenOkuma++
+                    zamanlayici.postDelayed(okuma, 3000L)
+                }
                 if (otomatik) otomatikDevam(adres, j)
             }
         }
@@ -179,7 +225,45 @@ class TarayiciActivity : Activity() {
 
     // ---------------- Otomatik gez (K-34) ----------------
 
+    private fun host(): String = android.net.Uri.parse(web.url ?: "").host ?: ""
+
+    /** Engel kaydı: otomatik gezme durur; site için artan bekleme süresi başlar (30 dk, 60, 120 … en çok 8 saat). */
+    private fun engelKaydet(neden: String) {
+        val h = host()
+        val sayi = ayar.getInt("engel_sayi_$h", 0) + 1
+        val dk = minOf(ILK_BEKLEME_DK shl (sayi - 1).coerceAtMost(5), EN_UZUN_BEKLEME_DK)
+        ayar.edit().putInt("engel_sayi_$h", sayi)
+            .putLong("engel_bitis_$h", System.currentTimeMillis() + dk * 60_000L).apply()
+        durdur("Doğrulama/engel çıktı: $neden Otomatik gezme durdu; bu sitede $dk dk sonra yeniden açılabilir. Sayfaları elle gezerseniz okunmaya devam eder.")
+    }
+
+    private fun kalanBekleme(): Long {
+        val bitis = ayar.getLong("engel_bitis_${host()}", 0L)
+        return ((bitis - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
+    }
+
+    /** Son bir saatte bu sitede otomatik açılan sayfa zamanları. */
+    private fun saatlikZamanlar(): MutableList<Long> {
+        val simdi = System.currentTimeMillis()
+        return (ayar.getString("butce_${host()}", "") ?: "").split(',').mapNotNull { it.toLongOrNull() }
+            .filter { simdi - it < 3_600_000L }.toMutableList()
+    }
+
+    private fun butceyeYaz() {
+        val z = saatlikZamanlar().apply { add(System.currentTimeMillis()) }
+        ayar.edit().putString("butce_${host()}", z.joinToString(",")).apply()
+    }
+
     private fun otomatikSor() {
+        val kalan = kalanBekleme()
+        if (kalan > 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Site yavaşlattı")
+                .setMessage("Bu site son otomatik gezmede doğrulama/engel gösterdi. Engeli büyütmemek için otomatik gezme $kalan dk sonra yeniden açılabilir.\n\nBu sürede sayfaları elle gezebilirsiniz; açtığınız her sayfa okunur.")
+                .setPositiveButton("Tamam", null)
+                .show()
+            return
+        }
         var secim = 0
         AlertDialog.Builder(this)
             .setTitle("Otomatik gezme")
@@ -194,7 +278,7 @@ class TarayiciActivity : Activity() {
         val hizli = aralik < 6000L
         AlertDialog.Builder(this)
             .setTitle(if (hizli) "Engel riski artar" else "Otomatik gezme")
-            .setMessage("$ad\n\nUygulama bu sitede sonuç sayfasındaki ilanları ve sonraki sayfayı sırayla kendisi açar. " +
+            .setMessage("$ad\n\nUygulama önce sonuç sayfalarını (50'lik, fiyata göre artan) açar, sonra yalnızca en iyi adayların ilan sayfasını okur. Site yavaşlatırsa ya da doğrulama gösterirse durur ve bir süre yeniden başlamaz. " +
                 "Uygulamadan çıksanız da bildirimle arka planda sürer; bildirimden durdurabilirsiniz. Doğrulama veya giriş sayfası çıkarsa durur, doğrulamayı siz geçersiniz.\n\n" +
                 (if (hizli) "Hızlı gezme sitenin sizi bot sanıp engelleme olasılığını artırır. " else "") +
                 "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir. Yine de açılsın mı?")
@@ -261,7 +345,7 @@ class TarayiciActivity : Activity() {
     private fun otomatikDevam(adres: String, j: JSONObject) {
         ziyaret.add(adres)
         when (j.optString("tur")) {
-            "dogrulama" -> { durdur("Doğrulama çıktı; otomatik gezme durdu. Geçtikten sonra yeniden açabilirsiniz."); return }
+            "dogrulama" -> { engelKaydet("Site doğrulama sayfası gösterdi."); return }
             "liste" -> {
                 val d = j.optJSONArray("detaylar")
                 if (d != null) for (i in 0 until d.length()) d.optString(i).takeIf { it.isNotBlank() && it !in ziyaret }?.let { kuyruk.addLast(it) }
@@ -279,7 +363,21 @@ class TarayiciActivity : Activity() {
             val x = kuyruk.removeFirst()
             if (x !in ziyaret) { hedef = x; break }
         }
-        val h = hedef ?: run { durdur("Gezilecek sayfa kalmadı. ${durum.text}"); return }
+        val h = hedef ?: run {
+            ayar.edit().putInt("engel_sayi_${host()}", 0).apply() // engelsiz biten tarama: bekleme sayacı sıfırlanır
+            durdur("Tarama bitti. ${durum.text}"); return
+        }
+        val zamanlar = saatlikZamanlar()
+        if (zamanlar.size >= SAATLIK_BUTCE) {
+            // Saatlik bütçe doldu: istek atmadan bekler, süre dolunca kaldığı yerden devam eder
+            kuyruk.addFirst(h)
+            val bekleMs = 3_600_000L - (System.currentTimeMillis() - zamanlar.min()) + 1000L
+            durum.text = "Saatlik sınır ($SAATLIK_BUTCE sayfa) doldu; ${bekleMs / 60_000L + 1} dk sonra kaldığı yerden devam edecek."
+            TaramaServisi.guncelle(this, durum.text.toString())
+            gecisBekliyor = true
+            zamanlayici.postAtTime({ gecisBekliyor = false; siradaki() }, GECIS, android.os.SystemClock.uptimeMillis() + bekleMs)
+            return
+        }
         if (GIRIS.containsMatchIn(h)) { durdur("Giriş sayfasına gidilmez; otomatik gezme durdu."); return }
         gecisBekliyor = true
         zamanlayici.postAtTime({
@@ -288,6 +386,8 @@ class TarayiciActivity : Activity() {
             acilanSayfa++
             durum.text = "Otomatik: $acilanSayfa/$otomatikSinir sayfa, sırada ${kuyruk.size}."
             TaramaServisi.guncelle(this, durum.text.toString())
+            butceyeYaz()
+            yuklemeBaslangic = android.os.SystemClock.uptimeMillis()
             web.loadUrl(h)
         }, GECIS, android.os.SystemClock.uptimeMillis() + otomatikAralik)
     }

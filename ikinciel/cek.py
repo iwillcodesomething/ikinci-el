@@ -24,7 +24,7 @@ ENGEL_DURUM_KODLARI = {401, 403, 407, 429, 503}
 ENGEL_ISARETLERI = (
     "captcha", "cf-chl", "challenge-platform", "just a moment", "attention required",
     "are you a robot", "otomatik erişim", "olağan dışı erişim", "robot olmadığınızı",
-    "px-captcha", "datadome", "challenge validation", "bot protection",
+    "px-captcha", "datadome", "challenge validation", "bot protection", "bir dakika lütfen", "bir dakika lutfen",
 )
 GIRIS_ISARETLERI = ("/login", "/giris", "/uye-girisi", "/secure/login", "checkpoint")
 
