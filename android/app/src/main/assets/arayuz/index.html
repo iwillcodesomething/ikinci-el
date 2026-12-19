@@ -57,7 +57,7 @@ a{color:var(--vurgu)}
     <p class="kucuk">Başlık, fiyat ve açıklamayı yapıştırın. Birden çok ilanı --- satırıyla ayırabilirsiniz.</p>
     <textarea id="metin"></textarea><p><button class="ikincil" id="ekleBtn">Ekle ve puanla</button></p></details>
   <p class="kucuk" style="text-align:center;margin-top:28px">Satıcı adı, telefonu ve profil bilgisi kaydedilmez. Bot koruması aşılmaz.<br>
-  <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
+  <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
 </main>
 <script>
 "use strict";
@@ -99,6 +99,7 @@ function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div clas
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm uygun ilanlar (puana göre)</div><div class="liste">${s.liste.map(k=>ilanKart(k)).join("")}</div>`;
+    h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}
   $("#sonuc").innerHTML=h;
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
@@ -109,6 +110,9 @@ $("#form").onsubmit=e=>{e.preventDefault();ara($("#q").value)};
 $("#son").onclick=e=>{const q=e.target.dataset&&e.target.dataset.q;if(q)ara(q)};
 $("#ekleBtn").onclick=async()=>{const t=$("#metin").value.trim();if(!t)return;yukleniyor(true);goster(await cagir("paylasim_isle",t));$("#metin").value="";$("#yapistir").open=false};
 $("#silBtn").onclick=async e=>{e.preventDefault();if(confirm("Kayıtlı tüm ilanlar silinsin mi?")){await cagir("kayitlari_sil");if(aktif)goster(await cagir("sonuc",aktif))}};
+window.bilgi=m=>{const d=document.createElement("div");d.className="kart";d.textContent=m;$("#sonuc").prepend(d);setTimeout(()=>d.remove(),6000)};
+$("#disaBtn").onclick=e=>{e.preventDefault();window.Motor&&Motor.disaAktar(aktif||"")};
+$("#iceBtn").onclick=e=>{e.preventDefault();window.Motor&&Motor.iceAktar()};
 window.paylasim=async t=>{yukleniyor(true);goster(await cagir("paylasim_isle",t))};
 window.yenile=async()=>{if(aktif)goster(await cagir("sonuc",aktif))};
 sonAramalar();

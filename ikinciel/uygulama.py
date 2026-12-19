@@ -5,6 +5,7 @@ Her işlev kullanıcıya gösterilecek basit HTML döndürür (TextView için).
 """
 
 import html as _html
+from datetime import datetime
 import json
 import os
 import re
@@ -392,3 +393,45 @@ def kayitlari_sil() -> str:
     finally:
         depo.kapat()
     return _json({"mesaj": "Kayıtlı ilanlar silindi."})
+
+
+# ---------------- Dışa / içe aktarım (K-37) ----------------
+def disa_aktar(sorgu: str) -> str:
+    """Sonucu JSON + CSV dosyası olarak yazar; Kotlin paylaş menüsüyle gönderir."""
+    from . import aktarim
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    if not ilanlar:
+        return _json({"hata": "Dışa aktarılacak kayıt yok."})
+    veri = aktarim.disa_aktar(ilanlar, sorgu or "")
+    dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
+    os.makedirs(dizin, exist_ok=True)
+    ad = re.sub(r"[^\w-]+", "-", (sorgu or "tum-kayitlar").lower()).strip("-") or "tum-kayitlar"
+    zaman = datetime.now().strftime("%Y%m%d-%H%M")
+    yol_json = os.path.join(dizin, f"ikinci-el-{ad}-{zaman}.json")
+    yol_csv = os.path.join(dizin, f"ikinci-el-{ad}-{zaman}.csv")
+    with open(yol_json, "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=1)
+    with open(yol_csv, "w", encoding="utf-8", newline="") as f:
+        f.write(aktarim.csv_metni(veri))
+    return _json({"dosyalar": [yol_json, yol_csv], "kayit": len(veri["kayitlar"]) + len(veri["diger_ilanlar"])})
+
+
+def ice_aktar(metin: str) -> str:
+    """Daha önce dışa aktarılan JSON'daki tüm ilanları geri yükler (kaldır-kur sonrası yedekten dönüş)."""
+    from . import aktarim
+    try:
+        ilanlar = aktarim.ilanlari_cikar(json.loads(metin))
+    except (ValueError, TypeError) as e:
+        return _json({"hata": f"İçe aktarılamadı: {e}"})
+    depo = _depo()
+    try:
+        sayac = {"yeni": 0, "fiyat_degisti": 0, "ayni": 0}
+        for i in ilanlar:
+            sayac[depo.kaydet(i)] += 1
+    finally:
+        depo.kapat()
+    return _json({"mesaj": f"{len(ilanlar)} ilan içe aktarıldı ({sayac['yeni']} yeni)."})

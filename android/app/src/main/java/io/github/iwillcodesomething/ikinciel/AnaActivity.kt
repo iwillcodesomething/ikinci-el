@@ -9,6 +9,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -70,6 +71,52 @@ class AnaActivity : Activity() {
         }
     }
 
+    /** Python'un yazdığı JSON + CSV dosyalarını paylaş menüsüyle gönderir. */
+    fun disaAktar(sorgu: String) {
+        Motor.calistir(this, "disa_aktar", sorgu) { sonuc ->
+            val j = JSONObject(sonuc)
+            if (j.has("hata")) {
+                web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.getString("hata"))})", null)
+                return@calistir
+            }
+            val dosyalar = j.getJSONArray("dosyalar")
+            val uriler = ArrayList<Uri>()
+            for (i in 0 until dosyalar.length()) uriler.add(DosyaSaglayici.uri(packageName, File(dosyalar.getString(i))))
+            val gonder = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriler)
+                putExtra(Intent.EXTRA_SUBJECT, "İkinci El sonuçları: $sorgu")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(gonder, "Sonucu dışa aktar"))
+        }
+    }
+
+    /** Daha önce dışa aktarılan JSON'u seçtirip içe aktarır (kaldır-kur sonrası yedekten dönüş). */
+    fun iceAktarBaslat() {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }, ICE_AKTAR)
+    }
+
+    @Deprecated("Basit dosya seçimi")
+    override fun onActivityResult(istek: Int, sonucKodu: Int, veri: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(istek, sonucKodu, veri)
+        if (istek != ICE_AKTAR || sonucKodu != RESULT_OK) return
+        val uri = veri?.data ?: return
+        val metin = try {
+            contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+        Motor.calistir(this, "ice_aktar", metin) { sonuc ->
+            val j = JSONObject(sonuc)
+            web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.optString("mesaj", j.optString("hata")))}); window.yenile && window.yenile()", null)
+        }
+    }
+
     fun gez(adres: String) {
         val u = Uri.parse(adres)
         if (u.scheme != "http" && u.scheme != "https") return
@@ -90,6 +137,10 @@ class AnaActivity : Activity() {
         if (hazir) paylasimGonder(metin) else bekleyenPaylasim = metin
     }
 
+    companion object {
+        private const val ICE_AKTAR = 42
+    }
+
     /** Arayüzden çağrılabilen işlevler; yalnızca bu listedekiler. */
     class Kopru(private val act: AnaActivity) {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil")
@@ -103,6 +154,16 @@ class AnaActivity : Activity() {
             val dizi = JSONArray(argJson)
             val arg = Array<Any?>(dizi.length()) { dizi.opt(it)?.toString() }
             Motor.calistir(act, islev, *arg) { act.cevapla(id, it) }
+        }
+
+        @JavascriptInterface
+        fun disaAktar(sorgu: String) {
+            act.runOnUiThread { act.disaAktar(sorgu) }
+        }
+
+        @JavascriptInterface
+        fun iceAktar() {
+            act.runOnUiThread { act.iceAktarBaslat() }
         }
 
         @JavascriptInterface

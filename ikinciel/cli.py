@@ -188,6 +188,40 @@ def komut_en_iyi(a) -> int:
     return 0
 
 
+def komut_yeniden_puanla(a) -> int:
+    from . import aktarim
+    from .teklif import ozet_markdown
+    with open(a.dosya, encoding="utf-8") as f:
+        sonuc = aktarim.yeniden_puanla(json.load(f))
+    if a.json:
+        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+        return 0
+    print(f"Motor: dosyadaki {sonuc['eski_motor']} → güncel {sonuc['yeni_motor']}")
+    if sonuc["farklar"]:
+        print(f"Puanı değişen {len(sonuc['farklar'])} ilan:")
+        for f in sonuc["farklar"]:
+            print(f"- {f['baslik']} ({f['fiyat']:.0f} TL): {f['eski']} → {f['yeni']}")
+    else:
+        print("Puanı değişen ilan yok.")
+    print()
+    print(ozet_markdown(sonuc["sonuc"]))
+    return 0
+
+
+def komut_disa_aktar(a) -> int:
+    from . import aktarim
+    depo = Depo(a.db)
+    ilanlar = depo.ilanlar()
+    depo.kapat()
+    veri = aktarim.disa_aktar(ilanlar, a.sorgu)
+    with open(a.cikti + ".json", "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=1)
+    with open(a.cikti + ".csv", "w", encoding="utf-8", newline="") as f:
+        f.write(aktarim.csv_metni(veri))
+    print(f"{a.cikti}.json ve {a.cikti}.csv yazıldı ({len(veri['kayitlar'])} kayıt).")
+    return 0
+
+
 def komut_kaynaklar(a) -> int:
     for k in KAYNAKLAR.values():
         yol = "yalnızca kullanıcı girdisi" if k.erisim == KULLANICI else "otomatik + kullanıcı girdisi"
@@ -259,6 +293,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--json", action="store_true")
     s.add_argument("--en-fazla", type=int, default=10)
     s.set_defaults(f=komut_en_iyi)
+
+    s = alt.add_parser("yeniden-puanla", help="Uygulamadan dışa aktarılan JSON'u güncel motorla yeniden puanlar")
+    s.add_argument("dosya")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_yeniden_puanla)
+
+    s = alt.add_parser("disa-aktar", help="Sorgunun puanlı sonucunu JSON + CSV olarak yazar")
+    s.add_argument("sorgu")
+    s.add_argument("--cikti", default="ikinci-el-sonuc")
+    s.set_defaults(f=komut_disa_aktar)
 
     s = alt.add_parser("kaynaklar", help="Kaynakları ve erişim yollarını listeler")
     s.set_defaults(f=komut_kaynaklar)

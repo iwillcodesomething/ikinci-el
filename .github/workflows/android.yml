@@ -8,6 +8,7 @@ on:
     branches: [main, "v*-uygulama*", "v7-*"]
     paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
   workflow_call:
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -34,10 +35,12 @@ jobs:
           IMZA_B64: ${{ secrets.IMZA_KEYSTORE_B64 }}
         run: |
           if [ -n "$IMZA_B64" ]; then
-            echo "$IMZA_B64" | base64 -d > "$RUNNER_TEMP/imza.keystore"
+            echo "$IMZA_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/imza.keystore"
             echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
+            echo "IMZA_DURUMU=sabit anahtar" >> "$GITHUB_ENV"
           else
             echo "::notice::IMZA_KEYSTORE_B64 yok; APK derleme makinesinin hata ayıklama anahtarıyla imzalanır."
+            echo "IMZA_DURUMU=geçici anahtar (güncellemede kaldır-kur gerekir)" >> "$GITHUB_ENV"
           fi
       - name: APK
         env:
@@ -50,11 +53,11 @@ jobs:
           name: ikinci-el-apk
           path: ikinci-el.apk
       - name: Önizleme sürümüne koy (yalnızca sürüm dallarında)
-        if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref_name, 'v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOT="Test amaçlı uygulama önizlemesi. Dal: $GITHUB_REF_NAME, commit: ${GITHUB_SHA::7}. Kurulum: APK'yı telefonda açın, 'bilinmeyen kaynaklara izin ver' deyin."
+          NOT="Test amaçlı uygulama önizlemesi. Dal: $GITHUB_REF_NAME, commit: ${GITHUB_SHA::7}. İmza: $IMZA_DURUMU. Kurulum: APK'yı telefonda açın, 'bilinmeyen kaynaklara izin ver' deyin."
           if ! gh release view uygulama-onizleme >/dev/null 2>&1; then
             gh release create uygulama-onizleme --prerelease --latest=false --target "$GITHUB_SHA" \
               --title "Uygulama önizleme (test)" --notes "$NOT"

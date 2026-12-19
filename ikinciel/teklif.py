@@ -15,6 +15,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import hafiza_bul, katla, marka_bul, model_bul
 
 TABAN = 50
+MOTOR_SURUMU = 1  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -210,7 +211,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         neden = eleme_nedeni(i, sorgu)
         if neden:
             if len(elenen) < 50 and (model_bul(sorgu) is None or i.get("model") or neden.startswith("Aksesuar")):
-                elenen.append({"baslik": i.get("baslik"), "fiyat": i.get("fiyat"), "kaynak": i.get("kaynak"), "neden": neden})
+                elenen.append({"id": i.get("id"), "baslik": i.get("baslik"), "fiyat": i.get("fiyat"), "kaynak": i.get("kaynak"), "neden": neden})
             continue
         adaylar.append(dict(i))
 
@@ -313,3 +314,22 @@ def ozet_markdown(s: Dict, en_fazla: int = 10) -> str:
     if s["elenen"]:
         out += ["", f"Elenen {len(s['elenen'])} ilan (farklı model, aksesuar vb.)."]
     return "\n".join(out)
+
+
+def agirliklar() -> Dict:
+    """Dışa aktarım için motorun kuralları ve puanları (K-37)."""
+    return {
+        "motor_surumu": MOTOR_SURUMU,
+        "taban": TABAN,
+        "fiyat": {"yuzde_basina": 1, "en_cok_arti": 30, "en_cok_eksi": -25,
+                  "hafiza_katsayisi_iki_kat": 1.08, "en_az_kiyas": 3},
+        "hasar": {anahtar: {"puan": puan, "metin": gerekce, "kelimeler": list(kokler)}
+                  for anahtar, kokler, puan, gerekce in HASARLAR},
+        "temiz_ifade_puani": 6,
+        "durum": {k: v[0] for k, v in DURUM_PUANI.items()},
+        "ozellikler": [{"desen": d, "puan": p, "metin": m} for d, p, m in OZELLIKLER],
+        "garanti": {"6_ay_ve_ustu": 10, "6_aydan_az": 6, "suresiz": 7, "yila_kadar": 9, "yok_bitti": -2},
+        "pil": {"90_ve_ustu": 4, "85_89": 1, "80_84": -2, "80_alti": -8},
+        "aciklama_yok": -2,
+        "supheli_carpan": -0.6,
+    }

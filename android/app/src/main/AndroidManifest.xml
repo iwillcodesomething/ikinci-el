@@ -35,6 +35,12 @@
             android:launchMode="singleTop"
             android:exported="false" />
 
+        <provider
+            android:name=".DosyaSaglayici"
+            android:authorities="${applicationId}.dosyalar"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <service
             android:name=".TaramaServisi"
             android:exported="false"
