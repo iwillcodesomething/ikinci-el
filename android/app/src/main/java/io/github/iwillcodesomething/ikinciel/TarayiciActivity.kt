@@ -24,7 +24,8 @@ import org.json.JSONObject
  * Açılan sayfa yüklenince ekrandaki HTML okunur ve Python motoruna verilir.
  *
  * İsteğe bağlı "Otomatik gez" (varsayılan kapalı, K-34): yalnızca kullanıcı açınca, sonuç sayfasındaki
- * ilanları ve sonraki sayfayı sırayla açar. Hız kullanıcı seçer (6/4/3 sn, 40/70/120 sayfa; K-35), ekran açık kalır;
+ * ilanları ve sonraki sayfayı sırayla açar. Hız kullanıcı seçer (6/4/3 sn, 40/70/120 sayfa; K-35); arka planda
+ * kalıcı bildirimle sürer (K-36);
  * doğrulama veya giriş sayfası çıkınca durur. Kullanıcının kendi isteğiyle, kendi oturumunda çalışan bir
  * tarayıcı aracı olduğu için robots.txt kontrolü yapılmaz (Ekrem'in kararı, K-34). Tarayıcı kimliği değiştirilmez,
  * tıklama/kaydırma taklidi, rastgele bekleme veya tespitten kaçma yoktur. Form doldurmaz.
@@ -137,12 +138,21 @@ class TarayiciActivity : Activity() {
         if (web.canGoBack()) web.goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
+    private var onPlanda = true
+
+    override fun onResume() {
+        super.onResume()
+        onPlanda = true
+    }
+
     override fun onPause() {
         super.onPause()
-        if (otomatik) durdur("Otomatik gezme durduruldu (uygulamadan çıkıldı).")
+        onPlanda = false // otomatik gezme arka planda sürer (K-36); bildirimden durdurulabilir
     }
 
     override fun onDestroy() {
+        if (otomatik) durdur("Tarayıcı kapandı; otomatik gezme durdu.")
+        TaramaServisi.durdurIstegi = null
         zamanlayici.removeCallbacks(okuma)
         web.destroy()
         super.onDestroy()
@@ -185,7 +195,7 @@ class TarayiciActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(if (hizli) "Engel riski artar" else "Otomatik gezme")
             .setMessage("$ad\n\nUygulama bu sitede sonuç sayfasındaki ilanları ve sonraki sayfayı sırayla kendisi açar. " +
-                "Ekran açık kalır; telefonu bırakabilirsiniz. Doğrulama veya giriş sayfası çıkarsa durur, doğrulamayı siz geçersiniz.\n\n" +
+                "Uygulamadan çıksanız da bildirimle arka planda sürer; bildirimden durdurabilirsiniz. Doğrulama veya giriş sayfası çıkarsa durur, doğrulamayı siz geçersiniz.\n\n" +
                 (if (hizli) "Hızlı gezme sitenin sizi bot sanıp engelleme olasılığını artırır. " else "") +
                 "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir. Yine de açılsın mı?")
             .setPositiveButton("Aç") { _, _ ->
@@ -200,6 +210,12 @@ class TarayiciActivity : Activity() {
     private fun otomatikBaslat() {
         if (web.url == null) return
         otomatik = true
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
+        TaramaServisi.durdurIstegi = { runOnUiThread { durdur("Bildirimden durduruldu.") } }
+        TaramaServisi.baslat(this, "Başlıyor…")
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acilanSayfa = 0
         kuyruk.clear()
@@ -209,6 +225,19 @@ class TarayiciActivity : Activity() {
     }
 
     private fun durdur(mesaj: String) {
+        if (otomatik) {
+            TaramaServisi.bitir(this)
+            if (!onPlanda) {
+                val dogrulama = mesaj.startsWith("Doğrulama") || mesaj.contains("giriş")
+                TaramaServisi.sonucBildir(
+                    this,
+                    if (dogrulama) "Tarama durdu: doğrulama gerekiyor" else "En iyi teklif hazır",
+                    if (dogrulama) "$mesaj Dokunup doğrulamayı geçin, sonra Otomatik gez'i yeniden açın."
+                    else "$mesaj $acilanSayfa sayfa tarandı.",
+                    if (dogrulama) TarayiciActivity::class.java else AnaActivity::class.java
+                )
+            }
+        }
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val calisiyordu = otomatik
         otomatik = false
@@ -217,7 +246,7 @@ class TarayiciActivity : Activity() {
         zamanlayici.removeCallbacksAndMessages(GECIS)
         if (::otoDugme.isInitialized) otoDugme.text = "Otomatik gez"
         durum.text = mesaj
-        if (calisiyordu && acilanSayfa > 0 && !isFinishing) {
+        if (calisiyordu && acilanSayfa > 0 && !isFinishing && onPlanda) {
             AlertDialog.Builder(this)
                 .setTitle("Tarama durdu")
                 .setMessage("$mesaj\n\n$acilanSayfa sayfa açıldı. En iyi teklif sonuç ekranında hazır.")
@@ -258,6 +287,7 @@ class TarayiciActivity : Activity() {
             if (!otomatik) return@postAtTime
             acilanSayfa++
             durum.text = "Otomatik: $acilanSayfa/$otomatikSinir sayfa, sırada ${kuyruk.size}."
+            TaramaServisi.guncelle(this, durum.text.toString())
             web.loadUrl(h)
         }, GECIS, android.os.SystemClock.uptimeMillis() + otomatikAralik)
     }
