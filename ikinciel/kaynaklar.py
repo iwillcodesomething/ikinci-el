@@ -20,8 +20,23 @@ class Kaynak:
     def arama_url(self, sorgu: str) -> Optional[str]:
         if not self.arama_sablonu:
             return None
-        slug = re.sub(r"[^\w]+", "-", sorgu.replace("I", "ı").replace("İ", "i").lower()).strip("-")
-        return self.arama_sablonu.format(q=quote_plus(sorgu), slug=quote(slug))
+        alanlar = {"q": quote_plus(sorgu), "slug": quote(_slug(sorgu)), "marka": "", "model": ""}
+        if "{marka}" in self.arama_sablonu or "{model}" in self.arama_sablonu:
+            from .normalize import marka_bul, model_bul  # döngüsel içe aktarmayı önler
+            marka = marka_bul(sorgu)
+            model = model_bul(sorgu, marka) if marka else None
+            if not marka or not model:
+                return None  # kategori yolu kurulamıyor
+            model = model[len(marka):].strip() if model.startswith(marka) else model
+            alanlar.update(marka=quote(_slug(marka)), model=quote(_slug(model.replace("+", " plus"))))
+        return self.arama_sablonu.format(**alanlar)
+
+
+def _slug(metin: str) -> str:
+    metin = metin.replace("I", "ı").replace("İ", "i").lower()
+    for a, b in zip("çğıöşü", "cgiosu"):
+        metin = metin.replace(a, b)
+    return re.sub(r"[^a-z0-9]+", "-", metin).strip("-")
 
 
 KAYNAKLAR = {
@@ -43,8 +58,8 @@ KAYNAKLAR = {
                "Arama şablonu doğrulanmadı."),
         Kaynak("n11", ("n11.com",), OTOMATIK, "https://www.n11.com/arama?q={q}+yenilenmi%C5%9F",
                "Arama şablonu doğrulanmadı."),
-        Kaynak("getmobil", ("getmobil.com",), OTOMATIK, "https://getmobil.com/arama/?q={q}",
-               "Arama şablonu doğrulanmadı."),
+        Kaynak("getmobil", ("getmobil.com",), OTOMATIK, "https://getmobil.com/satin-al/cep-telefonu/{marka}/{model}/",
+               "robots.txt /ara... yollarını yasaklıyor; marka/model kategori sayfası kullanılır (yalnızca telefon)."),
         Kaynak("diger", (), OTOMATIK, None, "Kayıtta olmayan site; yalnızca --url veya kullanıcı girdisi."),
     ]
 }
