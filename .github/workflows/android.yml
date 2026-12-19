@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
   push:
-    branches: [main, "v*-uygulama*"]
+    branches: [main, "v*-uygulama*", "v7-*"]
     paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
   workflow_call:
 permissions:

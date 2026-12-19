@@ -17,7 +17,7 @@ from .cli import _kaydet
 from .depo import Depo
 from .kaynaklar import KAYNAKLAR, KULLANICI, kaynak_bul
 from .rapor import analiz, incele, incele_markdown, markdown
-from .sayfa import kartlar, satici_temizle
+from .sayfa import kartlar, satici_temizle, sonraki_sayfa
 
 _AYAR = {"db": None, "onbellek": None}
 URL_DESENI = re.compile(r"https?://[^\s<>\"']+")
@@ -211,3 +211,199 @@ def ilan_sayisi() -> int:
         return len(depo.ilanlar())
     finally:
         depo.kapat()
+
+
+# ======================= Yeni arayüz (K-33): JSON döndüren işlevler =======================
+from . import teklif  # noqa: E402
+from .cek import ENGEL_ISARETLERI  # noqa: E402
+from .normalize import marka_bul, model_bul  # noqa: E402
+from urllib.parse import quote, quote_plus, urlparse  # noqa: E402
+
+TARAYICI_SITELERI = {
+    "sahibinden": "https://www.sahibinden.com/arama?query_text={q}",
+    "letgo": "https://www.letgo.com/items/q-{slug}",
+}
+
+
+def _json(x) -> str:
+    return json.dumps(x, ensure_ascii=False)
+
+
+def _aramalar_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "aramalar.json")
+
+
+def son_aramalar() -> str:
+    try:
+        with open(_aramalar_yolu(), encoding="utf-8") as f:
+            return _json(json.load(f)[:8])
+    except (OSError, ValueError):
+        return _json([])
+
+
+def _aramayi_kaydet(sorgu: str) -> None:
+    eski = json.loads(son_aramalar())
+    yeni = [sorgu] + [s for s in eski if s.lower() != sorgu.lower()]
+    with open(_aramalar_yolu(), "w", encoding="utf-8") as f:
+        json.dump(yeni[:8], f, ensure_ascii=False)
+
+
+def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
+    from .kaynaklar import _slug
+    return {ad: s.format(q=quote_plus(sorgu), slug=quote(_slug(sorgu.replace("+", " plus "))))
+            for ad, s in TARAYICI_SITELERI.items()}
+
+
+def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    return {
+        "sorgu": sorgu,
+        "sonuc": teklif.degerlendir(ilanlar, sorgu),
+        "kaynak_durumu": kaynak_durumu,
+        "tarayici": _tarayici_adresleri(sorgu),
+    }
+
+
+def ara(sorgu: str) -> str:
+    """Arka planda izinli kaynakları tarar (şimdilik Getmobil), sonra tüm kayıtlı ilanları puanlar."""
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Aranacak ürünü yazın."})
+    _aramayi_kaydet(sorgu)
+    durum = []
+    url = KAYNAKLAR["getmobil"].arama_url(sorgu)
+    if not url:
+        durum.append({"kaynak": "getmobil", "durum": "atlandi",
+                      "mesaj": "Getmobil yalnızca telefon ve tablet modellerinde aranır."})
+    else:
+        try:
+            sayfa = Cekici(onbellek_dizini=_AYAR["onbellek"]).getir(url)
+            depo = _depo()
+            try:
+                s = _kaydet(depo, eklenti.ayristir("getmobil", sayfa, url), "getmobil")
+            finally:
+                depo.kapat()
+            durum.append({"kaynak": "getmobil", "durum": "tamam",
+                          "mesaj": f"{s['yeni'] + s['fiyat_degisti'] + s['ayni']} ilan okundu."})
+        except EngelHatasi as e:
+            durum.append({"kaynak": "getmobil", "durum": "engel", "mesaj": str(e)})
+    for ad in TARAYICI_SITELERI:
+        durum.append({"kaynak": ad, "durum": "tarayici",
+                      "mesaj": "Bot koruması var; aramayı uygulama içi tarayıcıda açın, açtığınız sayfalar okunur."})
+    return _json(_sonuc_paketi(sorgu, durum))
+
+
+def sonuc(sorgu: str) -> str:
+    """Ağa gitmeden yeniden puanlar (tarayıcıdan dönünce)."""
+    return _json(_sonuc_paketi(sorgu, []))
+
+
+def paylasim_isle(metin: str) -> str:
+    """Paylaşılan ilanı ekler ve aynı model için sıralamada yerini gösterir."""
+    c = paylasim_coz(metin)
+    kaynak = c["kaynak"] or "diger"
+    if not c["fiyat_var"]:
+        if c["url"]:
+            return _json({"tarayicida_ac": c["url"],
+                          "mesaj": "Bağlantı uygulama içi tarayıcıda açılıyor; sayfa açılınca ilan okunacak."})
+        return _json({"hata": "Metinde fiyat bulunamadı. Başlık, fiyat ve açıklamayı birlikte yapıştırın."})
+    tek = not re.search(r"^\s*-{3,}\s*$", c["metin"], re.M)
+    hamlar = metin_ayristir(c["metin"], tek_ilan=tek)
+    for h in hamlar:
+        h["url"] = h.get("url") or c["url"]
+    depo = _depo()
+    try:
+        s = _kaydet(depo, hamlar, kaynak)
+        ilanlar = {i["id"]: i for i in depo.ilanlar()}
+    finally:
+        depo.kapat()
+    if not s["idler"]:
+        return _json({"hata": "İlan okunamadı: başlık ve fiyat bulunamadı."})
+    ilan = ilanlar.get(s["idler"][0], {})
+    sorgu = (ilan.get("model") or ilan.get("baslik") or "").replace("samsung ", "").replace("apple ", "")
+    if ilan.get("hafiza_gb") and ilan.get("model"):
+        sorgu += f" {ilan['hafiza_gb']}gb"
+    _aramayi_kaydet(sorgu)
+    paket = _sonuc_paketi(sorgu, [])
+    paket["vurgula"] = s["idler"][0]
+    return _json(paket)
+
+
+def _dogrulama_sayfasi_mi(html: str) -> bool:
+    k = html[:200_000].lower()
+    return any(i in k for i in ENGEL_ISARETLERI) and len(re.sub(r"<[^>]+>", "", k)) < 20_000
+
+
+def sayfa_oku(sayfa_html: str, url: str) -> str:
+    """Kullanıcının tarayıcıda açtığı sayfayı (sonuç listesi veya tek ilan) kendiliğinden okur."""
+    html = _html_coz(sayfa_html or "")
+    k = kaynak_bul(url)
+    if _dogrulama_sayfasi_mi(html):
+        return _json({"tur": "dogrulama", "mesaj": "Doğrulama sayfası: lütfen kendiniz geçin. Uygulama bu sayfaya dokunmaz."})
+    hamlar = kartlar(html, url)
+    tur = "liste"
+    if len(hamlar) < 2:
+        tur = "ilan"
+        temiz = satici_temizle(html)
+        hamlar = eklenti.ayristir(k.ad, temiz, url)[:1]
+        for h in hamlar:
+            h["baslik"] = re.sub(r"\s+[-|–]\s+[\w.-]+\.(com|net|org)(\.tr)?\s*$", "", str(h.get("baslik") or ""))
+            h["url"] = url  # ilan sayfası: liste sayfasındaki aynı ilanla birleşsin
+    if not hamlar:
+        return _json({"tur": "bos", "eklenen": 0, "mesaj": "Bu sayfada ilan bulunamadı."})
+    depo = _depo()
+    try:
+        s = _kaydet(depo, hamlar, k.ad)
+        toplam = sum(1 for i in depo.ilanlar() if i.get("kaynak") == k.ad)
+    finally:
+        depo.kapat()
+    okunan = s["yeni"] + s["fiyat_degisti"] + s["ayni"]
+    detaylar, sonraki = [], None
+    if tur == "liste":
+        host = urlparse(url).netloc
+        depo = _depo()
+        try:
+            dolu = {i["url"] for i in depo.ilanlar() if (i.get("aciklama") or "").strip() and i.get("url")}
+        finally:
+            depo.kapat()
+        detaylar = [h["url"] for h in hamlar if h.get("url") and urlparse(h["url"]).netloc == host
+                    and h["url"] not in dolu]
+        sonraki = sonraki_sayfa(html, url)
+        if sonraki and urlparse(sonraki).netloc != host:
+            sonraki = None
+    if tur == "liste":
+        mesaj = f"Bu sayfadan {okunan} ilan okundu ({k.ad} toplam {toplam})."
+    else:
+        mesaj = "İlan ve açıklaması okundu." if okunan else "İlan okunamadı (fiyat bulunamadı)."
+    return _json({"tur": tur, "eklenen": okunan, "toplam": toplam, "mesaj": mesaj,
+                  "detaylar": detaylar, "sonraki_sayfa": sonraki})
+
+
+_OTOMATIK_CEKICI = None
+
+
+def otomatik_izin(url: str) -> str:
+    """Otomatik gezme (K-34) için robots.txt izni; dürüst User-Agent ile okunur, okunamazsa izin yok."""
+    global _OTOMATIK_CEKICI
+    if _OTOMATIK_CEKICI is None:
+        _OTOMATIK_CEKICI = Cekici(onbellek_dizini=_AYAR["onbellek"])
+    try:
+        izin = _OTOMATIK_CEKICI.robots_izin(url)
+    except EngelHatasi as e:
+        return _json({"izin": False, "neden": f"robots.txt okunamadı: {e}"})
+    return _json({"izin": izin, "neden": None if izin else "Sitenin robots.txt dosyası bu adresin otomatik gezilmesine izin vermiyor."})
+
+
+def kayitlari_sil() -> str:
+    depo = _depo()
+    try:
+        with depo.db:
+            for t in ("ilanlar", "fiyat_gecmisi", "foto_ozetleri"):
+                depo.db.execute(f"DELETE FROM {t}")
+    finally:
+        depo.kapat()
+    return _json({"mesaj": "Kayıtlı ilanlar silindi."})

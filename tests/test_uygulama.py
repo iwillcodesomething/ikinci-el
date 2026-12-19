@@ -72,3 +72,48 @@ class UygulamaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class YeniArayuzTest(unittest.TestCase):
+    def setUp(self):
+        uygulama.baslat(tempfile.mkdtemp())
+
+    def test_tarayici_sayfa_oku_liste_ilan_dogrulama(self):
+        r = json.loads(uygulama.sayfa_oku(json.dumps(oku("tarayici", "sahibinden_arama.html")),
+                                          "https://www.sahibinden.com/arama?query_text=iphone+13"))
+        self.assertEqual(r["tur"], "liste")
+        self.assertEqual(len(r["detaylar"]), 2)
+        self.assertIn("pagingOffset=20", r["sonraki_sayfa"])
+        r = json.loads(uygulama.sayfa_oku(oku("tarayici", "sahibinden_ilan.html"),
+                                          "https://www.sahibinden.com/ilan/iphone-13-111/detay"))
+        self.assertEqual(r["tur"], "ilan")
+        r = json.loads(uygulama.sayfa_oku(oku("tarayici", "sahibinden_arama.html"),
+                                          "https://www.sahibinden.com/arama?query_text=iphone+13"))
+        self.assertEqual(len(r["detaylar"]), 1)  # açıklaması okunan ilan bir daha önerilmez
+        r = json.loads(uygulama.sayfa_oku(oku("cloudflare.html"), "https://www.letgo.com/items/q-x"))
+        self.assertEqual(r["tur"], "dogrulama")
+
+    def test_ara_sonuc_paketi(self):
+        uygulama.ekle_girdi(oku("tab_s10plus.txt"), "sahibinden")
+        with mock.patch("ikinciel.uygulama.Cekici") as cek:
+            cek.return_value.getir.side_effect = uygulama.EngelHatasi("ağ yok")
+            p = json.loads(uygulama.ara("galaxy tab s10+"))
+        self.assertEqual(p["sonuc"]["oneri"]["fiyat"], 32500)
+        self.assertIn("getmobil.com/satin-al/tablet/samsung/galaxy-tab-s10-plus", cek.return_value.getir.call_args[0][0])
+        self.assertIn("sahibinden.com/arama?query_text=galaxy+tab+s10%2B", p["tarayici"]["sahibinden"])
+        self.assertIn("letgo.com/items/q-galaxy-tab-s10-plus", p["tarayici"]["letgo"])
+        self.assertEqual(json.loads(uygulama.son_aramalar())[0], "galaxy tab s10+")
+
+    def test_paylasim_isle_siralamada_gosterir(self):
+        uygulama.ekle_girdi(oku("tab_s10plus.txt"), "sahibinden")
+        p = json.loads(uygulama.paylasim_isle("Galaxy Tab S10+ 256GB\n30.000 TL\nÇiziksiz, faturalı\nhttps://www.letgo.com/item/x-iid-7"))
+        self.assertTrue(any(k["id"] == p["vurgula"] for k in p["sonuc"]["liste"]))
+        p = json.loads(uygulama.paylasim_isle("https://www.sahibinden.com/ilan/x-1/detay"))
+        self.assertIn("tarayicida_ac", p)
+
+    def test_otomatik_izin_robots(self):
+        with mock.patch.object(uygulama, "_OTOMATIK_CEKICI") as c:
+            c.robots_izin.return_value = False
+            self.assertFalse(json.loads(uygulama.otomatik_izin("https://www.letgo.com/arama?x=1"))["izin"])
+            c.robots_izin.side_effect = uygulama.EngelHatasi("okunamadı")
+            self.assertFalse(json.loads(uygulama.otomatik_izin("https://www.letgo.com/items/q-x"))["izin"])

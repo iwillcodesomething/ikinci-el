@@ -144,12 +144,15 @@ def main():
     p.add_argument("--kaynak")
     p.add_argument("--onbellek", default=".onbellek-canli")
     a = p.parse_args()
+    ek = [] if a.kaynak else [("getmobil", "galaxy tab s9")]  # tablet kategorisi denemesi
     adlar = a.kaynak.split(",") if a.kaynak else [k.ad for k in KAYNAKLAR.values()
                                                    if k.erisim == OTOMATIK and k.arama_sablonu]
     kaydedici = Kaydedici()
     cekici = Cekici(onbellek_dizini=a.onbellek, http_get=kaydedici)
     sonuclar = []
-    for ad in adlar:
+    for ad, ek_sorgu in [(x, None) for x in adlar] + ek:
+        if ek_sorgu:
+            SORGULAR[ad] = ek_sorgu
         s = dene(ad, cekici, kaydedici)
         sonuclar.append(s)
         ozet = f"{s['durum']} | gecerli={s.get('gecerli', 0)}/{s.get('ham', 0)} | http={s.get('http')}"
