@@ -1,0 +1,31 @@
+name: yayin
+# v* etiketi gelince: testler, temiz kurulum, skill zip'i ve GitHub Release (ön sürüm değil).
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pillow
+      - run: python -m unittest discover -s tests -t .
+      - run: bash araclar/kurulum_dogrula.sh
+      - name: Sürüm etiketle uyumlu mu
+        run: |
+          SURUM=$(python -c "import ikinciel; print(ikinciel.__version__)")
+          test "v$SURUM" = "$GITHUB_REF_NAME"
+      - run: python araclar/paketle.py dist
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --title "ikinci-el $GITHUB_REF_NAME" \
+            --notes-file "docs/surumler/$GITHUB_REF_NAME.md" \
+            --latest

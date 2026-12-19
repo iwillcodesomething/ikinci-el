@@ -17,18 +17,21 @@ Türkiye'deki ikinci el ilan pazarlarındaki ilanları toplayan, karşılaştır
 | sahibinden.com | Yalnızca kullanıcı girdisi | Otomatik erişim hesap kısıtlamasına yol açıyor, bot koruması güçlü. |
 | arabam.com | Yalnızca kullanıcı girdisi | Üyelik sözleşmesi md. 6.2 toplu ulaşma ve kopyalamayı yasaklıyor. |
 | Facebook Marketplace | Yalnızca kullanıcı girdisi | Giriş zorunlu. |
-| letgo | Otomatik + kullanıcı girdisi | Şartları kullanıcı kontrol etmeli. |
-| Dolap | Otomatik + kullanıcı girdisi | Şartları kullanıcı kontrol etmeli. |
-| Gardrops | Otomatik + kullanıcı girdisi | Şartları kullanıcı kontrol etmeli. |
-| hepsiburada, n11, Getmobil | Otomatik + kullanıcı girdisi | Şartları kullanıcı kontrol etmeli. |
+| letgo | Otomatik + kullanıcı girdisi | Canlı denemede bot doğrulaması çıktı; çoğunlukla kayıtlı sayfa gerekir. |
+| Getmobil | Otomatik + kullanıcı girdisi | Canlı denemede çalıştı (yenilenmiş telefon, marka/model sayfası). |
+| Dolap, Gardrops, hepsiburada, n11 | Otomatik + kullanıcı girdisi | Canlı denemede robots.txt'e erişim reddedildi; çoğunlukla kayıtlı sayfa gerekir. |
 
 Ayrıntı ve kaynaklar: [docs/ERISIM.md](docs/ERISIM.md).
 
 Skill her durumda robots.txt'e uyar, dürüst bir User-Agent kullanır, CAPTCHA ve bot korumasını aşmaz, giriş gerektiren sayfaya girmez, alan adı başına 5 saniyede bir istekle sınırlıdır ve satıcıların kişisel verisini saklamaz.
 
-## Kullanım
+## Kurulum
 
-Python 3.10+ yeterli, ek paket gerekmez.
+1. [Releases](https://github.com/iwillcodesomething/ikinci-el/releases/latest) sayfasından `ikinci-el-skill-<sürüm>.zip` dosyasını indirin.
+2. Claude'da Settings → Capabilities → Skills bölümünden zip'i yükleyin; ya da zip'i açıp `ikinci-el` klasörünü skill klasörünüze (ör. `~/.claude/skills/`) kopyalayın.
+3. Komutları `ikinci-el` klasörünün içinde çalıştırın. Python 3.10+ yeterli, ek paket gerekmez (fotoğraf karşılaştırması için isteğe bağlı: `pip install pillow`).
+
+## Kullanım
 
 ```
 python -m ikinciel kaynaklar
