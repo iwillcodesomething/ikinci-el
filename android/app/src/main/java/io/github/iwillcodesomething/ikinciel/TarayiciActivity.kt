@@ -43,7 +43,7 @@ class TarayiciActivity : Activity() {
                 }
 
                 override fun onPageFinished(v: WebView, adres: String?) {
-                    title = v.title ?: adres
+                    this@TarayiciActivity.title = v.title ?: adres
                 }
             }
         }
