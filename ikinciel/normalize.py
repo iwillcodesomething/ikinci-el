@@ -18,13 +18,15 @@ def katla(s: str) -> str:
 
 # --- kişisel veri ---
 TELEFON = re.compile(r"(?:\+?90[\s.-]?|0)?\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
+# Sabit hat ve 0850: başında 0 ya da +90 olmalı (yoksa 10 haneli ilan numarasıyla karışır), K-59
+SABIT_HAT = re.compile(r"(?:\+90[\s.-]?|(?<![\d])0[\s.-]?)\(?[2348]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}(?!\d)")
 EPOSTA = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
 
 def maskele(metin: str) -> str:
     if not metin:
         return ""
-    return EPOSTA.sub("[gizlendi]", TELEFON.sub("[gizlendi]", metin))
+    return EPOSTA.sub("[gizlendi]", SABIT_HAT.sub("[gizlendi]", TELEFON.sub("[gizlendi]", metin)))
 
 
 # --- fiyat ---

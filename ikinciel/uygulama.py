@@ -490,7 +490,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "sonuc": sonuc,
         "ilk_aday": adaylar[0]["url"] if adaylar else None,
         "aday_sayisi": len(adaylar),
-        "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu), sifir_k, denetim.oku(_dizin())),
+        "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu, onceki=True), sifir_k, denetim.oku(_dizin())),
         "sifir": sifir_k,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
@@ -658,7 +658,7 @@ def _olasi_duzelt(s: Dict) -> Dict:
     okunamayan = set(_okunamayanlar(s, sayilar))
     s["okunamayan"] = sorted(okunamayan)
     # K-46: öneri ancak sitedeki ilanların hepsi görüldüyse kesin sayılır
-    ist = tarama_istatistigi(s.get("sorgu") or "")
+    ist = tarama_istatistigi(s.get("sorgu") or "", onceki=True)
     gorulen, toplam = len(ist.get("gorulen") or []), ist.get("site_toplam")
     s["gorulen_ilan"], s["site_toplam"] = gorulen, toplam
     if ist.get("sayfalama_hatasi") or (toplam and gorulen < 0.9 * toplam):
@@ -1039,11 +1039,16 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
     if not sorgu:
         return
     veri["son_sorgu"] = sorgu
+    eski = _ist_bul(veri["aramalar"], sorgu)
+    sorgu = _ist_anahtari(sorgu)
+    if eski and eski != sorgu:
+        veri["aramalar"][sorgu] = veri["aramalar"].pop(eski)
     a = veri["aramalar"].get(sorgu)
     if a and a.get("son"):
         # 2 saatten eski kayıt önceki taramaya aittir: sayaçlar (ve detay bütçesi) yeni tarama için sıfırlanır
         try:
             if (datetime.now() - datetime.fromisoformat(a["son"])).total_seconds() > 7200:
+                veri.setdefault("onceki", {})[sorgu] = a
                 a = None
         except ValueError:
             a = None
@@ -1092,7 +1097,13 @@ def tarama_sifirla(sorgu: str) -> None:
             veri = json.load(f)
     except (OSError, ValueError):
         veri = {"son_sorgu": None, "aramalar": {}}
-    veri.setdefault("aramalar", {}).pop(sorgu, None)
+    aramalar = veri.setdefault("aramalar", {})
+    k = _ist_bul(aramalar, sorgu)
+    eski = aramalar.pop(k, None) if k else None
+    if eski and (eski.get("liste_istegi") or eski.get("detay_istegi")):
+        # Ara'ya yeniden basmak (ya da son aramalardan seçmek) önceki taramanın sayılarını silmez: dışa aktarım
+        # yeni tarama başlayana kadar onları gösterir (K-59)
+        veri.setdefault("onceki", {})[_ist_anahtari(sorgu)] = eski
     veri["son_sorgu"] = sorgu
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
@@ -1118,12 +1129,37 @@ def _son_sorgu() -> str:
         return ""
 
 
-def tarama_istatistigi(sorgu: str) -> Dict:
+def _ist_anahtari(sorgu: str) -> str:
+    """Tarama sayaçlarının anahtarı: arama kutusundaki "A7C" ile sahibinden adresindeki "a7c" aynı aramadır (K-59)."""
+    from .normalize import katla
+    return re.sub(r"\s+", " ", katla(sorgu or "")).strip()
+
+
+def _ist_bul(aramalar: Dict, sorgu: str):
+    """Anahtar eski sürümlerde yazıldığı gibi ("A7C") de olabilir."""
+    a = _ist_anahtari(sorgu)
+    if a in aramalar:
+        return a
+    return next((k for k in aramalar if _ist_anahtari(k) == a), None)
+
+
+def tarama_istatistigi(sorgu: str, onceki: bool = False) -> Dict:
+    """Bu aramanın tarama sayaçları. onceki=True: şimdiki taramada henüz istek yoksa (Ara'ya yeniden basıldı) bir önceki
+    taramanınkiler döner; dışa aktarım ve kesinlik bunu kullanır, detay bütçesi kullanmaz (K-59)."""
     try:
         with open(_istatistik_yolu(), encoding="utf-8") as f:
-            return json.load(f).get("aramalar", {}).get(sorgu) or {}
+            veri = json.load(f)
     except (OSError, ValueError):
         return {}
+    aramalar = veri.get("aramalar", {})
+    k = _ist_bul(aramalar, sorgu)
+    simdi = (aramalar.get(k) if k else None) or {}
+    if onceki and not (simdi.get("liste_istegi") or simdi.get("detay_istegi")):
+        oncekiler = veri.get("onceki", {})
+        k2 = _ist_bul(oncekiler, sorgu)
+        if k2 and oncekiler.get(k2):
+            return dict(oncekiler[k2], onceki_tarama=True)
+    return simdi
 
 
 def _ziyaretler() -> set:
@@ -1163,7 +1199,7 @@ def disa_aktar(sorgu: str) -> str:
     veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr), sifir,
                                                      sorgu or "")
     veri["sifir_ham"] = sifir or None
-    veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
+    veri["tarama"] = dict(tarama_istatistigi(sorgu or "", onceki=True))
     s = teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr)
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
         # Durma nedeni tarama sırasında yazıldı; önerinin güncel puanını göster
@@ -1180,7 +1216,7 @@ def disa_aktar(sorgu: str) -> str:
     veri["teshis"] = {"uygulama_surumu": __version__, "sayfa_kumeleri": t.pop("sayfa_kumeleri", None),
                       "sayfalama_baglantilari": t.pop("sayfalama_baglantilari", None), **denetim.oku(_dizin())}
     t["gorulen"] = len(t.get("gorulen") or [])
-    veri["denetim"] = denetim.oz_denetim(s, dict(tarama_istatistigi(sorgu or "")), veri["sifir_karsilastirma"],
+    veri["denetim"] = denetim.oz_denetim(s, dict(tarama_istatistigi(sorgu or "", onceki=True)), veri["sifir_karsilastirma"],
                                          denetim.oku(_dizin()))
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
     os.makedirs(dizin, exist_ok=True)

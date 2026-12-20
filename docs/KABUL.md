@@ -95,3 +95,8 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Deklanşör kalan ömre göre puanlanır, TL karşılığı yazar (75.600 çekim ≈ −11, 13.900 ≈ +4) | test_a7c_regresyon_7 | hayır |
 | CSV'nin başında tarama özeti (sürüm, istekler, okunan açıklama, okunmamış aday, sıfır fiyat, öz denetim) | test_a7c_regresyon_7, test_aktarim | hayır |
 | Okunmamış aday varsa "Adayları aç" düğmesi otomatik gezmeyi en güçlü adaydan başlatır | test_a7c_regresyon_7 | evet |
+| Deklanşör alanı ile açıklama çelişirse yüksek olan alınır, artı puan verilmez | test_sony_regresyon_8 | hayır |
+| "1 yıl mağazamız tarafından garantilidir" 1 yıl garanti sayılır | test_sony_regresyon_8 | hayır |
+| Akakçe'de ikinci el ortancasının %40'ından ucuz sıfır teklif elenir, "Sıfır al" kararı vermez | test_sony_regresyon_8 | hayır |
+| Ara'ya yeniden basınca CSV özetindeki istek ve ilan sayıları kaybolmaz; arama büyük/küçük harfe duyarsız | test_sony_regresyon_8 | evet |
+| Sabit hat ve 0850 numaraları maskelenir | test_sony_regresyon_8 | hayır |
