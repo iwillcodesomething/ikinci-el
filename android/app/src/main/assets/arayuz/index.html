@@ -16,7 +16,7 @@ h1{font-size:22px;margin:6px 2px 12px;letter-spacing:-.3px}h1 span{color:var(--v
 .arama input{flex:1;border:0;background:transparent;color:var(--yazi);font-size:17px;padding:10px 8px;outline:none;min-width:0}
 button{font:inherit;border:0;border-radius:12px;padding:10px 16px;background:var(--vurgu);color:#fff;font-weight:600;cursor:pointer}
 button.ikincil{background:var(--yuzey2);color:var(--yazi);font-weight:500}button:disabled{opacity:.5}
-.cipler{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.cip{background:var(--yuzey2);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ikincil)}
+.cipler{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.cip{background:var(--yuzey2);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ikincil)}.cip .sil{margin-left:8px;padding:0 2px;opacity:.7}.cip.temizle{background:none;text-decoration:underline}
 .kart{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:18px;padding:14px;margin:12px 0;box-shadow:var(--golge)}
 .kucuk{font-size:13px;color:var(--ikincil)}.bas{font-weight:650;font-size:16px;margin:0}
 .uyari{border:1px solid var(--uyari);color:var(--uyari);font-size:14px}
@@ -154,9 +154,15 @@ function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele 
 function adaylariAc(u){if(window.Motor&&Motor.adaylariAc)Motor.adaylariAc(u);else if(window.Motor)Motor.ac(u)}
 async function modelSec(q){yukleniyor(true);goster(await cagir("sonuc",q))}
 async function ara(q){if(!q.trim())return;yukleniyor(true);$("#sonuc").innerHTML="";goster(await cagir("ara",q.trim()))}
-async function sonAramalar(){const l=await cagir("son_aramalar");$("#son").innerHTML=(Array.isArray(l)?l:[]).map(s=>`<span class="cip" data-q="${kac(s)}">${kac(s)}</span>`).join("")}
+async function sonAramalar(){const l=await cagir("son_aramalar");const a=Array.isArray(l)?l:[];$("#son").innerHTML=a.map(s=>`<span class="cip" data-q="${kac(s)}">${kac(s)}<span class="sil" data-sil="${kac(s)}" aria-label="Geçmişten sil">×</span></span>`).join("")+(a.length?`<span class="cip temizle" data-temizle="1">Geçmişi temizle</span>`:"")}
 $("#form").onsubmit=e=>{e.preventDefault();ara($("#q").value)};
-$("#son").onclick=e=>{const q=e.target.dataset&&e.target.dataset.q;if(q)ara(q)};
+$("#son").onclick=async e=>{const d=e.target.dataset||{};
+  if(d.sil!==undefined){await cagir("aramayi_sil",d.sil);sonAramalar();return}
+  if(d.temizle){if(confirm("Arama geçmişi temizlensin mi? Kayıtlı ilanlar silinmez."))
+    {await cagir("arama_gecmisini_temizle");sonAramalar()}return}
+  if(d.q)ara(d.q)};
+$("#son").addEventListener("contextmenu",async e=>{const q=e.target.dataset&&e.target.dataset.q;if(!q)return;e.preventDefault();
+  if(confirm(`"${q}" geçmişten silinsin mi?`)){await cagir("aramayi_sil",q);sonAramalar()}});
 $("#sonuc").addEventListener("click",e=>{const li=e.target.closest&&e.target.closest("li.model");if(li&&li.dataset.q)modelSec(li.dataset.q)});
 $("#ekleBtn").onclick=async()=>{const t=$("#metin").value.trim();if(!t)return;yukleniyor(true);goster(await cagir("paylasim_isle",t));$("#metin").value="";$("#yapistir").open=false};
 $("#silBtn").onclick=async e=>{e.preventDefault();if(confirm("Kayıtlı tüm ilanlar silinsin mi?")){await cagir("kayitlari_sil");if(aktif)goster(await cagir("sonuc",aktif))}};

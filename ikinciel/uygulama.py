@@ -243,6 +243,22 @@ def son_aramalar() -> str:
         return _json([])
 
 
+def aramayi_sil(sorgu: str) -> str:
+    """Son aramalardan tek bir aramayı siler (K-60). Kayıtlı ilanlara, tarama sayılarına ve yedeğe dokunmaz."""
+    eski = json.loads(son_aramalar())
+    yeni = [s for s in eski if s.lower() != (sorgu or "").lower()]
+    with open(_aramalar_yolu(), "w", encoding="utf-8") as f:
+        json.dump(yeni, f, ensure_ascii=False)
+    return _json(yeni)
+
+
+def arama_gecmisini_temizle() -> str:
+    """Son aramaların tümünü siler (K-60). Yalnızca liste; ilanlar, önbellek ve yedek olduğu gibi kalır."""
+    with open(_aramalar_yolu(), "w", encoding="utf-8") as f:
+        json.dump([], f)
+    return _json([])
+
+
 def _aramayi_kaydet(sorgu: str) -> None:
     eski = json.loads(son_aramalar())
     yeni = [sorgu] + [s for s in eski if s.lower() != sorgu.lower()]
