@@ -67,6 +67,8 @@ class TarayiciActivity : Activity() {
     private val ziyaret = HashSet<String>()
     private var yuklemeBaslangic = 0L
     private var yenidenOkuma = 0
+    private var sayfaBaslangic = 0L
+    private var sonYuklemeMs = 0L
     private val ayar by lazy { getSharedPreferences("tarama", MODE_PRIVATE) }
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
@@ -89,8 +91,16 @@ class TarayiciActivity : Activity() {
                     }
                 }
 
+                override fun onPageStarted(v: WebView, adres: String?, simge: android.graphics.Bitmap?) {
+                    sayfaBaslangic = android.os.SystemClock.uptimeMillis()
+                }
+
                 override fun onPageFinished(v: WebView, adres: String?) {
                     this@TarayiciActivity.title = v.title ?: adres
+                    if (sayfaBaslangic > 0) {
+                        sonYuklemeMs = android.os.SystemClock.uptimeMillis() - sayfaBaslangic
+                        sayfaBaslangic = 0
+                    }
                     yenidenOkuma = 0
                     if (otomatik && yuklemeBaslangic > 0) {
                         val sure = android.os.SystemClock.uptimeMillis() - yuklemeBaslangic
@@ -209,7 +219,7 @@ class TarayiciActivity : Activity() {
         if (!adres.startsWith("http")) return
         bekle.visibility = View.VISIBLE
         web.evaluateJavascript("document.documentElement.outerHTML") { html ->
-            Motor.calistir(this, "sayfa_oku", html ?: "", adres) { sonuc ->
+            Motor.calistir(this, "sayfa_oku", html ?: "", adres, sonYuklemeMs) { sonuc ->
                 bekle.visibility = View.GONE
                 title = web.title ?: adres // "Bir dakika lütfen" gibi eski başlık kalmasın
                 val j = try { JSONObject(sonuc) } catch (e: Exception) { JSONObject().put("mesaj", sonuc) }
@@ -240,6 +250,7 @@ class TarayiciActivity : Activity() {
         val h = host()
         val sayi = ayar.getInt("engel_sayi_$h", 0) + 1
         val dk = minOf(ILK_BEKLEME_DK shl (sayi - 1).coerceAtMost(5), EN_UZUN_BEKLEME_DK)
+        Motor.calistir(this, "olay_kaydet", "engel", "$neden Bekleme $dk dk.", web.url ?: "") { }
         ayar.edit().putInt("engel_sayi_$h", sayi)
             .putLong("engel_bitis_$h", System.currentTimeMillis() + dk * 60_000L).apply()
         durdur("Doğrulama/engel çıktı: $neden Otomatik gezme durdu; bu sitede $dk dk sonra yeniden açılabilir. Sayfaları elle gezerseniz okunmaya devam eder.")

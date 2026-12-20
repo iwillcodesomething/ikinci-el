@@ -399,12 +399,15 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
+    from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu))
     sifir = _sifir_oku(sorgu)
+    sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
     return {
         "sorgu": sorgu,
         "sonuc": sonuc,
-        "sifir": _sifir_karsilastir(sonuc, sifir, sorgu),
+        "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu), sifir_k, denetim.oku(_dizin())),
+        "sifir": sifir_k,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
@@ -617,11 +620,31 @@ def _fiyat_alt_siniri(sorgu: str) -> int:
     return int(st["medyan"] * teklif.DUSUK_FIYAT_ORANI // 100 * 100)
 
 
-def sayfa_oku(sayfa_html: str, url: str) -> str:
-    """Kullanıcının tarayıcıda açtığı sayfayı (sonuç listesi veya tek ilan) kendiliğinden okur."""
+def _dizin() -> str:
+    return os.path.dirname(_AYAR["db"])
+
+
+def olay_kaydet(tur: str, mesaj: str, url: str = "") -> str:
+    """Tarayıcı olayı (403/429, bekleme, yavaş yükleme); Kotlin çağırır, teşhise yazılır (K-47)."""
+    from . import denetim
+    denetim.olay(_dizin(), tur, mesaj, url)
+    return _json({"tamam": True})
+
+
+def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
+    """Kullanıcının tarayıcıda açtığı sayfayı (sonuç listesi veya tek ilan) kendiliğinden okur.
+    sure_ms: sayfanın yüklenme süresi (tarayıcıdan; teşhis için)."""
+    from . import denetim
     html = _html_coz(sayfa_html or "")
     k = kaynak_bul(url)
+    try:
+        sure_ms = int(sure_ms or 0)
+    except (TypeError, ValueError):
+        sure_ms = 0
+    if sure_ms > 8000:
+        denetim.olay(_dizin(), "yavas", f"Sayfa {sure_ms // 1000} sn'de yüklendi", url)
     if _dogrulama_sayfasi_mi(html):
+        denetim.olay(_dizin(), "dogrulama", "Site doğrulama sayfası gösterdi", url)
         return _json({"tur": "dogrulama", "mesaj": "Doğrulama sayfası: lütfen kendiniz geçin. Uygulama bu sayfaya dokunmaz."})
     # İlan sayfası adresinden tanınır: sahibinden ilan sayfasındaki "benzer ilanlar" şeridi liste sanılmasın (K-41)
     ilan_adresi = bool(re.search(r"/ilan/[^?#]+|/item/[^?#]+", urlparse(url).path))
@@ -639,6 +662,11 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
                 h["aciklama"] = ""  # sitenin meta açıklaması, ilan açıklaması değil
             if dom and len(dom) > len(h.get("aciklama") or ""):
                 h["aciklama"] = dom
+            if not (h.get("aciklama") or "").strip() and len(html) > 20000:
+                denetim.ayristirma_uyarisi(_dizin(), "ilan", url, "İlan açıklaması bulunamadı", html)
+        if not hamlar and len(html) > 20000:
+            denetim.ayristirma_uyarisi(_dizin(), "ilan" if ilan_adresi else "liste", url,
+                                       "Başlık ve fiyat bulunamadı", html)
     if not hamlar:
         return _json({"tur": "bos", "eklenen": 0, "mesaj": "Bu sayfada henüz ilan görünmüyor; sayfa yüklenince yeniden okunacak."})
     depo = _depo()
@@ -700,6 +728,12 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
                 sonraki = None
         if not sonraki and sorgu:
             detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
+        site_toplam = _site_toplam(html)
+        if sorgu and site_toplam is None:
+            denetim.ayristirma_uyarisi(_dizin(), "liste", url, "Sitenin toplam ilan sayısı okunamadı", html)
+        if len(kimlikler) < 0.8 * len(hamlar):
+            denetim.ayristirma_uyarisi(_dizin(), "liste", url,
+                                       f"{len(hamlar)} ilan kartından {len(kimlikler)} tanesinin ilan numarası okundu", html)
         if sorgu:
             fiyatlar = _aday_fiyatlari(sorgu, hamlar)
             sayfa_ozeti = {"siralama_istendi": "price_asc" in url, "aday": len(fiyatlar),
@@ -712,10 +746,13 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
                     bitis += ("; site fiyata göre sıralamayı uygulamadı, bu yüzden erken durma kapalıydı ve "
                               "bütün sayfalar okundu")
             sayfa_ozeti["ilan"] = len(kimlikler)
+            sayfa_ozeti["kart"] = len(hamlar)
+            sayfa_ozeti["yukleme_ms"] = sure_ms or None
+            sayfa_ozeti["zaman"] = datetime.now().isoformat(timespec="seconds")
             sayfa_ozeti["adres"] = urlparse(url).path + ("?" + urlparse(url).query if urlparse(url).query else "")
             _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or bitis, sayfa=sayfa_ozeti,
                              kimlikler=kimlikler, sayfa_anahtari=_sayfa_anahtari(url), sayfalama_hatasi=sayfalama_hatasi,
-                             site_toplam=_site_toplam(html), baglantilar=_sayfalama_baglantilari(html, url))
+                             site_toplam=site_toplam, baglantilar=_sayfalama_baglantilari(html, url))
     elif tur == "ilan":
         _istatistik_ekle(None, detay=1)
         # Detay okununca öneri değişmiş olabilir: yeni öneri ve olası birinciler de okunmadıysa sıraya girer
@@ -880,7 +917,10 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
         except ValueError:
             a = None
     if not a:
-        a = veri["aramalar"][sorgu] = {"liste_istegi": 0, "detay_istegi": 0, "okunan_ilan": 0, "durma_nedeni": None}
+        a = veri["aramalar"][sorgu] = {"liste_istegi": 0, "detay_istegi": 0, "okunan_ilan": 0, "durma_nedeni": None,
+                                       "baslangic": datetime.now().isoformat(timespec="seconds")}
+        from . import denetim
+        denetim.sifirla(_dizin())  # yeni tarama: önceki taramanın teşhis kayıtları silinir
     son_sayfa = (a.get("sayfalar") or [{}])[-1]
     if sayfa and sayfa.get("adres") and son_sayfa.get("adres") == sayfa.get("adres"):
         liste = 0                      # aynı sayfa yeniden okundu (yeni istek yok)
@@ -974,8 +1014,15 @@ def disa_aktar(sorgu: str) -> str:
     veri["tarama"]["okunamayan"] = len(s.get("okunamayan") or [])
     veri["tarama"]["gorulen_ilan"] = s.get("gorulen_ilan")
     veri["tarama"]["kesin_degil"] = s.get("kesin_degil")
-    veri["tarama"].pop("sayfa_kumeleri", None)
-    veri["tarama"]["gorulen"] = len(veri["tarama"].get("gorulen") or [])
+    # Teşhis paketi (K-47): tek dosyadan düzeltilebilsin diye sayfa kimlik kümeleri, kullanılan adresler ve
+    # parametreler, süreler, olaylar, ayrıştırma uyarıları (temizlenmiş kısa HTML parçalarıyla)
+    from . import __version__, denetim
+    t = veri["tarama"]
+    veri["teshis"] = {"uygulama_surumu": __version__, "sayfa_kumeleri": t.pop("sayfa_kumeleri", None),
+                      "sayfalama_baglantilari": t.pop("sayfalama_baglantilari", None), **denetim.oku(_dizin())}
+    t["gorulen"] = len(t.get("gorulen") or [])
+    veri["denetim"] = denetim.oz_denetim(s, dict(tarama_istatistigi(sorgu or "")), veri["sifir_karsilastirma"],
+                                         denetim.oku(_dizin()))
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
     os.makedirs(dizin, exist_ok=True)
     ad = re.sub(r"[^\w-]+", "-", (sorgu or "tum-kayitlar").lower()).strip("-") or "tum-kayitlar"
