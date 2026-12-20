@@ -73,6 +73,9 @@ def ozet_satirlari(veri: Dict) -> List[List]:
         ["ozet", "tarih", veri.get("tarih")],
         ["ozet", "sorgu", veri.get("sorgu")],
         ["ozet", "kategori", veri.get("kategori")],
+        ["ozet", "tarama_kaydi", ("önceki tarama (sonra Ara'ya yeniden basıldı)" if t.get("onceki_tarama") else "bu tarama")
+         if (t.get("liste_istegi") or t.get("detay_istegi")) else
+         "yok: bu arama için uygulama içi tarayıcıda sayfa açılmamış ya da kayıt 1.8.4 öncesinde silinmiş"],
         ["ozet", "liste_sayfasi_istegi", t.get("liste_istegi")],
         ["ozet", "ilan_sayfasi_istegi", t.get("detay_istegi")],
         ["ozet", "gorulen_ilan", t.get("gorulen_ilan") if t.get("gorulen_ilan") is not None else t.get("gorulen")],

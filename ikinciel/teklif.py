@@ -15,7 +15,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 7  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 8  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -105,7 +105,9 @@ def _garanti(metin: str) -> Optional[Tuple[int, str]]:
         if 0 < n <= 36:
             return (_garanti_puani(n), f"Garantisi var ({n} ay)")
     sure = re.search(r"(\d)\s*yil(lik)?\s*(daha\s*)?(sony\s*|resmi\s*|turkiye\s*|eurasia\s*)*(garanti|garantisi)", metin) or \
-        re.search(r"garanti(si)?[^.\n]{0,25}?(\d)\s*yil", metin)
+        re.search(r"garanti(si)?[^.\n]{0,25}?(\d)\s*yil", metin) or \
+        re.search(r"(\d)\s*yil(lik)?\s+(?:(?:magaza|firma|sirket|dukkan|servis|bayi)\w*\s+(?:tarafindan\s+|olarak\s+)?)"
+                  r"(garanti|garantisi)", metin)
     if sure:
         n = int(sure.group(1) if sure.re.pattern.startswith("(") else sure.group(2))
         if 0 < n <= 5:
@@ -208,26 +210,47 @@ def _sayi(metin: str, carpan: Optional[str]) -> int:
     return int(n * (1000 if carpan and carpan.strip() in ("k", "bin") else 1))
 
 
-def _shutter(metin: str) -> Optional[Tuple[int, str]]:
-    """Fotoğraf makinesi deklanşör sayısı: "2081 shutter", "61 bin shutter", "shutter 22k",
-    "13900 çekimde", "Çekim Sayısı 22.000" (sahibinden özellik alanı)."""
+def shutter_sayilari(metin: str) -> List[int]:
+    """Metindeki tüm deklanşör sayıları (sırayla). sahibinden'in "Çekim Sayısı" alanı ile açıklama farklı
+    olabilir: "Çekim Sayısı 3.000" ama açıklamada "Shutter 119K" (K-59)."""
     sayi = r"(\d{1,3}(?:[.]\d{3})+|\d{1,6}(?:,\d)?)"
     kelime = r"(?:shutter|shuter|deklansor|deklanşör|cekim|çekim|klik)"
-    m = re.search(r"(?:cekim|çekim|shutter|deklansor)\s*sayisi\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin) or \
-        re.search(sayi + r"\s*(k|bin)?\s*" + kelime, metin) or \
-        re.search(kelime + r"\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin)
-    if not m:
+    desenler = (r"(?:cekim|çekim|shutter|deklansor)\s*sayisi\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?",
+                sayi + r"\s*(k|bin)?\s*" + kelime,
+                kelime + r"\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?")
+    bulunan = []
+    for desen in desenler:
+        for m in re.finditer(desen, metin):
+            ham, carpan = m.group(1), m.group(2)
+            if carpan and carpan.strip() == "k" and ham in ("4", "6", "8") and re.search(r"(cekim|çekim)", m.group(0)):
+                continue  # "4K çekim": video çözünürlüğü, deklanşör değil
+            n = _sayi(ham, carpan)
+            if 100 <= n <= 1_000_000:
+                bulunan.append((m.start(), n))
+    return [n for _, n in sorted(bulunan)]
+
+
+def _shutter(metin: str) -> Optional[Tuple[int, str]]:
+    """Fotoğraf makinesi deklanşör sayısı: "2081 shutter", "61 bin shutter", "shutter 22k",
+    "13900 çekimde", "Çekim Sayısı 22.000" (sahibinden özellik alanı). Birden çok farklı sayı yazıyorsa
+    yüksek olan kullanılır ve çelişki belirtilir (alan 3.000, açıklama 119 bin: 119 bin)."""
+    sayilar = shutter_sayilari(metin)
+    if not sayilar:
         return None
-    n = _sayi(m.group(1), m.group(2))
-    if not 100 <= n <= 1_000_000:
-        return None
+    n = max(sayilar)
+    en_az = min(sayilar)
+    celiski = en_az * 1.5 < n
     omur = shutter_omru(metin)
     oran = n / omur
     # K-55: deklanşör, kalan ömre göre değer. Ömrün %15'i (200 bin ömürde 30 bin) nötr; her %1 fazla kullanım
     # yarım puan (≈ medyanın %0,5'i) düşürür: 75.600 çekim (ömrün %38'i) ≈ −11, 13.900 (%7) ≈ +4.
     puan = max(SHUTTER_EN_AZ, min(SHUTTER_EN_COK, round((SHUTTER_NOTR - oran) * 50)))
+    if celiski:
+        puan = min(puan, 0)  # ilanda iki farklı sayı: düşük olana güvenilmez, artı puan verilmez
     etiket = f"{n:,}".replace(",", ".")
     ek = f"; tahmini ömrün %{yuzde_iyelik(round(oran * 100))}"
+    if celiski:
+        ek += f"; ilanda {f'{en_az:,}'.replace(',', '.')} de yazıyor, yüksek olan alındı"
     if oran <= SHUTTER_NOTR:
         return (puan, f"Shutter sayısı düşük ({etiket}{ek})")
     if oran <= 0.25:
@@ -382,7 +405,9 @@ def _nesil(metin: str) -> str:
 def baslik_hazirla(baslik: str, sorgu: str) -> str:
     """Eşleştirme için başlık: Türkçe katlama, + ayrımı, 'alpha 7c' → 'a7c', aralıklı model yazımı, nesil."""
     b = arti_ayir(_katla(baslik))
-    b = re.sub(r"\b(alpha|ilce)\s*-?\s*(?=\d)", "a", b)
+    b = re.sub(r"\b(alpha|alfa|ilce)\s*-?\s*(?=\d)", "a", b)
+    # "Sony 6400 fotoğraf makinası": Sony APS-C gövdeleri a5000–a6700; harfsiz yazılınca da model kodudur (K-59)
+    b = re.sub(r"\bsony\s+(?=[56][0-9]{3}\b)", "sony a", b)
     for w in _sorgu_kelimeleri(sorgu):
         if re.search(r"\d", w) and re.search(r"[a-z]", w) and len(w) <= 8:
             b = re.sub(_esnek(w), w, b)
@@ -943,6 +968,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "model_belirsiz": i["model_belirsiz"],
             "yapilandirma": {a: v for a, v in i["yapilandirma"].items() if v},
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
+            "kiyas": round(kiyas) if kiyas else None,
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda

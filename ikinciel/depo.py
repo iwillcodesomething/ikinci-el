@@ -6,6 +6,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+from .normalize import maskele
+
 SEMA = """
 CREATE TABLE IF NOT EXISTS ilanlar (
     id TEXT PRIMARY KEY,
@@ -136,6 +138,9 @@ class Depo:
         for r in self.db.execute("SELECT * FROM ilanlar"):
             d = dict(r)
             d["gorseller"] = json.loads(d["gorseller"] or "[]")
+            if d.get("aciklama"):
+                # Eski sürümlerde maskelenmeden kaydedilmiş sabit hat numaraları da gizlenir (K-59)
+                d["aciklama"] = maskele(d["aciklama"])
             sonuc.append(d)
         return sonuc
 

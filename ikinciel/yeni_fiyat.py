@@ -244,6 +244,41 @@ def _garanti_ay(kart: Dict) -> Optional[int]:
     return 0
 
 
+# Sıfır teklif akla yatkınlığı (K-59): A7 III için Pttavm'de 2.149 TL'lik teklif (aksesuar/hatalı ilan) "Sıfır al"
+# kararı verdirdi. Sıfır ürün, ikinci el ortancasının %40'ından ya da aynı ürünün diğer tekliflerinin
+# ortancasının %50'sinden ucuzsa karşılaştırmaya alınmaz.
+SIFIR_IKINCI_EL_ALT_ORAN = 0.40
+SIFIR_TEKLIF_ALT_ORAN = 0.50
+
+
+def _medyan(degerler: List[float]) -> Optional[float]:
+    d = sorted(x for x in degerler if x)
+    if not d:
+        return None
+    n = len(d)
+    return d[n // 2] if n % 2 else (d[n // 2 - 1] + d[n // 2]) / 2
+
+
+def _ikinci_el_ortasi(ikinci_el: Dict) -> Optional[float]:
+    oneri = ikinci_el.get("oneri") or {}
+    for anahtar in ("kiyas", "grup_medyan", "medyan"):
+        if oneri.get(anahtar):
+            return float(oneri[anahtar])
+    st = ikinci_el.get("istatistik") or {}
+    if st.get("medyan"):
+        return float(st["medyan"])
+    return float(oneri["fiyat"]) if oneri.get("fiyat") else None
+
+
+def _teklif_supheli(fiyat: float, urun_ortasi: Optional[float], ikinci_el_orta: Optional[float]) -> Optional[str]:
+    if ikinci_el_orta and fiyat < SIFIR_IKINCI_EL_ALT_ORAN * ikinci_el_orta:
+        return (f"ikinci el ortancasının ({_tl(ikinci_el_orta)}) %{round(100 * fiyat / ikinci_el_orta)}'i; "
+                f"sıfır ürün bu kadar ucuz olmaz")
+    if urun_ortasi and fiyat < SIFIR_TEKLIF_ALT_ORAN * urun_ortasi:
+        return f"aynı ürünün diğer tekliflerinin ortancasının ({_tl(urun_ortasi)}) yarısından ucuz"
+    return None
+
+
 def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional[Dict] = None) -> Optional[Dict]:
     """İkinci el öneri ile en iyi sıfır teklifin karşılaştırması (aynı grup: gövde ile gövde, kit ile kit)."""
     ayar = dict(VARSAYILAN_AYAR, **(ayar or {}))
@@ -251,14 +286,26 @@ def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional
     hedef_grup = (oneri or {}).get("grup", "tek")
     adaylar = []
     atlanan = []
+    elenen = []
+    ikinci_el_orta = _ikinci_el_ortasi(ikinci_el)
     for u in urunler:
         if _grup_ve_uygun(u.get("ad") or "", sorgu) != hedef_grup or not kategori_uygun(u.get("url"), sorgu):
             continue
         if not yapilandirma_uyar(u.get("ad") or "", oneri, sorgu):
             atlanan.append(u.get("ad"))
             continue
-        for t in u.get("teklifler") or []:
+        teklifler = u.get("teklifler") or []
+        orta = _medyan([t["toplam_pesin"] for t in teklifler])
+        for t in teklifler:
+            neden = _teklif_supheli(t["toplam_pesin"], orta, ikinci_el_orta)
+            if neden:
+                elenen.append({"satici": t.get("satici"), "toplam_pesin": t["toplam_pesin"], "neden": neden})
+                continue
             adaylar.append(dict(teklif_degerlendir(t, ayar["aylik_oran"]), urun=u.get("ad"), urun_url=u.get("url")))
+    if not adaylar and elenen:
+        return {"karar": None, "en_iyi": None, "elenen_teklifler": elenen,
+                "neden": "Akakçe'deki sıfır teklifler ikinci el fiyatlarına göre inanılmayacak kadar ucuz "
+                         "(aksesuar ya da hatalı ilan olabilir); karşılaştırma yapılmadı."}
     if not adaylar:
         if atlanan:
             return {"karar": None, "en_iyi": None,
@@ -275,6 +322,7 @@ def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional
         "en_ucuz_pesin": en_ucuz_pesin if en_ucuz_pesin is not en_iyi else None,
         "teklif_sayisi": len(adaylar),
         "ilk_teklifler": adaylar[:5],
+        "elenen_teklifler": elenen,
         "varsayimlar": ayar,
     }
     if oneri:
