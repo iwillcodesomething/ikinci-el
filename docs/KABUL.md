@@ -83,3 +83,12 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Teşhis: sayfa kimlik kümeleri, adresler, süreler, olaylar, ayrıştırma uyarıları | test_denetim | hayır |
 | Teşhiste satıcı adı, telefon, e-posta, profil bağlantısı yok | test_denetim | hayır |
 | Altı A7C dışa aktarımı güncel motorla yeniden puanlanır | test_a7c_regresyon … _6 | hayır |
+| Ürün türü araması ("elektrikli scooter", "robot süpürge"): parça, aksesuar, takas, kiralık ilan elenir | test_tur_aramasi | hayır |
+| Tür aramasında çocuk ürünü, hoverboard, elektrikli motosiklet, ofis bilgisayarı aynı medyana girmez | test_tur_aramasi | hayır |
+| Türkçe ekler ("scooterı", "süpürgesi") yeni sürüm sayılmaz; kategori yolundaki ürün elenmez | test_tur_aramasi | hayır |
+| Her ilan kendi marka/modeliyle kıyaslanır; küme küçükse motor gücü ya da alt türle | test_tur_aramasi | hayır |
+| Yalnızca marka araması ("dji"): tek genel öneri yok, modele göre liste; modele dokununca o modelin en iyisi | test_tur_aramasi | evet |
+| Combo / paket ilanları gövdeyle aynı medyana girmez | test_tur_aramasi | hayır |
+| Başka bir aramanın depodaki ilanları "model belirsiz" diye listeye karışmaz | test_tur_aramasi | hayır |
+| Öz denetim: öneri parça başlıklı ya da kendi grubunun yarı fiyatından ucuzsa uyarır | test_tur_aramasi | hayır |
+| 12 kategoride tür araması (bilgisayar, süpürge, kahve/çamaşır makinesi, kulaklık, TV, bebek arabası, koltuk, bisiklet, saat, fotoğraf makinesi, konsol) | test_tur_aramasi | hayır |

@@ -124,6 +124,17 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     if not s.get("liste"):
         ekle("bilgi", "Henüz uygun ilan yok.", "sahibinden'i uygulama içinde açıp aramayı gezin.", "ilan_yok")
         return d
+    if s.get("marka_sorgusu"):
+        # Marka araması (K-54): drone, aksiyon kamerası, gimbal… birbiriyle kıyaslanmaz; tek öneri yok
+        m = s.get("modeller") or []
+        ekle("bilgi", f"Marka araması: {len(m)} model bulundu. Farklı ürünler birbiriyle kıyaslanmadı; her model kendi "
+             "ilanlarıyla (combo ve paketler ayrı) kıyaslandı.", "Bir modele dokunun; o modelin en iyi teklifi çıkar.",
+             "marka")
+        olaylar = (teshis or {}).get("olaylar") or []
+        if any(o.get("tur") in ("dogrulama", "engel") for o in olaylar):
+            ekle("uyari", "Son taramada site doğrulama/engel gösterdi; otomatik gezme bekletildi.",
+                 "Bekleme bitene kadar sayfaları elle gezin.", "engel")
+        return d
     sayfalar = ist.get("sayfalar") or []
     if ist.get("sayfalama_hatasi"):
         ekle("uyari", "Site bazı sayfalarda aynı ilanları tekrar gösterdi; sonraki sayfalara geçilemedi.",
@@ -151,6 +162,35 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     if s.get("oneri_dogrulanmadi") and s.get("kategori") not in ("telefon", "tablet"):
         ekle("uyari", "Önerilen ilanın açıklaması henüz okunmadı.", "\"İlanı aç\" ile açın; hasar ve garanti okunur.",
              "oneri_okunmadi")
+    oneri = s.get("oneri") or {}
+    if oneri:
+        # Öz denetim (K-54): öneri parça/aksesuar başlıklı ya da kendi grubunun yarı fiyatından ucuzsa uyar
+        from . import tur as tur_mod
+        from .teklif import aksesuar_mi, _katla
+        kokler = [w for w in tur_mod.sorgu_cozumle(s.get("sorgu") or "")["kelimeler"]
+                  if tur_mod.kok(w) in tur_mod.TUR_KOKLERI]
+        parca = tur_mod.parca_mi(oneri.get("baslik") or "", kokler) if s.get("tur_sorgusu") else None
+        if parca or aksesuar_mi(_katla(oneri.get("baslik") or "")):
+            ekle("uyari", f"Önerilen ilanın başlığı bir parça ya da aksesuar gibi görünüyor ({parca or 'aksesuar'}).",
+                 "İlanı açıp ürünün kendisi olduğunu doğrulayın.", "oneri_parca")
+        if (oneri.get("fiyat_farki") or 0) <= -50:
+            ekle("uyari", f"Önerilen ilan kendi grubunun medyanının %{-oneri['fiyat_farki']} altında; parça, kapora ya da "
+                 "sahte ilan olabilir.", "Açıklamayı okuyun; şüphe varsa bir sonrakini seçin.", "oneri_aykiri")
+    ay = s.get("ayiklanan") or {}
+    if s.get("tur_sorgusu") and any(ay.values()):
+        parcalar = []
+        if ay.get("parca"):
+            parcalar.append(f"{ay['parca']} parça/aksesuar")
+        if ay.get("takas"):
+            parcalar.append(f"{ay['takas']} takas/alım ilanı")
+        if ay.get("alt_tur"):
+            parcalar.append(f"{ay['alt_tur']} farklı tür ({s.get('aranan_alt_tur') or 'aranan tür'} dışındakiler)")
+        if ay.get("fiyat"):
+            parcalar.append(f"{ay['fiyat']} aşırı ucuz ilan")
+        if parcalar:
+            ekle("bilgi", "Ürün türü araması: " + ", ".join(parcalar) + " ayıklandı; her ilan kendi marka/modeliyle "
+                 "kıyaslandı.", "Diğer türleri görmek için \"Benim için önemli\" panelinde \"Diğer türler\" "
+                 "seçeneğini kullanın." if ay.get("alt_tur") else None, "tur_ayiklama")
     n = sum(1 for k in s["liste"] if not k.get("model_belirsiz") and k.get("grup") == "tek")
     if n < 8:
         ekle("bilgi", f"Yalnızca {n} uygun ilan var; ortalama fiyat az ilana dayanıyor.",

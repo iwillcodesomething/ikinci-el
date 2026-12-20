@@ -99,7 +99,7 @@ MODEL_DESENLERI = [
      lambda m: "galaxy " + kucuk(m.group(1)) + m.group(2) + {"plus": "+", "+": "+"}.get(kucuk(m.group(3) or ""), (" " + kucuk(m.group(3))) if m.group(3) else "")),
     ("samsung", re.compile(r"(?:galaxy\s*)?z\s*(fold|flip)\s*(\d)", re.I),
      lambda m: "galaxy z " + kucuk(m.group(1)) + m.group(2)),
-    ("xiaomi", re.compile(r"(redmi\s*note|redmi|poco|xiaomi)\s*(\w?\d{1,2})\s*(pro\+|pro|ultra|lite)?", re.I),
+    ("xiaomi", re.compile(r"(redmi\s*note|redmi|poco|xiaomi)\s*(\w?\d{1,2})(?!\d)\s*(pro\+|pro|ultra|lite)?", re.I),
      lambda m: kucuk(re.sub(r"\s+", " ", m.group(1))) + " " + kucuk(m.group(2)) + (" " + kucuk(m.group(3)) if m.group(3) else "")),
     ("google", re.compile(r"pixel\s*(\d{1,2})\s*(pro\s*xl|pro|a)?", re.I),
      lambda m: "pixel " + m.group(1) + (" " + kucuk(m.group(2)) if m.group(2) else "")),

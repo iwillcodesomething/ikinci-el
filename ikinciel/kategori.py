@@ -35,7 +35,8 @@ DIZUSTU = re.compile(r"\b(macbook|laptop|notebook|dizustu|ultrabook|thinkpad|thi
                      r"pavilion|elitebook|probook|envy|spectre|aspire|nitro|predator|swift|tulpar|abra|semruk|"
                      r"surface laptop|katana|stealth|raider|galaxy book|matebook|redmibook)\b")
 SAAT = re.compile(r"\b(watch|saat|band|fit ?\d|gear s\d)\b")
-KONSOL = re.compile(r"\b(ps[345]|playstation|xbox|nintendo|switch|steam ?deck|rog ally|legion go)\b")
+KONSOL = re.compile(r"\b(ps[345]|playstation|xbox|nintendo|switch|steam ?deck|rog ally|legion go|"
+                    r"(oyun |el )konsol\w*|konsol(u|lar\w*)?(?!\s*masa))\b")
 FOTOGRAF = re.compile(
     r"\b(fotograf makinesi|kamera|camera|dslr|aynasiz|mirrorless|gopro|insta ?360|dji|osmo|pocket \d|"
     r"eos|alpha|lumix|fujifilm|fuji|nikon|canon|olympus|om-?\d|pentax|leica|hasselblad|ricoh|"
@@ -196,6 +197,8 @@ def seviye_adi(alanlar: Tuple[str, ...], y: Dict) -> str:
             parcalar.append("hücresel" if v == "hucresel" else "Wi-Fi")
         elif a == "kayit":
             parcalar.append("kayıtlı" if v == "kayitli" else "kayıtsız/yurt dışı")
+        elif a == "kume":
+            parcalar.append(" ".join(w.upper() if re.search(r"\d", w) else w.capitalize() for w in str(v).split()))
         elif a == "cip":
             parcalar.append(str(v).upper() if str(v).startswith("m") else str(v))
         elif a in ALAN_BICIM:
@@ -347,6 +350,25 @@ KURALLAR = {
 }
 
 
+# Kategori yolu uyumu (K-54): başlığında aranan kelime olmayan bir ilan ancak sahibinden kategori yolu aranan ürün
+# türüne uyuyorsa "model belirsiz" sayılır (açıklama okununca doğrulanır). Uymuyorsa başka bir aramanın ilanıdır.
+KATEGORI_YOLU = {
+    "telefon": r"cep telefonu", "tablet": r"tablet", "dizustu": r"dizustu|notebook|laptop",
+    "masaustu": r"masaustu|bilgisayar", "ekran_karti": r"bilgisayar|donanim|ekran kart", "islemci": r"bilgisayar|donanim|islemci",
+    "fotograf": r"fotograf|kamera", "lens": r"fotograf|objektif|lens", "konsol": r"konsol|oyun",
+    "saat": r"saat|giyilebilir", "kulaklik": r"kulaklik|ses|hoparlor|elektronik", "tv": r"televizyon|\btv\b|goruntu",
+    "monitor": r"monitor|bilgisayar", "ev_aleti": r"ev elektronik|beyaz esya|ev alet|kucuk ev|supurge|mutfak",
+    "bisiklet": r"bisiklet|scooter|elektrikli araclar|sira disi", "mobilya": r"mobilya|dekorasyon|ofis",
+    "koleksiyon": r"koleksiyon|hobi|oyuncak|antika", "giyim": r"giyim|ayakkabi|moda",
+}
+
+
+def yol_uyumlu(url: str, kat: str) -> bool:
+    from .tur import url_yolu
+    desen = KATEGORI_YOLU.get(kat)
+    return bool(desen and re.search(desen, url_yolu(url)))
+
+
 def kural_acik(kural: str, kat: str) -> bool:
     return kat in KURALLAR.get(kural, {kat})
 DOGRULANMIS_ONERI = {"telefon", "tablet"}  # öneri açıklaması okunmuş ilandan seçilir (K-50)
@@ -365,7 +387,7 @@ def aksesuar_yolu_mu(kategori_yolu: Optional[str]) -> bool:
 # Her tür için: tanıma, yapılandırma (kıyas grubu), artı/eksi kuralları, sınır hesabı için en yüksek artı.
 # Tanınmayan ürün "genel" kurallarla çalışır. Araçlar (otomobil, motosiklet) kapsam dışıdır: genel kurallar.
 # =====================================================================================================
-AKSESUAR_SORGU = re.compile(r"\b(kilif\w*|kablo\w*|sarj (aleti|cihazi|kablosu|adaptoru)|adaptor\w*|ekran koruyucu|"
+AKSESUAR_SORGU = re.compile(r"\b(kilif\w*|kablo(?!suz)\w*|sarj (aleti|cihazi|kablosu|adaptoru)|adaptor\w*|ekran koruyucu|"
                             r"temperli cam|kordon\w*|kayis\w*|lens kapag\w*|parasoley|powerbank)\b")
 ARAC = re.compile(r"\b(araba|otomobil|motosiklet|motorsiklet|kamyonet|minibus|traktor)\b")
 GOVDE = re.compile(r"\b(a7\w*|a6\d{3}|a9\w*|zv-?e?\d+\w*|eos (r\w*|\d+d)|r[5-8]\b|rp\b|z ?[5-9]\b|z\d{2}\b|x-?t\d+|"
@@ -390,7 +412,9 @@ GENIS_SONRA = [
     ("ev_aleti", re.compile(r"\b(supurge\w*|dyson|roborock|roomba|airfryer|air fryer|fritoz|kahve makinesi\w*|"
                             r"espresso|nespresso|delonghi|blender|mikser|camasir makinesi|bulasik makinesi|buzdolabi|"
                             r"firin|klima|utu|sac kurutma|airwrap|thermomix|tost makinesi|su sebili|nem alma)\b")),
-    ("bisiklet", re.compile(r"\b(bisiklet\w*|scooter|e-?scooter|ninebot|segway|e-?bike|mtb|bmx|patinet)\b")),
+    ("bisiklet", re.compile(r"\b(bisiklet\w*|scooter\w*|kickscooter|e-?scooter|ninebot|segway|e-?bike|mtb|bmx|"
+                            r"patinet|hoverboard|kaykay|skateboard|longboard|m365|kugoo|navee|dualtron|kaabo|"
+                            r"inokim)\b")),
     ("koleksiyon", re.compile(r"\b(lego|figur\w*|funko|pokemon|kart koleksiyon\w*|pul|madeni para|hatira para|antika|"
                               r"plak|vinyl|koleksiyon\w*|hot ?wheels|diecast|maket)\b")),
     ("giyim", re.compile(r"\b(ayakkabi\w*|sneaker\w*|bot|cizme|terlik|mont|kaban|ceket|elbise|gomlek|pantolon|jean|"
@@ -398,7 +422,7 @@ GENIS_SONRA = [
                          r"converse|vans|salomon|north face|puma|asics|timberland)\b")),
 ]
 
-ALAN_BICIM = {"vram": "{} GB VRAM", "mount": "{} yuvası", "inc": "{} inç", "coz": "{}", "hz": "{} Hz",
+ALAN_BICIM = {"tur": "{}", "marka": "{} marka", "guc": "{} motor", "vram": "{} GB VRAM", "mount": "{} yuvası", "inc": "{} inç", "coz": "{}", "hz": "{} Hz",
               "jant": "{} jant", "beden": "beden {}"}
 
 MOUNT = [("e", r"\b(sony )?(fe|e[- ]?mount|e yuvasi)\b"), ("rf", r"\brf\b|\brf-?s\b"), ("ef", r"\bef\b|\bef-?s\b"),
