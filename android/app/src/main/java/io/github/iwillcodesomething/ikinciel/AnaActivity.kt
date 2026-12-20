@@ -44,6 +44,7 @@ class AnaActivity : Activity() {
                     hazir = true
                     bekleyenPaylasim?.let { paylasimGonder(it) }
                     bekleyenPaylasim = null
+                    widgettenAc(intent)
                 }
             }
         }
@@ -56,6 +57,19 @@ class AnaActivity : Activity() {
         super.onNewIntent(yeni)
         setIntent(yeni)
         paylasimiAl(yeni)
+        if (hazir) widgettenAc(yeni)
+    }
+
+    /** Widget'a dokunuldu: o aramanın sonucu ağa gitmeden açılır (V8). */
+    private fun widgettenAc(i: Intent?) {
+        val q = i?.getStringExtra(IkinciElWidget.EK_SORGU) ?: return
+        i.removeExtra(IkinciElWidget.EK_SORGU)
+        web.evaluateJavascript("window.modelSec && modelSec(${JSONObject.quote(q)})", null)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        IkinciElWidget.guncelle(this) // sonuç ekranında değişen öneri ana ekrana yansısın
     }
 
     override fun onResume() {

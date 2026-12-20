@@ -510,6 +510,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
     _favori_isaretle(sonuc)
     izl = _izleme_oku().get(_ist_anahtari(sorgu))
+    _widget_yaz(sorgu, sonuc, egilim, izl)
     return {
         "izleme": {"saat": izl["saat"], "son_kontrol": izl.get("son_kontrol"),
                    "son_ozet": izl.get("son_ozet")} if izl else None,
@@ -526,6 +527,50 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
+
+
+# ---------------- Ana ekran widget'ı (V8, K-68) ----------------
+def _widget_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "widget.json")
+
+
+def _widget_yaz(sorgu: str, sonuc: Dict, egilim: Dict, izl) -> None:
+    """Widget Python'u başlatmadan okusun diye her sonuç hesaplanınca küçük bir özet dosyası yazılır."""
+    if not sorgu or sonuc.get("marka_sorgusu"):
+        return
+    try:
+        with open(_widget_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        veri = {}
+    o = sonuc.get("oneri") or {}
+    t = o.get("teklif_araligi") or {}
+    veri.setdefault("aramalar", {})[_ist_anahtari(sorgu)] = {
+        "sorgu": sorgu, "izleniyor": bool(izl),
+        "baslik": o.get("baslik"), "fiyat": o.get("fiyat"), "puan": o.get("puan"),
+        "teklif": [t.get("alt"), t.get("ust")] if t.get("durum") == "oner" else None,
+        "yon": (egilim or {}).get("yon"), "egilim": (egilim or {}).get("metin"),
+        "son_ozet": ((izl or {}).get("son_ozet") or {}).get("metin"),
+        "zaman": datetime.now().isoformat(timespec="minutes")}
+    veri["son"] = _ist_anahtari(sorgu)
+    # en çok 20 arama tutulur
+    if len(veri["aramalar"]) > 20:
+        for k in sorted(veri["aramalar"], key=lambda k: veri["aramalar"][k]["zaman"])[:-20]:
+            veri["aramalar"].pop(k, None)
+    with open(_widget_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+
+
+def widget_verisi() -> str:
+    """Widget'ın göstereceği arama: izlenen ilk arama, yoksa son bakılan."""
+    try:
+        with open(_widget_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        return _json({"bos": True})
+    izlenen = [v for v in veri.get("aramalar", {}).values() if v.get("izleniyor")]
+    secili = sorted(izlenen, key=lambda v: v["zaman"])[-1] if izlenen else veri.get("aramalar", {}).get(veri.get("son"))
+    return _json(secili or {"bos": True})
 
 
 # ---------------- Kayıtlı arama izleme (V4, K-64) ----------------

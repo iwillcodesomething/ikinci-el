@@ -109,3 +109,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Güven özeti; dolandırıcılık kalıpları; bireysel kopya açıklama (mağaza hariç); yeniden açılan ilan; üç gerçek öneri "iyi" | test_y5_guven | hayır |
 | Seyrek yapılandırma, ilanlardan öğrenilen (az veride büzülen, sınırlı) farkla düzeltilmiş medyanla kıyaslanır | test_y6_deger | hayır |
 | Sıfır fiyat geçmişi ve sıfır–ikinci el farkı; yeni nesil notu (aksesuarlar sayılmaz); çok modelli kafes ayıklanır | test_y7_sifir_nesil | hayır |
+| Widget özeti: boşken uyarı, izlenen arama önce, son bakılan yedek, marka araması yazılmaz | test_y8_widget | evet (widget görünümü) |

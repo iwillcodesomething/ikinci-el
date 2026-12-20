@@ -276,6 +276,7 @@ class TarayiciActivity : Activity() {
             val j = try { JSONObject(sonuc) } catch (e: Exception) { return@calistir }
             if (j.has("hata")) return@calistir
             Izleme.kontrolEdildi(this, sorgu)
+            Motor.calistir(this, "sonuc", sorgu) { IkinciElWidget.guncelle(this) } // widget.json yenilensin
             val metin = j.optString("metin")
             durum.text = metin
             if (j.optBoolean("daha_iyi") || j.optInt("yeni_sayisi") > 0 || j.optInt("ucuzlayan_sayisi") > 0) {
