@@ -1,5 +1,5 @@
 name: android
-# APK'yı derler. Dal push'unda APK'yı "uygulama-onizleme" ön sürümüne koyar (sabit bağlantı:
+# APK'yı derler. main'e ve v* dallarına push'ta APK'yı "uygulama-onizleme" ön sürümüne koyar (sabit bağlantı:
 # releases/download/uygulama-onizleme/ikinci-el.apk). Asıl sürüm APK'sı yayin iş akışında eklenir.
 on:
   pull_request:
@@ -67,7 +67,7 @@ jobs:
           name: ikinci-el-apk
           path: ikinci-el.apk
       - name: Önizleme sürümüne koy (yalnızca sürüm dallarında)
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref_name, 'v')
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (startsWith(github.ref_name, 'v') || github.ref_name == 'main')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
