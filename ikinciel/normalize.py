@@ -147,12 +147,30 @@ def hafiza_bul(metin: str) -> Optional[int]:
 
 # "sıfır gibi", "sıfırdan farksız", "sıfır sayılır" kullanılmış ürünlerdir: sıfır değil, çok iyi.
 SIFIR_GIBI = re.compile(
-    r"s[iı]f[iı]r\s*(gibi|ayar[iı]nda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|niteliğinde)"
+    r"s[iı]f[iı]r\s*(gibi|ayar[iı]nda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|nite?li[gğ]inde|niyetine|tad[iı]nda)"
     r"|s[iı]f[iı]rdan\s*(fark(s[iı]z|[iı] yok)|ay[iı]rt edilemez|kalma)")
+# "nisan ayında sıfır kutulu garantili aldım": geçmişte sıfır alınmış, şimdi kullanılmış (K-42)
+SIFIR_ALINMIS = re.compile(
+    r"s[iı]f[iı]r(ken)?\s+(\w+\s+){0,3}(ald[iı]m|al[iı]nd[iı]|al[iı]nm[iı][sş]|ald[iı][gğ][iı]m|olarak ald[iı]m)"
+    r"|s[iı]f[iı]r\s+ald[iı]")
+# sahibinden özellik alanı: "Durumu İkinci El" ilanın sıfır olmadığını kesin söyler
+IKINCI_EL_ALANI = re.compile(r"durumu\s*:?\s*(i|ı)kinci\s*el")
+
+
+def sifir_degil(metin: str) -> Optional[str]:
+    """Metinde 'sıfır' geçse de ürün sıfır değilse yeni durum ('cok_iyi' veya 'iyi'), değilse None."""
+    k = katla(metin or "")
+    if IKINCI_EL_ALANI.search(k) or SIFIR_ALINMIS.search(k):
+        return "cok_iyi" if SIFIR_GIBI.search(k) else "iyi"
+    if SIFIR_GIBI.search(k):
+        return "cok_iyi"
+    return None
 
 
 def durum_bul(*metinler: str) -> Optional[str]:
     k = katla(" ".join(m for m in metinler if m)).replace("https://schema.org/", "").replace("http://schema.org/", "")
+    if IKINCI_EL_ALANI.search(k) or SIFIR_ALINMIS.search(k):
+        k = re.sub(r"s[iı]f[iı]r\w*", " ", k)
     k = SIFIR_GIBI.sub(" yeni gibi ", k)
     for ad, kelimeler in DURUMLAR:
         if any(katla(w) in k for w in kelimeler):

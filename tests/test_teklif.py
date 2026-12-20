@@ -48,7 +48,7 @@ class TeklifTest(unittest.TestCase):
 
     def test_garanti_suresi_ve_pil(self):
         m = metinler({"baslik": "Tab", "aciklama": "3 ay garantisi var. Pil sağlığı %78"})
-        self.assertEqual(m["Garantisi var (3 ay, kısa)"], 6)
+        self.assertEqual(m["Garantisi var (3 ay)"], 7)
         self.assertEqual(m["Pil sağlığı düşük (%78)"], -8)
         self.assertIn("Garantisi yok veya bitmiş", metinler({"baslik": "Tab", "aciklama": "Garantisi bitti"}))
 

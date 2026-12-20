@@ -420,19 +420,14 @@ def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
         return (k and not k["aciklama_var"] and k.get("url") and urlparse(k["url"]).netloc == host
                 and k["url"] not in acilan)
 
-    en_iyi = {}
-    for k in s["liste"]:
-        if k["uygun"] and k["grup"] not in en_iyi:
-            en_iyi[k["grup"]] = k["puan"]
+    # Önce öneri, en iyi kit set ve en ucuz; sonra okununca grubunun en iyisini geçebilecekler (üst sınırı yüksek olan önce)
+    olasi = set(s.get("olasi_birinci_okunmadi") or [])
     sira: List[str] = []
     for k in (s.get("oneri"), s.get("en_iyi_set"), s.get("en_ucuz")):
         if acilabilir(k) and k["url"] not in sira:
             sira.append(k["url"])
-    for k in sorted(s["liste"], key=lambda k: -k["puan"]):
-        if not acilabilir(k) or k["url"] in sira or k["grup"] == "ek_lens":
-            continue
-        hedef = en_iyi.get(k["grup"], en_iyi.get("tek", 0))
-        if k["puan"] + EN_COK_DETAY_ARTISI >= hedef:
+    for k in sorted(s["liste"], key=lambda k: (-k.get("ust_sinir", 0), -k["puan"])):
+        if k["id"] in olasi and acilabilir(k) and k["url"] not in sira:
             sira.append(k["url"])
     return sira[:adet]
 
@@ -531,7 +526,6 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
 
 
 ERKEN_DURMA_KATSAYI = 1.15  # fiyata göre artan listede medyanın %15 üstüne geçilince sayfalama durur
-EN_COK_DETAY_ARTISI = 30    # detay okununca gelebilecek en yüksek artı (garanti+fatura+kutu+temiz+shutter+yaş)
 
 
 def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
@@ -552,7 +546,7 @@ def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     esik = st["medyan"] * ERKEN_DURMA_KATSAYI
     # Bu sayfanın en ucuz ilanı eşiği geçtiyse, sonraki sayfalar daha da pahalıdır (artan sıralama).
     fark = (en_ucuz_bu_sayfa - st["medyan"]) / st["medyan"]
-    ust_sinir = teklif.TABAN + max(-25, min(30, -fark * 100)) + EN_COK_DETAY_ARTISI
+    ust_sinir = teklif.TABAN + max(-25, min(30, -fark * 100)) + teklif.en_cok_arti(sorgu)
     if en_ucuz_bu_sayfa > esik and ust_sinir < s["oneri"]["puan"]:
         return (f"Fiyat {teklif.tl_bicim(esik)} eşiğini geçti; daha pahalı ilanlar en iyi durumda bile "
                 f"{round(ust_sinir)} puanı aşamaz (öneri {s['oneri']['puan']}), okunmadı")
@@ -632,7 +626,12 @@ def disa_aktar(sorgu: str) -> str:
     if not ilanlar:
         return _json({"hata": "Dışa aktarılacak kayıt yok."})
     veri = aktarim.disa_aktar(ilanlar, sorgu or "")
-    veri["tarama"] = tarama_istatistigi(sorgu or "")
+    veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
+    s = teklif.degerlendir(ilanlar, sorgu or "")
+    if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
+        # Durma nedeni tarama sırasında yazıldı; önerinin güncel puanını göster
+        veri["tarama"]["durma_nedeni"] = re.sub(r"\(öneri \d+\)", f"(öneri {s['oneri']['puan']})", veri["tarama"]["durma_nedeni"])
+    veri["tarama"]["olasi_birinci_okunmadi"] = len(s.get("olasi_birinci_okunmadi") or [])
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
     os.makedirs(dizin, exist_ok=True)
     ad = re.sub(r"[^\w-]+", "-", (sorgu or "tum-kayitlar").lower()).strip("-") or "tum-kayitlar"

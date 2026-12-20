@@ -25,7 +25,7 @@ class A7CIkinciTest(unittest.TestCase):
         self.assertIn("Shutter sayısı yüksek (61.000)", self.metinler("Sony A7C Kutulu Faturalı 61 bin Shutter"))
         self.assertIn("Shutter sayısı düşük (13.900)", self.metinler("SONY A7C BODY 13900 çekimde FOTOCENTER DAN"))
         self.assertIn("Shutter sayısı düşük (22.000)", self.metinler("Sony A7C Body / Shutter 22k / Takasli / Garantili"))
-        self.assertEqual(teklif._shutter("shutter 160k")[0], -10)
+        self.assertEqual(teklif._shutter("shutter 160k")[0], -16)
 
     def test_cok_lensli_set_ayri_grup(self):
         for b in ("Sony A7C + Sony28-60 + Tamron 70-300", "Sony a7c body + Sony 85mm 1.8",

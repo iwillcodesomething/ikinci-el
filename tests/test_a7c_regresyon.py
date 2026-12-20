@@ -58,7 +58,7 @@ class A7CRegresyonTest(unittest.TestCase):
     def test_kamera_alanlari(self):
         m = [x["metin"] for x in self.liste["Sony A7C Body 2081 Shutter Faturalı Resmi Garantili Sıfır Gibi"]["maddeler"]]
         self.assertIn("Shutter sayısı düşük (2.081)", m)
-        self.assertIn("Resmi (Türkiye) garantili", m)
+        self.assertIn("Resmi (Türkiye) garantili, süresi yazmıyor", m)
         self.assertIsNone(self.liste["Sony a7c silver, Sony 24-105 f4 Lens, Lexar 128GB hafıza kartı"]["hafiza_gb"])
         self.assertIn("Garantisi var (1 yıl)", [x["metin"] for x in self.liste["Sony A7C =1 Yıl Garantili + Ekstralı ="]["maddeler"]])
 

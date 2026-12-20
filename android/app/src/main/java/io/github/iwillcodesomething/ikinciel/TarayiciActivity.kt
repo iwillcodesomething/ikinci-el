@@ -119,7 +119,7 @@ class TarayiciActivity : Activity() {
             visibility = View.GONE
         }
         durum = TextView(this).apply {
-            text = "Sonuç veya ilan sayfası açın; sayfa okunacak."
+            text = "Filtre seçmenize gerek yok: arama 50'lik ve ucuzdan pahalıya açılır, aksesuarlar ayıklanır. Açtığınız sayfalar okunur."
             textSize = 13f
             setPadding(dp(12), dp(6), dp(8), dp(6))
         }

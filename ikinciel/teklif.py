@@ -12,10 +12,10 @@ from typing import Dict, List, Optional, Tuple
 
 from . import supheli
 from .fiyat import ceyrek, istatistik
-from .normalize import SIFIR_GIBI, hafiza_bul, katla, marka_bul, model_bul
+from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 3  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 4  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -72,30 +72,68 @@ def _hasar_bul(metin: str) -> Tuple[List[Tuple[str, int, str]], bool]:
     return bulgular, olumsuzlanan
 
 
+GARANTI_EGRISI = [(3, 5), (6, 7), (12, 9), (24, 12)]  # ay sınırının altı → puan; 24 ay ve üstü 14 (K-42)
+
+
+def _garanti_puani(ay: int) -> int:
+    for sinir, puan in GARANTI_EGRISI:
+        if ay < sinir:
+            return puan
+    return 14
+
+
 def _garanti(metin: str) -> Optional[Tuple[int, str]]:
+    """Garanti; süre yazıyorsa süreye göre ölçeklenir: 3 aydan az +5, 3–5 ay +7, 6–11 ay +9, 1 yıl +12, 2 yıl+ +14."""
     if not re.search(r"garanti", metin):
         return None
     if re.search(r"garanti(si)?\s*(yok|bitti|bitmis|sona erdi|disi|kalmadi)|garantisiz", metin):
         return (-2, "Garantisi yok veya bitmiş")
     ay = re.search(r"(\d{1,2})\s*ay(lik)?\s*(daha\s*)?(garanti|garantisi)", metin) or \
         re.search(r"(\d{1,2})\s*ay\b[^.\n]{0,35}garanti", metin) or \
-        re.search(r"garanti(si)?[^.\n]{0,25}?(\d{1,2})\s*ay", metin)
+        re.search(r"garanti(si)?[^.\n]{0,25}?(\d{1,2})\s*ay\b", metin)
     if ay:
         n = int(ay.group(1) if ay.re.pattern.startswith("(") else ay.group(2))
-        return (10, f"Garantisi var ({n} ay)") if n >= 6 else (6, f"Garantisi var ({n} ay, kısa)")
-    sure = re.search(r"(\d)\s*yil(lik)?\s*(daha\s*)?(garanti|garantisi)", metin) or \
+        if 0 < n <= 36:
+            return (_garanti_puani(n), f"Garantisi var ({n} ay)")
+    sure = re.search(r"(\d)\s*yil(lik)?\s*(daha\s*)?(sony\s*|resmi\s*|turkiye\s*|eurasia\s*)*(garanti|garantisi)", metin) or \
         re.search(r"garanti(si)?[^.\n]{0,25}?(\d)\s*yil", metin)
     if sure:
         n = int(sure.group(1) if sure.re.pattern.startswith("(") else sure.group(2))
-        return (10, f"Garantisi var ({n} yıl)")
+        if 0 < n <= 5:
+            return (_garanti_puani(12 * n), f"Garantisi var ({n} yıl)")
     yil = re.search(r"(20[2-4]\d)\s*(yilina|'?e|'?a|sonuna)?\s*kadar\s*garanti", metin)
     if yil:
-        return (9, f"Garantisi {yil.group(1)} yılına kadar")
-    if re.search(r"(resmi|turkiye|distributor|ithalatci)[^.\n]{0,15}garanti", metin):
-        return (8, "Resmi (Türkiye) garantili")
-    if re.search(r"garanti(si)?\s*(devam|suruyor|var)", metin):
-        return (8, "Garantisi devam ediyor")
-    return (7, "Garantili")
+        from datetime import date
+        kalan = (int(yil.group(1)) - date.today().year) * 12 + 6
+        return (_garanti_puani(max(1, kalan)), f"Garantisi {yil.group(1)} yılına kadar")
+    if re.search(r"(resmi|turkiye|distributor|ithalatci|eurasia)[^.\n]{0,15}garanti", metin):
+        return (8, "Resmi (Türkiye) garantili, süresi yazmıyor")
+    if re.search(r"garanti(si)?\s*(devam|suruyor)", metin):
+        return (7, "Garantisi devam ediyor, süresi yazmıyor")
+    return (6, "Garantili, süresi yazmıyor")
+
+
+# Kullanışlı ekstralar (fotoğraf makinesi ve genel): satıcının değer kattığı aksesuarlar; toplam en çok +6 (K-42)
+EKSTRALAR = [
+    (r"(yedek|ekstra|ilave|ek|fazladan|2|iki|3|uc)\s*(adet\s*)?(orijinal\s*|orjinal\s*)?(batarya|pil)\b"
+     r"|\b[2-4]\s*x\s*[a-z0-9-]*\s*(batarya|pil)|\b(batarya|pil)lar", 3, "yedek batarya"),
+    (r"sarj (aleti|cihazi|unitesi|istasyonu|adaptoru)|harici sarj|dual sarj|cift sarj", 1, "şarj aleti"),
+    (r"\bcanta(si|li|siyla)?\b", 1, "çanta"),
+    (r"hafiza karti|sd kart|\bsd\b.{0,10}kart|sandisk|lexar", 1, "hafıza kartı"),
+    (r"\bcage\b|\bkafes|smallrig", 2, "kafes (cage)"),
+    (r"\bgimbal|\btripod|\bfiltre", 1, "ek ekipman"),
+]
+
+
+def _ekstralar(metin: str) -> Optional[Tuple[int, str]]:
+    bulunan, toplam = [], 0
+    for desen, puan, ad in EKSTRALAR:
+        if re.search(desen, metin):
+            bulunan.append(ad)
+            toplam += puan
+    if not bulunan:
+        return None
+    return (min(6, toplam), "Ekstralar: " + ", ".join(bulunan))
 
 
 OZELLIKLER = [
@@ -103,7 +141,7 @@ OZELLIKLER = [
     (r"faturasiz|faturasi yok", -4, "Faturası yok"),
     (r"faturali|faturasi (var|mevcut)|fatura(si)? ile|e-?fatura", 4, "Faturası var"),
     (r"kutusuz|kutusu yok", -2, "Kutusu yok"),
-    (r"kutulu|kutusu (var|mevcut|ile|duruyor)|kutusuyla|full kutu|tam kutu", 3, "Kutusu var"),
+    (r"kutulu|kutusu (var|mevcut|ile|duruyor)|kutusuyla|full kutu|tam kutu|kutusu[^.\n]{0,30}mevcut", 3, "Kutusu var"),
     (r"yurt ?disi(ndan)? (cihaz|urun|imei)|imei kayitsiz|kayitsiz|kayit disi", -10, "Yurt dışı / kayıtsız cihaz"),
     (r"imei kayitli|kayitli cihaz|btk kayitli", 3, "IMEI kayıtlı"),
     (r"\b(s ?pen|kalem(i)? (var|dahil|hediye|ile)|kalemli)", 2, "Kalem dahil"),
@@ -135,7 +173,7 @@ def _pil(metin: str) -> Optional[Tuple[int, str]]:
     return (-8, f"Pil sağlığı düşük (%{n})")
 
 
-SHUTTER_EGRISI = [(5000, 5), (15000, 3), (30000, 1), (60000, 0), (100000, -3), (150000, -6)]  # üstü −10
+SHUTTER_EGRISI = [(5000, 5), (15000, 3), (30000, 1), (50000, 0), (75000, -4), (100000, -8), (150000, -12)]  # üstü −16
 
 
 def _sayi(metin: str, carpan: Optional[str]) -> int:
@@ -147,7 +185,7 @@ def _shutter(metin: str) -> Optional[Tuple[int, str]]:
     """Fotoğraf makinesi deklanşör sayısı: "2081 shutter", "61 bin shutter", "shutter 22k",
     "13900 çekimde", "Çekim Sayısı 22.000" (sahibinden özellik alanı)."""
     sayi = r"(\d{1,3}(?:[.]\d{3})+|\d{1,6}(?:,\d)?)"
-    kelime = r"(?:shutter|deklansor|deklanşör|cekim|çekim|klik)"
+    kelime = r"(?:shutter|shuter|deklansor|deklanşör|cekim|çekim|klik)"
     m = re.search(r"(?:cekim|çekim|shutter|deklansor)\s*sayisi\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin) or \
         re.search(sayi + r"\s*(k|bin)?\s*" + kelime, metin) or \
         re.search(kelime + r"\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin)
@@ -160,7 +198,7 @@ def _shutter(metin: str) -> Optional[Tuple[int, str]]:
         if n <= sinir:
             break
     else:
-        puan = -10
+        puan = -16
     etiket = f"{n:,}".replace(",", ".")
     if puan > 0:
         return (puan, f"Shutter sayısı düşük ({etiket})")
@@ -199,8 +237,9 @@ def ozellik_puanlari(ilan: Dict) -> List[Dict]:
     if not hasarlar and (olumsuzlanan or any(t in metin for t in TEMIZ)):
         maddeler.append({"puan": 6, "metin": "Kusursuz/çiziksiz deniyor", "tur": "durum"})
     durum = ilan.get("durum")
-    if durum == "sifir" and SIFIR_GIBI.search(metin):
-        durum = "cok_iyi"  # "sıfır gibi" kullanılmış üründür
+    if durum == "sifir":
+        # "sıfır gibi/niyetine", "sıfır aldım", "Durumu İkinci El": kullanılmış üründür (K-42)
+        durum = sifir_degil(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}") or durum
     if durum in DURUM_PUANI and not (durum in ("hasarli", "orta") and hasarlar) and not (durum == "cok_iyi" and not hasarlar and (olumsuzlanan or any(t in metin for t in TEMIZ))):
         p, g = DURUM_PUANI[durum]
         maddeler.append({"puan": p, "metin": g, "tur": "durum"})
@@ -218,7 +257,7 @@ def ozellik_puanlari(ilan: Dict) -> List[Dict]:
     p = _pil(metin)
     if p:
         maddeler.append({"puan": p[0], "metin": p[1], "tur": "pil"})
-    for fonk, tur in ((_shutter, "shutter"), (_yas, "yas")):
+    for fonk, tur in ((_shutter, "shutter"), (_yas, "yas"), (_ekstralar, "ekstra")):
         sonuc = fonk(metin)
         if sonuc:
             maddeler.append({"puan": sonuc[0], "metin": sonuc[1], "tur": tur})
@@ -361,6 +400,25 @@ META_ACIKLAMA = re.compile(r"ilk adres sahibinden|sahibinden\.com'?da|alisverist
 DUSUK_FIYAT_ORANI = 0.3  # medyanın %30'unun altı: aksesuar, parça ya da kapora
 
 
+# Detay (açıklama) okununca bir ilanın kazanabileceği en yüksek toplam artı (K-42, sınır hesabı):
+# garanti 14 + fatura 4 + kutu 3 + durum 8 + shutter 5 + yaş 3 + ekstralar 6; telefon/tablette ayrıca pil 4, IMEI 3, kalem 2, kılıf 2.
+EN_COK_ARTI_GENEL = 43
+EN_COK_ARTI_TELEFON = 54
+
+
+def en_cok_arti(sorgu: str) -> int:
+    return EN_COK_ARTI_TELEFON if model_bul(sorgu, marka_bul(sorgu)) else EN_COK_ARTI_GENEL
+
+
+def ust_sinir(kart: Dict, sorgu: str) -> int:
+    """İlanın açıklaması okununca ulaşabileceği en yüksek puan. Açıklaması okunmuşsa puanın kendisi."""
+    if kart.get("aciklama_var"):
+        return kart["puan"]
+    kazanilan = sum(m["puan"] for m in kart["maddeler"] if m["puan"] > 0 and m["tur"] not in ("fiyat", "supheli"))
+    bilgi = sum(-m["puan"] for m in kart["maddeler"] if m["tur"] == "bilgi" and m["puan"] < 0)
+    return min(100, kart["puan"] + bilgi + max(0, en_cok_arti(sorgu) - kazanilan))
+
+
 def normalize_fiyat(ham: Dict) -> Optional[float]:
     from .normalize import fiyat_coz
     return fiyat_coz(ham.get("fiyat_ham", ham.get("fiyat")))
@@ -393,8 +451,8 @@ def _metin_duzelt(i: Dict) -> Dict:
     if META_ACIKLAMA.search(i.get("aciklama") or ""):
         i["aciklama"] = ""
     i["hafiza_gb"] = hafiza_bul(i.get("baslik") or "") or hafiza_bul(i.get("aciklama") or "")
-    if i.get("durum") == "sifir" and SIFIR_GIBI.search(_katla(f"{i.get('baslik') or ''} {i.get('aciklama') or ''}")):
-        i["durum"] = "cok_iyi"
+    if i.get("durum") == "sifir":
+        i["durum"] = sifir_degil(f"{i.get('baslik') or ''}\n{i.get('aciklama') or ''}") or "sifir"
     return i
 
 
@@ -585,9 +643,23 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         kartlar.remove(oneri)
         kartlar.insert(0, oneri)
     en_iyi_set = set_adaylari[0] if (tekler and set_adaylari) else None
+    # Sınır hesabı: açıklaması okunmamış hangi ilan, okununca kendi grubunun en iyisini geçebilir? (K-42)
+    en_iyi_puan = {}
+    for k in kartlar:
+        if k["uygun"] and k["grup"] not in en_iyi_puan:
+            en_iyi_puan[k["grup"]] = k["puan"]
+    olasi = []
+    for k in kartlar:
+        k["ust_sinir"] = ust_sinir(k, sorgu)
+        if k["aciklama_var"] or k["grup"] == "ek_lens" or k["supheli"] == "yüksek":
+            continue
+        hedef = en_iyi_puan.get(k["grup"], en_iyi_puan.get("tek", 0))
+        if k["ust_sinir"] > hedef or (k is oneri):
+            olasi.append(k["id"])
     if oneri and not oneri["aciklama_var"]:
         # Açıklaması okunmamış ilan önerilirse güven düşük: kullanıcı ilanı açıp doğrulamalı (detay okunur)
         oneri = dict(oneri, dogrulanmadi=True)
+        kartlar[0] = oneri
     temiz = [k for k in (tekler or uygunlar) if not k["hasarli"] and k["supheli"] == "düşük"]
     en_ucuz = min(temiz, key=lambda k: k["fiyat"]) if temiz else None
     kaynaklar: Dict[str, int] = {}
@@ -597,6 +669,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         "sorgu": sorgu,
         "model": model_bul(sorgu, marka_bul(sorgu)),
         "oneri_dogrulanmadi": bool(oneri and oneri.get("dogrulanmadi")),
+        # Açıklaması okunmamış, okununca birinci olabilecek ilanlar; 0 ise öneri sınır hesabıyla kesin (K-42)
+        "olasi_birinci_okunmadi": olasi,
         "ilan_sayisi": len(kartlar),
         "istatistik": st,
         "oneri": oneri,
@@ -653,10 +727,12 @@ def agirliklar() -> Dict:
         "temiz_ifade_puani": 6,
         "durum": {k: v[0] for k, v in DURUM_PUANI.items()},
         "ozellikler": [{"desen": d, "puan": p, "metin": m} for d, p, m in OZELLIKLER],
-        "garanti": {"6_ay_ve_ustu": 10, "6_aydan_az": 6, "suresiz": 7, "yila_kadar": 9, "yok_bitti": -2},
+        "garanti": {"3_aydan_az": 5, "3_5_ay": 7, "6_11_ay": 9, "12_23_ay": 12, "24_ay_ve_ustu": 14,
+                    "resmi_suresiz": 8, "devam_suresiz": 7, "suresiz": 6, "yok_bitti": -2},
+        "ekstralar": {ad: puan for _, puan, ad in EKSTRALAR} | {"en_cok": 6},
         "pil": {"90_ve_ustu": 4, "85_89": 1, "80_84": -2, "80_alti": -8},
         "aciklama_yok": -2,
-        "shutter": {"5000_alti": 5, "20000_alti": 3, "50000_alti": 0, "100000_alti": -3, "ustu": -8},
+        "shutter": {f"{sinir}_ve_alti": puan for sinir, puan in SHUTTER_EGRISI} | {"ustu": -16},
         "urun_yasi": {"6_ay_ve_alti": 3, "12_ay_ve_alti": 1},
         "dusuk_fiyat_orani": DUSUK_FIYAT_ORANI,
         "lensli_set_ayri_kiyas": True,

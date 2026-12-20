@@ -75,3 +75,12 @@ Her karar: numara, tarih, karar, gerekçe.
   - Kimden mağazadan, ofis/mağaza ya da elden teslim seçeneği varsa havale şüphesi 15 yerine 4 puan sayılır.
   - "6 ay firmamız tarafından garanti" 6 aylık garanti sayılır.
   - Dışa aktarımda grup, açıklamanın okunup okunmadığı ve en iyi set işareti bulunur; öneri ilk satırdadır. İkinci dosya `tests/fixtures/a7c_disa_aktarim_2.json` regresyon örneğidir.
+- **K-42 (2026-12-20) Üçüncü A7C testi (1.3.1): "hiçbirini kaçırma" güvencesi (motor 4).** Ekrem sordu: "en ucuz ve en mantıklı teklifi bulduğuna emin miyiz?" Cevap: 1.3.1'de değildik. 15 detay sınırı yüzünden, eşiğin altındaki 13 gövde ilanı okunmadı. Bunlar okununca öneriyi geçebilirdi.
+  - Üst sınır: açıklaması okunmamış bir ilanın okununca ulaşabileceği en yüksek puan hesaplanır. Formül: mevcut puan + 2 ("okunmadı" eksisinin kalkması) + henüz almadığı en yüksek artılar. Genelde bu artı en çok 43'tür; telefon/tablette pil, IMEI, kalem ve kılıf için 54'tür. Üst sınırı kendi grubunun en iyisini geçen her ilan "olası birinci"dir. Bu ilanlar detay sırasına girer; 15'lik sınır kalktı, arama başına sert sınır 40 sayfa. Saatlik bütçe ve geri çekilme aynen sürer. Sonuçta ve dışa aktarımda okunmamış olası birinci sayısı yazar. Bu sayı 0 ise öneri sınır hesabıyla kesindir. Sayfalamadaki erken durma da aynı en yüksek artıyı kullanır.
+  - Durma nedenindeki öneri puanı dışa aktarımda güncel puanla yazılır.
+  - Yanlış "sıfır" düzeltildi. Kullanılmış sayılan ifadeler: "sıfır niyetine/tadında", geçmiş zamanla alınmış ("sıfır kutulu garantili aldım") ve sahibinden'in "Durumu İkinci El" alanı.
+  - Shutter eğrisi dikleşti: 50 bine kadar 0; 75 bine kadar −4; 100 bine kadar −8; 150 bine kadar −12; üstü −16.
+  - Garanti süreyle ölçeklenir: 3 aydan az +5, 3–5 ay +7, 6–11 ay +9, 1 yıl +12, 2 yıl ve üstü +14. Süre yazmıyorsa: resmi +8, devam ediyor +7, yalnızca "garantili" +6.
+  - Ekstralar artı puan alır, toplam en çok +6: yedek batarya +3, kafes (cage) +2, şarj aleti +1, çanta +1, hafıza kartı +1, gimbal/tripod/filtre +1.
+  - Filtre: kullanıcı filtre seçmez. Arama 50'lik, ucuzdan pahalıya ve öğrenilen fiyat alt sınırıyla kendiliğinden açılır; tarayıcıda bunu söyleyen bir satır var.
+  - Üçüncü dosya `tests/fixtures/a7c_disa_aktarim_3.json` regresyon örneğidir.
