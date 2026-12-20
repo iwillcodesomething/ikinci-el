@@ -346,9 +346,10 @@ class TarayiciActivity : Activity() {
         ziyaret.add(adres)
         when (j.optString("tur")) {
             "dogrulama" -> { engelKaydet("Site doğrulama sayfası gösterdi."); return }
-            "liste" -> {
+            "liste", "ilan" -> {
+                // Detay okununca öneri değişebilir: motor yeni olası birincileri de sıraya ekler (K-41)
                 val d = j.optJSONArray("detaylar")
-                if (d != null) for (i in 0 until d.length()) d.optString(i).takeIf { it.isNotBlank() && it !in ziyaret }?.let { kuyruk.addLast(it) }
+                if (d != null) for (i in 0 until d.length()) d.optString(i).takeIf { it.isNotBlank() && it !in ziyaret && it !in kuyruk }?.let { kuyruk.addLast(it) }
                 j.optString("sonraki_sayfa").takeIf { it.isNotBlank() && it != "null" && it !in ziyaret }?.let { kuyruk.addLast(it) }
             }
         }

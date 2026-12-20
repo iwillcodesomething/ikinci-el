@@ -4,6 +4,7 @@ Her kural bir puan ve Türkçe gerekçe üretir. Skor 0–100; seviye düşük/o
 Satıcı hesabı bilgisi okunmadığı için "yeni hesap" kuralı yoktur (K-05).
 """
 
+import re
 from collections import defaultdict
 from typing import Dict, List, Optional
 
@@ -34,8 +35,13 @@ def seviye(skor: int) -> str:
 def kalip_kurallari(ilan: Dict) -> List[Dict]:
     metin = katla(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
     bulgular = []
+    guvenli_teslim = bool(re.search(r"kimden\s*:?\s*magazadan|elden\s*(teslim|alabilir|satis|verilir)|"
+                                    r"ofisimiz|magazamiz|dukkanimiz", metin.replace("ğ", "g")))
     for kelimeler, puan, gerekce in KALIP_IFADELER:
         eslesen = [k for k in kelimeler if katla(k) in metin]
+        if eslesen and "havale" in gerekce and guvenli_teslim:
+            # Mağaza ve elden teslim seçeneği varken havale yalnızca uzak alıcı için bir ödeme yolu (K-41)
+            puan, gerekce = 4, "Havale geçiyor; ama mağaza/elden teslim seçeneği var"
         if eslesen:
             bulgular.append({"kural": "kalip", "puan": puan, "gerekce": f"{gerekce} (\"{eslesen[0]}\")"})
     return bulgular

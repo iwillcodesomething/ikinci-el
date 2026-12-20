@@ -41,9 +41,11 @@ class A7CRegresyonTest(unittest.TestCase):
     def test_lensli_set_ayri_kiyaslanir_ve_oneri_govde(self):
         k = self.liste["SONY A7C , SONY 28-60MM F4-5.6 GÖVDE VE LENS SIFIR."]
         self.assertTrue(k["set"])
-        self.assertIn("lensli set", k["maddeler"][0]["metin"])
+        self.assertEqual(k["grup"], "kit")
+        self.assertIn("set", k["maddeler"][0]["metin"])
         self.assertFalse(self.sonuc["oneri"]["set"])
-        self.assertTrue(self.sonuc["en_iyi_set"]["set"])
+        # Bu dosyada yalnızca 2 kit lensli set var: kıyas için az, en iyi set kartı çıkmaz
+        self.assertIsNone(self.sonuc["en_iyi_set"])
 
     def test_sifir_gibi_sifir_sayilmaz(self):
         metinler = [m["metin"] for m in self.liste["Sony A7C sıfır gibi"]["maddeler"]]
@@ -55,7 +57,7 @@ class A7CRegresyonTest(unittest.TestCase):
 
     def test_kamera_alanlari(self):
         m = [x["metin"] for x in self.liste["Sony A7C Body 2081 Shutter Faturalı Resmi Garantili Sıfır Gibi"]["maddeler"]]
-        self.assertIn("Az kullanılmış (2081 shutter)", m)
+        self.assertIn("Shutter sayısı düşük (2.081)", m)
         self.assertIn("Resmi (Türkiye) garantili", m)
         self.assertIsNone(self.liste["Sony a7c silver, Sony 24-105 f4 Lens, Lexar 128GB hafıza kartı"]["hafiza_gb"])
         self.assertIn("Garantisi var (1 yıl)", [x["metin"] for x in self.liste["Sony A7C =1 Yıl Garantili + Ekstralı ="]["maddeler"]])

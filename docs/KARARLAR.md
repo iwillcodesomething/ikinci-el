@@ -67,3 +67,11 @@ Her karar: numara, tarih, karar, gerekçe.
   - Açıklaması okunmamış ilan önerilirse "doğrulanmadı" uyarısı çıkar.
   - Yerel fiyat hafızası: 45 gündür görülmeyen ilan satılmış sayılır, medyana girmez.
   - Ekrem'in dosyası `tests/fixtures/a7c_disa_aktarim.json` regresyon örneğidir.
+- **K-41 (2026-12-20) İkinci A7C testi (1.3.0) düzeltmeleri (motor 3).** Ekrem'in testinde engel yoktu: 3 liste + 2 detay isteğiyle 131 ilan okundu, erken durma çalıştı. Kalan sorunlar ve kararlar:
+  - Detay isteği yanlış ilanlara gitti. sahibinden ilan sayfasındaki "benzer ilanlar" şeridi liste sanılıyordu; ilan sayfası artık adresinden (`/ilan/…`) tanınıyor. Detay sırası: önce öneri, en iyi kit set ve en ucuz ilan. Ardından detayla kendi grubunda birinci olabilecekler gelir (puan + 30 ≥ grubun en iyisi). Her okunan detaydan sonra sıra yeniden hesaplanır. Arama başına en çok 15 ilan sayfası açılır. Açıklaması okunmamış ilan önerilirse uyarı sürer.
+  - Shutter eğrisi: 5 bin ve altı +5; 15 bine kadar +3; 30 bine kadar +1; 60 bine kadar 0; 100 bine kadar −3; 150 bine kadar −6; üstü −10. "61 bin shutter", "22k", "13900 çekimde" ve sahibinden'in "Çekim Sayısı" alanı okunur.
+  - Lensli setler üç grupta: gövde, kit lensli set (tek kit lensi: 28-60, 16-50, 28-70…) ve ek/premium lensli set (birden çok lens, sabit lens, Sigma/Tamron/Samyang, f1.2–1.4). Kit setler kendi medyanıyla kıyaslanır. Ek lensli setlerde lens değeri çok değiştiği için fiyat kıyası yapılmaz ve öneriye girmez. Liste sırası: öneri, gövdeler, kit setler, ek lensli setler.
+  - Başlığında aranan model ve başka bir model kodu olmayan ilan ("7 aylık sıfır gibi sony garantili") elenmez. "Model doğrulanmadı" diye listede durur, medyana ve öneriye girmez. Açıklama okununca model orada geçiyorsa (ör. "Model Alpha a7C") normal aday olur, geçmiyorsa elenir. "A7 C2" ve "A7 c2" II sayılır.
+  - Kimden mağazadan, ofis/mağaza ya da elden teslim seçeneği varsa havale şüphesi 15 yerine 4 puan sayılır.
+  - "6 ay firmamız tarafından garanti" 6 aylık garanti sayılır.
+  - Dışa aktarımda grup, açıklamanın okunup okunmadığı ve en iyi set işareti bulunur; öneri ilk satırdadır. İkinci dosya `tests/fixtures/a7c_disa_aktarim_2.json` regresyon örneğidir.

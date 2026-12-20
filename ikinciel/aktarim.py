@@ -32,6 +32,9 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
             "persentil": k["persentil"], "supheli": k["supheli"], "oneriye_uygun": k["uygun"],
             "oneri": bool(s["oneri"] and s["oneri"]["id"] == k["id"]),
             "en_ucuz_kusursuz": bool(s["en_ucuz"] and s["en_ucuz"]["id"] == k["id"]),
+            "en_iyi_set": bool(s.get("en_iyi_set") and s["en_iyi_set"]["id"] == k["id"]),
+            "grup": k.get("grup"), "model_belirsiz": k.get("model_belirsiz", False),
+            "aciklama_okundu": k.get("aciklama_var", False),
             "elenme_nedeni": None,
         })
     for e in s["elenen"]:
@@ -56,14 +59,17 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
 def csv_metni(veri: Dict) -> str:
     cikti = io.StringIO()
     w = csv.writer(cikti, delimiter=";")
-    w.writerow(["sira", "kaynak", "baslik", "fiyat_tl", "puan", "oneri", "elenme_nedeni", "fiyat_farki_yuzde",
+    w.writerow(["sira", "kaynak", "baslik", "fiyat_tl", "puan", "oneri", "grup", "aciklama_okundu", "elenme_nedeni", "fiyat_farki_yuzde",
                 "persentil", "supheli", "model", "hafiza_gb", "durum", "artilar", "eksiler", "notlar",
                 "aciklama", "url", "motor_surumu"])
     for n, k in enumerate(veri["kayitlar"], 1):
         i, m = k["ilan"], k.get("maddeler") or []
         bicim = lambda ms: " | ".join(f"{x['puan']:+d} {x['metin']}" for x in ms)  # noqa: E731
         w.writerow([n, i.get("kaynak"), i.get("baslik"), i.get("fiyat"), k.get("puan"),
-                    "evet" if k.get("oneri") else "", k.get("elenme_nedeni") or "", k.get("fiyat_farki_yuzde"),
+                    "evet" if k.get("oneri") else ("en iyi set" if k.get("en_iyi_set") else ""),
+                    teklif.GRUP_ADI.get(k.get("grup"), "") if k.get("grup") else "",
+                    ("evet" if k.get("aciklama_okundu") else "hayır") if k.get("puan") is not None else "",
+                    k.get("elenme_nedeni") or "", k.get("fiyat_farki_yuzde"),
                     k.get("persentil"), k.get("supheli"), i.get("model"), i.get("hafiza_gb"), i.get("durum"),
                     bicim([x for x in m if x["puan"] > 0]), bicim([x for x in m if x["puan"] < 0]),
                     bicim([x for x in m if x["puan"] == 0]), (i.get("aciklama") or "").replace("\n", " "),

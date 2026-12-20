@@ -397,8 +397,13 @@ def _sahibinden_sonraki(url: str, kart_sayisi: int, yeni: int, fiyat_alt: int = 
                       price_min=fiyat_alt if fiyat_alt and "price_min" not in q else None)
 
 
+DETAY_BUTCESI = 15        # arama başına en çok ilan sayfası (K-41)
+
+
 def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
-    """Açıklaması okunmamış en iyi adaylar (son 24 saatte açılanlar hariç)."""
+    """Detayı okunmadan önerilemeyecek ilanlar (K-41, sınır hesabı):
+    önce öneri, en iyi set ve en ucuz ilan; sonra detay okununca kendi grubunda birinci olabilecekler
+    (puan + 30 ≥ grubun en iyisi); modeli başlıkta olmayanlar da (fiyatı uygunsa) açılır. Son 24 saatte açılanlar atlanır."""
     depo = _depo()
     try:
         ilanlar = depo.ilanlar()
@@ -406,9 +411,30 @@ def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
     finally:
         depo.kapat()
     s = teklif.degerlendir(ilanlar, sorgu)
-    sirali = [k for k in s["liste"] if k["uygun"] and not k["aciklama_var"] and k.get("url")
-              and urlparse(k["url"]).netloc == host and k["url"] not in acilan]
-    return [k["url"] for k in sirali[:adet]]
+    harcanan = tarama_istatistigi(sorgu).get("detay_istegi", 0)
+    adet = max(0, min(adet, DETAY_BUTCESI - harcanan))
+    if not adet:
+        return []
+
+    def acilabilir(k):
+        return (k and not k["aciklama_var"] and k.get("url") and urlparse(k["url"]).netloc == host
+                and k["url"] not in acilan)
+
+    en_iyi = {}
+    for k in s["liste"]:
+        if k["uygun"] and k["grup"] not in en_iyi:
+            en_iyi[k["grup"]] = k["puan"]
+    sira: List[str] = []
+    for k in (s.get("oneri"), s.get("en_iyi_set"), s.get("en_ucuz")):
+        if acilabilir(k) and k["url"] not in sira:
+            sira.append(k["url"])
+    for k in sorted(s["liste"], key=lambda k: -k["puan"]):
+        if not acilabilir(k) or k["url"] in sira or k["grup"] == "ek_lens":
+            continue
+        hedef = en_iyi.get(k["grup"], en_iyi.get("tek", 0))
+        if k["puan"] + EN_COK_DETAY_ARTISI >= hedef:
+            sira.append(k["url"])
+    return sira[:adet]
 
 
 def _fiyat_alt_siniri(sorgu: str) -> int:
@@ -430,9 +456,11 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
     k = kaynak_bul(url)
     if _dogrulama_sayfasi_mi(html):
         return _json({"tur": "dogrulama", "mesaj": "Doğrulama sayfası: lütfen kendiniz geçin. Uygulama bu sayfaya dokunmaz."})
-    hamlar = kartlar(html, url)
+    # İlan sayfası adresinden tanınır: sahibinden ilan sayfasındaki "benzer ilanlar" şeridi liste sanılmasın (K-41)
+    ilan_adresi = bool(re.search(r"/ilan/[^?#]+|/item/[^?#]+", urlparse(url).path))
+    hamlar = [] if ilan_adresi else kartlar(html, url)
     tur = "liste"
-    if len(hamlar) < 2:
+    if ilan_adresi or len(hamlar) < 2:
         tur = "ilan"
         temiz = satici_temizle(html)
         hamlar = eklenti.ayristir(k.ad, temiz, url)[:1]
@@ -486,6 +514,10 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
             _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or (None if sonraki else "Liste sayfaları bitti"))
     elif tur == "ilan":
         _istatistik_ekle(None, detay=1)
+        # Detay okununca öneri değişmiş olabilir: yeni öneri ve olası birinciler de okunmadıysa sıraya girer
+        son = _son_sorgu()
+        if son:
+            detaylar = _detay_sirasi(son, urlparse(url).netloc, adet=3)
     if tur == "liste":
         mesaj = f"Bu sayfadan {okunan} ilan okundu ({k.ad} toplam {toplam})."
     else:
@@ -551,6 +583,14 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
     a["son"] = datetime.now().isoformat(timespec="seconds")
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
+
+
+def _son_sorgu() -> str:
+    try:
+        with open(_istatistik_yolu(), encoding="utf-8") as f:
+            return json.load(f).get("son_sorgu") or ""
+    except (OSError, ValueError):
+        return ""
 
 
 def tarama_istatistigi(sorgu: str) -> Dict:
