@@ -82,6 +82,20 @@ class TarayiciActivity : Activity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // K-58: sitenin kendi düğmeleri (sahibinden "Filtrele" paneli gibi) tam tarayıcıdaki gibi çalışsın:
+            // sayfanın görüntü alanı ayarı uygulanır, JS pencereleri (uyarı/onay) gösterilir, açılır pencere
+            // isteği aynı sekmede açılır, konum izni sorusu takılı kalmaz (reddedilir).
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.setSupportMultipleWindows(false)
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onGeolocationPermissionsShowPrompt(
+                    kaynak: String?, geri: android.webkit.GeolocationPermissions.Callback?
+                ) {
+                    geri?.invoke(kaynak, false, false)
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, istek: WebResourceRequest): Boolean {
                     val sema = istek.url.scheme ?: return true
@@ -145,7 +159,7 @@ class TarayiciActivity : Activity() {
             visibility = View.GONE
         }
         durum = TextView(this).apply {
-            text = "Filtre seçmenize gerek yok: arama 50'lik ve ucuzdan pahalıya açılır, aksesuarlar ayıklanır. Açtığınız sayfalar okunur."
+            text = "Filtre seçmeniz gerekmez (arama 50'lik ve ucuzdan pahalıya açılır, aksesuarlar ayıklanır); isterseniz sitenin filtresini de kullanabilirsiniz. Açtığınız sayfalar okunur."
             textSize = 13f
             setPadding(dp(12), dp(6), dp(8), dp(6))
         }
