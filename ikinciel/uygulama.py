@@ -316,9 +316,24 @@ def _sifir_cek(sorgu: str) -> Dict:
         istek += 1
         return yeni_fiyat.arama_ayristir(cek.getir(yeni_fiyat.akakce_arama_url(q)))
 
+    # Önerinin hafızası/yapılandırması (sorguda yazmıyorsa şimdiki öneriden): aynı yapılandırma önce açılır (K-48)
+    from .normalize import hafiza_bul
+    hedef = None
+    try:
+        depo = _depo()
+        try:
+            hedef = (teklif.degerlendir(depo.ilanlar(), sorgu).get("oneri") or None)
+        finally:
+            depo.kapat()
+    except Exception:
+        hedef = None
+    hedef_hafiza = hafiza_bul(sorgu) or (hedef or {}).get("hafiza_gb")
+
     def eslesen(liste):
         g = {}
-        for u in sorted(liste, key=lambda u: u["en_dusuk"]):
+        for u in sorted(liste, key=lambda u: (not (hedef_hafiza and hafiza_bul(u["ad"]) == hedef_hafiza)
+                                              if hedef_hafiza else False, not yeni_fiyat.yapilandirma_uyar(
+                                                  u["ad"], hedef, sorgu), u["en_dusuk"])):
             slug = re.sub(r"^en-ucuz-|-fiyati,\d+\.html$", "", u["url"].rsplit("/", 1)[-1]).replace("-", " ")
             grup = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
             if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup:

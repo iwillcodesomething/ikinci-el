@@ -101,8 +101,9 @@ MODEL_DESENLERI = [
      lambda m: kucuk(re.sub(r"\s+", " ", m.group(1))) + " " + kucuk(m.group(2)) + (" " + kucuk(m.group(3)) if m.group(3) else "")),
     ("google", re.compile(r"pixel\s*(\d{1,2})\s*(pro\s*xl|pro|a)?", re.I),
      lambda m: "pixel " + m.group(1) + (" " + kucuk(m.group(2)) if m.group(2) else "")),
-    ("sony", re.compile(r"\b(ps[45])\s*(slim|pro|digital)?", re.I),
-     lambda m: kucuk(m.group(1)) + (" " + kucuk(m.group(2)) if m.group(2) else "")),
+    # "PS5 Slim" aynı konsoldur; dijital (diskisiz) ve Pro ayrı modeldir (K-48)
+    ("sony", re.compile(r"\b(ps[45])\s*(?:slim\s*)?(digital|dijital|pro)?(?:\s*slim)?", re.I),
+     lambda m: kucuk(m.group(1)) + (" " + {"dijital": "digital"}.get(kucuk(m.group(2)), kucuk(m.group(2))) if m.group(2) else "")),
 ]
 
 
@@ -120,8 +121,9 @@ def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
         if marka and m_marka != marka:
             continue
         m = desen.search(baslik)
-        if m and not marka and m_marka == "samsung" and "galaxy" not in kucuk(baslik):
-            # "a5" gibi belirsiz eşleşmeleri önle; yalnızca S20–S30 kabul edilir
+        if m and not marka and m_marka == "samsung" and "galaxy" not in kucuk(baslik) \
+                and not re.match(r"tab", kucuk(m.group(0))):
+            # "a5" gibi belirsiz eşleşmeleri önle; yalnızca S20–S30 kabul edilir ("Tab S10+" tek başına yeterli)
             if not (kucuk(m.group(1)) == "s" and 20 <= int(m.group(2)) <= 30):
                 continue
         if m:
@@ -133,15 +135,56 @@ def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
 KART_YAKINI = re.compile(r"kart|card|\bsd\b|micro ?sd|sandisk|lexar|kingston|flash|usb|bellek|harici", re.I)
 
 
+# "16 GB RAM", "8GB bellek", "RAM: 12 GB", "LPDDR5 16GB" depolama değil, bellektir (K-48)
+RAM_ONCE = re.compile(r"(ram|bellek|ddr\d?x?|lpddr\d?x?)\s*:?\s*$", re.I)
+RAM_SONRA = re.compile(r"^\s*(ram|bellek|ddr|lpddr|birle[sş]ik|unified|memory)", re.I)
+# "8/256", "12/512 GB", "16/1TB": bellek/depolama
+EGIK = re.compile(r"(?<![\d.,])(\d{1,2})\s*/\s*(64|128|256|512|1|2)\s*(gb|tb)?\b", re.I)
+DEPOLAMA = (16, 32, 64, 128, 256, 512, 1024, 2048, 4096)
+
+
 def hafiza_bul(metin: str) -> Optional[int]:
+    """Cihazın depolaması (GB). Hafıza kartı ve RAM sayılmaz; "8/256" biçimi de okunur."""
     metin = metin or ""
+    adaylar = []
     for m in HAFIZA.finditer(metin):
         yakin = metin[max(0, m.start() - 20):m.end() + 30]
         if KART_YAKINI.search(yakin):
             continue
         n = int(m.group(1)) * (1024 if kucuk(m.group(2)) == "tb" else 1)
-        if n in (16, 32, 64, 128, 256, 512, 1024, 2048):
+        if n <= 64 and (RAM_ONCE.search(metin[max(0, m.start() - 12):m.start()]) or
+                        RAM_SONRA.search(metin[m.end():m.end() + 14])):
+            continue
+        if n in DEPOLAMA:
+            adaylar.append(n)
+    if adaylar:
+        # "16GB 512GB": bellek yazılmamış olsa da büyük olan depolamadır (ilk 80 karakterdeki iki değer)
+        ilk = adaylar[0]
+        buyuk = [x for x in adaylar[:3] if x >= 128]
+        return max(buyuk) if (ilk <= 64 and buyuk) else ilk
+    for m in EGIK.finditer(metin):
+        n = int(m.group(2))
+        n = n * 1024 if n in (1, 2) else n
+        if int(m.group(1)) in (2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64) and n in DEPOLAMA:
             return n
+    return None
+
+
+def ram_bul(metin: str) -> Optional[int]:
+    """Bellek (RAM, GB): "16 GB RAM", "RAM 8GB", "8/256"."""
+    k = metin or ""
+    m = re.search(r"(\d{1,2})\s*gb\s*(ram|bellek|ddr\d?x?|lpddr\d?x?|birle[sş]ik|unified)", k, re.I) or \
+        re.search(r"(?:ram|bellek)\s*:?\s*(\d{1,2})\s*gb", k, re.I)
+    if m:
+        return int(m.group(1))
+    m = EGIK.search(k)
+    if m and int(m.group(1)) in (2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64):
+        return int(m.group(1))
+    # "16GB 512GB": küçük olan (≤64) bellek, büyük olan (≥128) depolama
+    degerler = [int(x) for x, birim in re.findall(r"(\d{1,4})\s*(gb)\b", k, re.I)][:3]
+    if len(degerler) >= 2 and min(degerler) <= 64 and max(degerler) >= 128 and \
+            min(degerler) in (4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64):
+        return min(degerler)
     return None
 
 

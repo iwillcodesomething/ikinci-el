@@ -44,7 +44,7 @@ class AyristirmaTesti(unittest.TestCase):
         hamlar = html_ayristir(oku("opengraph.html"))
         self.assertEqual(len(hamlar), 1)
         n = normalize(hamlar[0], "diger")
-        self.assertEqual(n["model"], "sony ps5 slim")
+        self.assertEqual(n["model"], "sony ps5 digital")  # K-48: Slim aynı konsol, dijital ayrı model
         self.assertEqual(n["fiyat"], 17500)
         self.assertNotIn("ornek@eposta.test", n["aciklama"])
 

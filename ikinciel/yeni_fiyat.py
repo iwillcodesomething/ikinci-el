@@ -174,7 +174,28 @@ def _grup_ve_uygun(ad: str, sorgu: str) -> Optional[str]:
     neden = teklif.eleme_nedeni({"baslik": ad, "model": None}, sorgu)
     if neden:  # "Model başlıkta yok" dahil: sıfır üründe model adda yazmalı
         return None
-    return teklif.set_turu(ad) if teklif.model_bul(sorgu, teklif.marka_bul(sorgu)) is None else "tek"
+    from . import kategori
+    set_var = kategori.kural_acik("set", kategori.kategori_bul(sorgu)) and \
+        teklif.model_bul(sorgu, teklif.marka_bul(sorgu)) is None
+    return teklif.set_turu(ad) if set_var else "tek"
+
+
+def yapilandirma_uyar(ad: str, oneri: Optional[Dict], sorgu: str) -> bool:
+    """Sıfır ürün önerinin yapılandırmasıyla (hafıza, tablette bağlantı, dizüstünde işlemci/RAM) çelişmiyor mu?
+    Ürün adında yazmayan alan çelişki sayılmaz (K-48)."""
+    from . import kategori
+    from .normalize import hafiza_bul
+    if not oneri:
+        return True
+    kat = kategori.kategori_bul(sorgu)
+    y_oneri = dict(oneri.get("yapilandirma") or {})
+    if oneri.get("hafiza_gb"):
+        y_oneri["hafiza"] = oneri["hafiza_gb"]
+    y_urun = kategori.yapilandirma({"baslik": ad, "hafiza_gb": hafiza_bul(ad)}, kat)
+    for alan in ("hafiza", "baglanti", "cip", "ram"):
+        if y_oneri.get(alan) and y_urun.get(alan) and y_oneri[alan] != y_urun[alan]:
+            return False
+    return True
 
 
 def _garanti_ay(kart: Dict) -> Optional[int]:
@@ -199,12 +220,20 @@ def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional
     oneri = ikinci_el.get("oneri")
     hedef_grup = (oneri or {}).get("grup", "tek")
     adaylar = []
+    atlanan = []
     for u in urunler:
         if _grup_ve_uygun(u.get("ad") or "", sorgu) != hedef_grup:
+            continue
+        if not yapilandirma_uyar(u.get("ad") or "", oneri, sorgu):
+            atlanan.append(u.get("ad"))
             continue
         for t in u.get("teklifler") or []:
             adaylar.append(dict(teklif_degerlendir(t, ayar["aylik_oran"]), urun=u.get("ad"), urun_url=u.get("url")))
     if not adaylar:
+        if atlanan:
+            return {"karar": None, "en_iyi": None,
+                    "neden": "Akakçe'de okunan sıfır ürün önerinin yapılandırmasından farklı (" +
+                             ", ".join(str(a)[:50] for a in atlanan[:2]) + "); aynı yapılandırma bulunamadı."}
         return None
     adaylar.sort(key=lambda t: t["etkin_maliyet"])
     en_iyi = adaylar[0]
