@@ -1,0 +1,19 @@
+name: fiyat-kaynaklari
+# Sıfır fiyat kaynaklarını (Akakçe, Cimri, Epey) skill'in kibar çekicisiyle yoklar (K-43).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["v*-*"]
+    paths: ["araclar/fiyat_kaynaklari.py", ".github/workflows/fiyat-kaynaklari.yml"]
+permissions:
+  contents: read
+jobs:
+  yokla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python araclar/fiyat_kaynaklari.py
