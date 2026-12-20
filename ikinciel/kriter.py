@@ -41,6 +41,10 @@ UC_DURUMLU = [
     ("eksik_parca", "Eksik parça / aparat", {"ev_aleti", "koleksiyon"}, "Eksik başlık, aparat, parça",
      r"^Eksik parça"),
     ("supheli_orta", "Orta derece şüpheli ilan", None, "Havale, kapora, platform dışı iletişim", None),
+    # Ürün türü aramasında (K-54): çocuk ürünü, hoverboard, ofis bilgisayarı gibi diğer alt türler. Varsayılan:
+    # yalnızca aranan tür; "hepsi": diğerleri de listelenir ama kendi alt türleriyle kıyaslanır.
+    ("alt_tur", "Diğer türler (çocuk, hoverboard, ofis modeli…)", None,
+     "Ürün türü aramasında aranan türün dışındakiler", None),
 ]
 SAYISAL = [
     ("butce", "Bütçe (en çok TL)", None, "TL"),
@@ -49,6 +53,7 @@ SAYISAL = [
     ("dongu_max", "Pil döngüsü en çok", {"dizustu"}, "döngü"),
     ("hafiza_min", "Depolama en az (GB)", {"telefon", "tablet", "dizustu", "konsol"}, "GB"),
     ("km_max", "Kilometre en çok", {"bisiklet"}, "km"),
+    ("menzil_min", "Menzil en az", {"bisiklet"}, "km"),
 ]
 METIN = [
     ("sehir", "Şehir (elden teslim için)", None, "ör. İstanbul, Ankara"),
@@ -65,7 +70,8 @@ def tanimlar(kat: str) -> List[Dict]:
     out = []
     for k, ad, kats, acik, _ in UC_DURUMLU:
         if _uygun(kats, kat):
-            secenekler = (["kabul_etmem", "varsayilan", "kabul_ederim"] if k == "kayitsiz" else UC_DURUM)
+            secenekler = (["kabul_etmem", "varsayilan", "kabul_ederim"] if k == "kayitsiz" else
+                          ["varsayilan", "hepsi"] if k == "alt_tur" else UC_DURUM)
             out.append({"id": k, "ad": ad, "tur": "uc_durum", "aciklama": acik, "secenekler": secenekler})
     for k, ad, kats, birim in SAYISAL:
         if _uygun(kats, kat):
@@ -128,7 +134,8 @@ def kaydet(dizin: str, kat: str, gelen: Dict) -> Dict:
 def ozet(kriterler: Dict, kat: str) -> List[str]:
     """Sonuç kartında ve dışa aktarımda gösterilecek etkin kriterler (sade Türkçe)."""
     adlar = {t["id"]: t for t in tanimlar(kat)}
-    durum_adi = {"kabul_etmem": "kabul etmem", "onemli_degil": "önemli değil", "kabul_ederim": "kabul ederim"}
+    durum_adi = {"kabul_etmem": "kabul etmem", "onemli_degil": "önemli değil", "kabul_ederim": "kabul ederim",
+                 "hepsi": "hepsini göster (ayrı kıyas)"}
     out = []
     for k, v in kriterler.items():
         t = adlar.get(k)
@@ -173,6 +180,8 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
         durum = kriterler.get(k)
         if not durum or durum == "varsayilan":
             continue
+        if k == "alt_tur":
+            continue  # teklif.degerlendir alt tür adımında uygulanır
         if k == "kayitsiz":
             var = kart.get("grup") == "kayitsiz"
         elif k == "supheli_orta":
@@ -204,6 +213,11 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
     km = _sayi_madde(kart["maddeler"], r"^(\d+) km kullanılmış")
     if kriterler.get("km_max") and km is not None and km > kriterler["km_max"]:
         return f"Kriteriniz: en çok {int(kriterler['km_max'])} km"
+    if kriterler.get("menzil_min"):
+        from .tur import menzil
+        mz = menzil(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}")
+        if mz is not None and mz < kriterler["menzil_min"]:
+            return f"Kriteriniz: menzil en az {int(kriterler['menzil_min'])} km (ilanda {mz} km)"
     if kriterler.get("sehir"):
         sehirler = [_katla(x).strip() for x in re.split(r"[,/;]| ve ", kriterler["sehir"]) if x.strip()]
         konum = _katla(ilan.get("konum") or "")

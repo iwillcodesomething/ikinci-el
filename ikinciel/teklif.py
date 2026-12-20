@@ -10,12 +10,12 @@ import re
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import kategori as kat_mod, supheli
+from . import kategori as kat_mod, supheli, tur as tur_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 5  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 6  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -371,8 +371,21 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     if not _sorgu_kelimeleri(sorgu or ""):
         # Boş sorgu (tüm kayıtların dışa aktarımı, yedek): model eleme yapılmaz (eskiden IndexError veriyordu, K-49)
         return "Aksesuar veya parça ilanı" if aksesuar_mi(baslik) else None
+    if re.search(r"\bkiral(ik|ama|iktir)\b|\bkiraya\b", baslik) or "kiralik" in (ilan.get("url") or "").split("/ilan/")[-1][:60]:
+        return "Kiralık ilan; satış değil"
+    mk = tur_mod.marka_sorgusu_mu(sorgu)
+    if mk:
+        return marka_eleme_nedeni(ilan, mk)
+    if tur_mod.tur_sorgusu_mu(sorgu):
+        return tur_eleme_nedeni(ilan, sorgu)
     if aksesuar_mi(baslik) and not aksesuar_mi(_katla(sorgu)):
         return "Aksesuar veya parça ilanı"
+    if not tur_mod.parca_mi(sorgu, []):
+        # Ortak parça ayıklayıcı (K-54): "DJI Neo 2 alıcı-verici", "iPhone 13 ekranı", "A7C bataryası"
+        p = tur_mod.parca_mi(ilan.get("baslik") or "", _sorgu_kelimeleri(sorgu), kat_mod.kategori_bul(sorgu),
+                             model_aramasi=True)
+        if p:
+            return f"Parça veya aksesuar ilanı ({p})"
     sorgu_model = model_bul(sorgu, marka_bul(sorgu))
     if sorgu_model:
         if ilan.get("model") and ilan["model"] != sorgu_model:
@@ -402,7 +415,12 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
                 return f"Farklı sürüm ({ek})"
             # Başlıkta başka bir model kodu yoksa ("7 aylık sıfır gibi sony garantili") ilan elenmez:
             # model bilinmiyor sayılır, açıklama okununca doğrulanır (K-41).
-            if not BASKA_MODEL.search(b):
+            if not BASKA_MODEL.search(b) and kat_mod.yol_uyumlu(ilan.get("url") or "", kat_mod.kategori_bul(sorgu)):
+                # Başlıkta aynı markanın başka bir modeli yazıyorsa ("DJI Pocket 4", "Xiaomi Pro 2") belirsiz değil (K-54)
+                kb, qb = tur_mod.kume_bilgisi(ilan.get("baslik") or ""), tur_mod.kume_bilgisi(sorgu)
+                if kb["anahtar"] and qb["anahtar"] and kb["marka"] == qb["marka"] and kb["anahtar"] != qb["anahtar"] \
+                        and re.search(r"\d", kb["anahtar"]):
+                    return f"Farklı model ({kb['ad']})"
                 return BELIRSIZ
             return f"Aranan kelime başlıkta yok ({', '.join(eksik)})"
         # Sürüm/nesil yalnızca aranan model kelimesinin hemen ardında aranır ("a7c ii", "m3 pro"); aksesuar adlarına
@@ -428,9 +446,92 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     return None
 
 
+def _tur_kokleri(sorgu: str) -> List[str]:
+    return [w for w in tur_mod.sorgu_cozumle(sorgu)["kelimeler"]
+            if tur_mod.kok(w) in tur_mod.TUR_KOKLERI or w in tur_mod.TUR_KOKLERI]
+
+
+def marka_eleme_nedeni(ilan: Dict, mk: str) -> Optional[str]:
+    """Yalnızca marka araması ("dji", "xiaomi"): başlıkta marka yoksa başka aramanın ilanıdır; parça, aksesuar ve
+    takas ilanları elenir. Kalanlar modellerine ayrılır, tek bir genel öneri yapılmaz (K-54)."""
+    baslik = ilan.get("baslik") or ""
+    bk = tur_mod.k(baslik)
+    if not any(re.search(rf"(?<![a-z0-9]){re.escape(y)}(?![a-z0-9])", bk) for y in tur_mod.MARKALAR[mk]):
+        return "Aranan marka başlıkta yok"
+    kb = tur_mod.kume_bilgisi(baslik)
+    kokler = [mk] + ((kb["anahtar"] or "").split()[1:])
+    p = tur_mod.parca_mi(baslik, kokler)
+    if p:
+        return f"Parça veya aksesuar ilanı ({p})"
+    if aksesuar_mi(_katla(baslik)) or tur_mod.parca_yolu_mu(ilan.get("url") or ""):
+        return "Aksesuar veya parça ilanı"
+    return None
+
+
+def tur_eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
+    """Ürün türü araması ("elektrikli scooter", "robot süpürge"): başlık kelimesi birebir aranmaz (K-54).
+    Parça/aksesuar, takas/alım ilanı ve olumsuzlanan özellik elenir; kelimeler Türkçe ekleriyle, eş anlamlılarıyla
+    ya da sahibinden kategori yolunda aranır. Başlıkta ve yolda yoksa açıklamaya bakılır; açıklama okunmamışsa ilan
+    "model belirsiz" kalır (medyana girmez, açılıp doğrulanınca değerlendirilir)."""
+    c = tur_mod.sorgu_cozumle(sorgu)
+    baslik = ilan.get("baslik") or ""
+    url = ilan.get("url") or ""
+    kokler = _tur_kokleri(sorgu)
+    sorgu_parca = tur_mod.parca_mi(sorgu, []) or aksesuar_mi(_katla(sorgu))
+    if not sorgu_parca:
+        p = tur_mod.parca_mi(baslik, kokler, kat_mod.kategori_bul(sorgu))
+        if p:
+            return f"Parça veya aksesuar ilanı ({p})"
+        if aksesuar_mi(_katla(baslik)):
+            return "Aksesuar veya parça ilanı"
+        if tur_mod.parca_yolu_mu(url, kat_mod.kategori_bul(sorgu)):
+            return "Parça/aksesuar kategorisinde"
+    if tur_mod.takas_mi(baslik, kokler):
+        return "Takas ya da alım ilanı; satılan şey aranan ürün değil"
+    bk = tur_mod.k(baslik)
+    yol = tur_mod.url_yolu(url)
+    ac = tur_mod.k(ilan.get("aciklama") or "")
+    kat = kat_mod.kategori_bul(sorgu)
+    _, alt_set = tur_mod._alt_tur_seti(sorgu, kat)
+    alt_desenler = [d for _, _, d, _ in alt_set]
+    aranan = []
+    for w in c["kelimeler"]:
+        if tur_mod.olumsuz(w, bk) or tur_mod.olumsuz(w, ac[:400]):
+            return f"Aranan özellik yok ({w} değil)"
+        if w in tur_mod.DOLGU or any(re.search(d, w) for d in alt_desenler):
+            continue  # alt türü belirleyen kelime ("çocuk", "robot", "oyun") alt tür adımında denetlenir
+        kw = tur_mod.kok(w)
+        tur_kelimesi = kw in tur_mod.TUR_KOKLERI or w in tur_mod.TUR_KOKLERI
+        if tur_kelimesi and kw in tur_mod.GENEL_BAS and len(c["kelimeler"]) > 1:
+            continue  # "kahve makinesi": "makine" tek başına aranmaz
+        if tur_kelimesi or kw in tur_mod.ZORUNLU_NITELEYICI:
+            aranan.append(w)
+    if c["marka"]:
+        aranan.append(c["marka"])
+    eksik = [w for w in aranan if not (tur_mod.kelime_var(w, bk) or tur_mod.kelime_var(w, yol)
+                                       or (w == c["marka"] and tur_mod.marka(bk + " " + yol) == w))]
+    if eksik:
+        if ac.strip():
+            hala = [w for w in eksik if not tur_mod.kelime_var(w, ac) and not (w == c["marka"] and tur_mod.marka(ac) == w)]
+            if hala:
+                return f"Aranan kelime ilanda yok ({', '.join(hala)})"
+        elif kat_mod.yol_uyumlu(url, kat):
+            return BELIRSIZ
+        else:
+            return f"Aranan kelime ilanda yok ({', '.join(eksik)})"
+    # Sorguda yazan yapılandırma (inç, beden, jant...) ilanda farklıysa
+    istenen = {a: v for a, v in kat_mod.sorgu_yapilandirmasi(sorgu, kat).items() if a != "hafiza"}
+    if istenen:
+        y = kat_mod.yapilandirma(ilan, kat)
+        for alan, deger in istenen.items():
+            if y.get(alan) and y[alan] != deger:
+                return f"Farklı yapılandırma ({kat_mod.seviye_adi((alan,), y)})"
+    return None
+
+
 OPSIYONEL_KELIMELER = {"sony", "canon", "nikon", "fujifilm", "fuji", "panasonic", "olympus", "apple", "samsung",
                        "galaxy", "lenovo", "asus", "hp", "dell", "msi", "acer", "huawei", "xiaomi", "eos", "alpha",
-                       "lumix", "dji", "gopro", "playstation", "sonyalpha", "nintendo", "microsoft", "google"}
+                       "lumix", "dji", "osmo", "ninebot", "gopro", "playstation", "sonyalpha", "nintendo", "microsoft", "google"}
 
 
 def _persentil(deger: float, degerler: List[float]) -> int:
@@ -443,6 +544,8 @@ SET_DESENI = re.compile(r"(?<!\d)\d{2,3}(\s*-\s*\d{2,3})?\s*mm\b|(?<!\d)\d{2,3}\
                         r"|\blens\b|\blensi\b|lens\b|\bobjektif|\bkit\b")
 KIT_LENSLER = {"28-60", "16-50", "18-55", "14-42", "15-45", "28-70", "18-105", "18-135", "16-50mm"}
 PREMIUM_LENS = re.compile(r"\b(sigma|tamron|samyang|viltrox|zeiss|tokina|laowa|sirui|7artisans|gm|g master)\b|f\s*/?\s*1[.,][2-4]\b")
+COMBO = re.compile(r"\bcombo\b|fly ?more|adventure|creator|vlog combo|\bful+ (paket|set)\b|ekstrali (ful+ )?paket|"
+                   r"\bpaket\b|smart combo")
 GRUP_SIRASI = {"tek": 0, "kit": 1, "ek_lens": 2, "kayitsiz": 3}
 GRUP_ADI = {"tek": "gövde / tek ürün", "kit": "kit lensli set", "ek_lens": "ek/premium lensli set",
             "kayitsiz": "yurt dışı / kayıtsız"}
@@ -452,7 +555,8 @@ def set_turu(baslik: str) -> str:
     """'tek' (gövde), 'kit' (tek kit lensi: 28-60, 16-50…) veya 'ek_lens' (birden çok, sabit ya da premium lens)."""
     b = _katla(baslik)
     if not SET_DESENI.search(b):
-        return "tek"
+        # "Fly More Combo", "Adventure Combo", "Creator Combo", "full paket": paket ilanı, gövdeyle kıyaslanmaz (K-54)
+        return "kit" if COMBO.search(b) else "tek"
     zumlar = {f"{x}-{y}" for x, y in re.findall(r"(?<!\d)(\d{2,3})\s*-\s*(\d{2,3})(?!\d)(?!\s*(?:inc|inç|mp|\"|cm))", b)}
     sabitler = [x for x in re.findall(r"(?<!\d)(\d{2,3})\s*mm", b) if not any(x in z.split("-") for z in zumlar)]
     if PREMIUM_LENS.search(b) or sabitler or len(zumlar) > 1:
@@ -557,7 +661,13 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     adaylar, elenen = [], []
     kat = kat_mod.kategori_bul(sorgu)
 
+    ayiklanan: Dict[str, int] = {}
+
     def ele(i, neden):
+        tur_ = ("parca" if neden.startswith(("Parça", "Aksesuar")) else "takas" if neden.startswith("Takas")
+                else "alt_tur" if neden.startswith("Farklı tür") else "fiyat" if neden.startswith("Fiyat")
+                else "diger")
+        ayiklanan[tur_] = ayiklanan.get(tur_, 0) + 1
         if len(elenen) < 80 and (model_bul(sorgu) is None or i.get("model") or not neden.startswith("Aranan")):
             elenen.append({"id": i.get("id"), "baslik": i.get("baslik"), "fiyat": i.get("fiyat"),
                            "kaynak": i.get("kaynak"), "neden": neden})
@@ -597,9 +707,27 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         else:
             kalan.append(i)
     adaylar = kalan
+    tur_modu = tur_mod.tur_sorgusu_mu(sorgu)
+    marka_modu = tur_mod.marka_sorgusu_mu(sorgu)
+    istenen_alt = tur_mod.sorgu_alt_turu(sorgu, kat) if tur_modu else None
+    alt_hepsi = kriterler.get("alt_tur") == "hepsi"
+    if tur_modu:
+        # Alt tür (K-54): çocuk scooterı, hoverboard, elektrikli motosiklet, ofis bilgisayarı… aranan alt türle aynı
+        # medyana girmez. Varsayılan: aranan alt tür dışındakiler elenir; "Diğer türleri de göster" seçiliyse
+        # kalırlar ama kendi alt türleriyle kıyaslanır.
+        kalan = []
+        for i in adaylar:
+            i["alt_tur"] = tur_mod.ilan_alt_turu(i, sorgu, kat)
+            if istenen_alt and i["alt_tur"] != istenen_alt and not alt_hepsi:
+                ele(i, f"Farklı tür ({tur_mod.alt_tur_adi(i['alt_tur'], sorgu, kat)})")
+            else:
+                kalan.append(i)
+        adaylar = kalan
     sayac: Dict[str, int] = {}
-    for i in adaylar:
-        if i["kategori"]:
+    for i in adaylar if not (tur_modu or marka_modu) else []:
+        # Tür aramasında aynı ürün birkaç kategoride olabilir (scooter: kickscooter, sıra dışı sporlar, oyuncak);
+        # kategori ayıklaması parça/alt tür adımlarıyla yapılır
+        if i["kategori"] and not i["model_belirsiz"]:
             sayac[i["kategori"]] = sayac.get(i["kategori"], 0) + 1
     if sayac:
         baskin, adet = max(sayac.items(), key=lambda x: x[1])
@@ -612,7 +740,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                     kalan.append(i)
             adaylar = kalan
     # Aşırı düşük fiyat: aksesuar, parça veya kapora (medyanın %30'u altı)
-    if len([i for i in adaylar if not i["model_belirsiz"]]) >= 5:
+    if not (tur_modu or marka_modu) and len([i for i in adaylar if not i["model_belirsiz"]]) >= 5:
         med = median(i["fiyat"] for i in adaylar if not i["model_belirsiz"])
         kalan = []
         for i in adaylar:
@@ -624,14 +752,26 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
 
     # Lensli set: gövdeyle aynı medyana kıyaslanmaz. Kit lensli setler (28-60 vb.) kendi aralarında, ek/premium
     # lensli setler (85mm, Sigma, birden çok lens) ayrı grupta kıyaslanır (yalnızca telefon/tablet dışı aramalarda).
-    set_kontrol = kat_mod.kural_acik("set", kat) and model_bul(sorgu, marka_bul(sorgu)) is None \
-        and not SET_DESENI.search(_katla(sorgu))
+    set_kontrol = (kat_mod.kural_acik("set", kat) and model_bul(sorgu, marka_bul(sorgu)) is None
+                   and not SET_DESENI.search(_katla(sorgu))) or bool(marka_modu)
     for i in adaylar:
         i["grup"] = set_turu(i.get("baslik") or "") if set_kontrol else "tek"
         i["set"] = i["grup"] != "tek"
 
     for i in adaylar:
         i["yapilandirma"] = kat_mod.yapilandirma(i, kat)
+        if marka_modu:
+            kb = tur_mod.kume_bilgisi(i.get("baslik") or "")
+            i["kume_ad"] = kb["ad"]
+            i["yapilandirma"].update({"kume": kb["anahtar"], "paket": i["grup"]})
+        if tur_modu:
+            metin = f"{i.get('baslik') or ''}\n{i.get('aciklama') or ''}"
+            mk, km = tur_mod.kume_bul(i.get("baslik") or "")
+            if kat in ("telefon", "tablet", "konsol", "saat") and i.get("model"):
+                mk, km = (mk or i["model"].split()[0]), i["model"]
+            i["yapilandirma"].update({"tur": tur_mod.alt_tur_adi(i["alt_tur"], sorgu, kat), "kume": km, "marka": mk})
+            if kat == "bisiklet":
+                i["yapilandirma"]["guc"] = tur_mod.guc_sinifi(metin)
         if i["yapilandirma"].get("kayit") == "kayitsiz":
             # Yurt dışı / pasaport kayıtlı / süresi biten telefon ayrı ürün sayılır: kendi grubunda kıyaslanır,
             # önerilmez (K-50)
@@ -639,10 +779,20 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     bilinen = [i for i in adaylar if not i["model_belirsiz"]]
     # Yapılandırma kıyas grupları (K-48): seviye → anahtar → fiyatlar (yalnızca tek ürün/gövde ilanları)
     seviye_gruplari = []
-    for alanlar in kat_mod.KIYAS_SEVIYELERI.get(kat, []):
+    seviyeler = [tuple(x) for x in kat_mod.KIYAS_SEVIYELERI.get(kat, [])]
+    if tur_modu:
+        # Tür aramasında: önce aynı alt tür + marka/model kümesi, sonra alt tür + kategori yapılandırması, motor
+        # gücü (özellik tabanlı yedek), marka, en son yalnızca alt tür (K-54)
+        seviyeler = [("tur", "kume")] + [("tur",) + s_ for s_ in seviyeler] + \
+            ([("tur", "guc")] if kat == "bisiklet" else []) + [("tur", "marka"), ("tur",)]
+    if marka_modu:
+        # Marka aramasında her model kendi içinde (combo/paketler ayrı) kıyaslanır; modeller arası kıyas yok (K-54)
+        seviyeler = [("kume", "paket"), ("kume",)]
+    for alanlar in seviyeler:
         g: Dict[tuple, List[float]] = {}
         for i in bilinen:
-            if i["grup"] == "tek" and all(i["yapilandirma"].get(a) for a in alanlar):
+            if (i["grup"] == "tek" or (marka_modu and i["grup"] == "kit")) and \
+                    all(i["yapilandirma"].get(a) for a in alanlar):
                 g.setdefault(tuple(i["yapilandirma"][a] for a in alanlar), []).append(i["fiyat"])
         seviye_gruplari.append((alanlar, g))
     grup_fiyat = {g: [i["fiyat"] for i in bilinen if i["grup"] == g] for g in GRUP_SIRASI}
@@ -666,7 +816,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         elif "kayit" in i["yapilandirma"] and i["yapilandirma"]["kayit"] is None and (i.get("aciklama") or "").strip():
             maddeler.append({"puan": 0, "metin": "Kayıt durumu (Türkiye / yurt dışı) yazmıyor; almadan önce sorun",
                              "tur": "not"})
-        if i["grup"] == "kit":
+        if i["grup"] == "kit" and not marka_modu:
             if len(grup_fiyat["kit"]) >= en_az_kiyas:
                 kiyas, kiyas_adi = median(grup_fiyat["kit"]), "kit lensli set ilanlarının medyanı"
             else:
@@ -683,9 +833,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             kiyas, kiyas_adi = None, None
             set_uygun = False
         else:
-            temel = ana or fiyatlar
+            temel = [] if ((tur_modu and alt_hepsi) or marka_modu) else (ana or fiyatlar)
             kiyas = None
             for alanlar, g in seviye_gruplari:
+                if marka_modu and i["grup"] != "tek" and "paket" not in alanlar:
+                    continue  # combo/paket gövdeyle aynı medyana girmez
                 anahtar = tuple(i["yapilandirma"].get(a) for a in alanlar)
                 if all(anahtar) and len(g.get(anahtar, [])) >= en_az_kiyas:
                     kiyas = median(g[anahtar])
@@ -720,6 +872,15 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             maddeler.insert(0, {"puan": 0, "metin": "Kit lensli set; kıyas için yeterli benzer set yok", "tur": "fiyat"})
         else:
             maddeler.insert(0, {"puan": 0, "metin": "Kıyas için yeterli benzer ilan yok", "tur": "fiyat"})
+        if (tur_modu or marka_modu) and fark is not None and fark <= -0.65 and i["grup"] == "tek":
+            # Kendi grubunun üçte birinden ucuz: parça, aksesuar ya da kapora (K-54)
+            ele(i, f"Fiyat kendi grubunun medyanının %{round(100 * (1 + fark))}'i; parça, aksesuar ya da kapora olabilir")
+            continue
+        if fark is not None and fark <= -0.5 and not (i.get("aciklama") or "").strip():
+            # Öz denetim (K-54): yarı fiyatına ilan açıklaması okunmadan önerilmez; açılıp okununca değerlendirilir
+            set_uygun = False
+            maddeler.append({"puan": 0, "metin": "Fiyat kendi grubunun yarısından az; parça ya da kapora olmadığı "
+                             "açıklama okununca doğrulanır, o zamana kadar önerilmez", "tur": "bilgi"})
         # şüphe: fiyat kuralı için aykırılık bilgisi
         i["aykiri"] = "dusuk" if (fark is not None and fark <= -0.35) else None
         i["indirim"] = -fark if fark is not None else None
@@ -748,6 +909,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "grup": i["grup"], "grup_adi": GRUP_ADI[i["grup"]] if set_kontrol else "tek ürün",
             "model_belirsiz": i["model_belirsiz"],
             "yapilandirma": {a: v for a, v in i["yapilandirma"].items() if v},
+            "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
@@ -756,6 +918,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     tekler = [k for k in uygunlar if k["grup"] == "tek"]
     set_adaylari = [k for k in uygunlar if k["grup"] == "kit"]
     oneri = (tekler or uygunlar or [None])[0]
+    if marka_modu:
+        oneri = None  # farklı ürünler arasında tek genel öneri yapılmaz; modele göre liste (K-54)
     if kat in kat_mod.DOGRULANMIS_ONERI and oneri and not oneri["aciklama_var"]:
         # Telefon/tablette kayıt durumu, iCloud ve ekran değişimi açıklamada yazar: öneri açıklaması okunmuş ilandan
         # seçilir; okunmamış daha yüksek puanlılar "olası birinci" kalır ve önce açılır (K-50)
@@ -789,6 +953,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 (k["grup"] == "kayitsiz" and not kayitsiz_kabul):
             continue
         hedef = en_iyi_puan.get(k["grup"], en_iyi_puan.get("tek", 0))
+        if marka_modu:
+            # Marka aramasında her modelin kendi birincisi: o modelde okunmuş en iyi ilanı geçebilecek olanlar
+            anahtar = (k.get("yapilandirma") or {}).get("kume")
+            hedef = max([x["puan"] for x in kartlar if x["aciklama_var"] and x["uygun"]
+                         and (x.get("yapilandirma") or {}).get("kume") == anahtar and x["grup"] == k["grup"]] or [0])
         if k["ust_sinir"] > hedef or (k is oneri):
             olasi.append(k["id"])
     if oneri and not oneri["aciklama_var"]:
@@ -815,10 +984,48 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         "en_iyi_set": en_iyi_set,
         "en_iyi_kayitsiz": en_iyi_kayitsiz,
         "kriterler": kriter_mod.ozet(kriterler, kat),
+        # Ürün türü araması (K-54): model kodu yok; parça/takas/alt tür ayıklandı, kümeyle kıyaslandı
+        "tur_sorgusu": tur_modu,
+        "marka_sorgusu": marka_modu,
+        "modeller": _modeller(kartlar, en_az_kiyas) if marka_modu else None,
+        "ayiklanan": ayiklanan,
+        "aranan_alt_tur": tur_mod.alt_tur_adi(istenen_alt, sorgu, kat) if (tur_modu and istenen_alt) else None,
         "liste": kartlar,
         "elenen": elenen,
         "kaynaklar": kaynaklar,
     }
+
+
+def _modeller(kartlar: List[Dict], en_az_kiyas: int) -> List[Dict]:
+    """Marka araması için modele göre özet: model, ilan sayısı, medyan, en iyi teklif (açıklaması okunmuş olan ve
+    henüz okunmamış en güçlü aday ayrı)."""
+    gruplar: Dict[str, List[Dict]] = {}
+    for k in kartlar:
+        a = (k.get("yapilandirma") or {}).get("kume")
+        if a:
+            gruplar.setdefault(a, []).append(k)
+    out = []
+    for a, ks in gruplar.items():
+        adlar: Dict[str, int] = {}
+        for k in ks:
+            if k.get("model_adi"):
+                adlar[k["model_adi"]] = adlar.get(k["model_adi"], 0) + 1
+        ad = max(adlar.items(), key=lambda x: (x[1], len(x[0])))[0] if adlar else a
+        tek = [k for k in ks if k["grup"] == "tek"]
+        siralı = sorted([k for k in ks if k["uygun"] or k["grup"] == "kit"], key=lambda k: (-k["puan"], k["fiyat"]))
+        okunmus = [k for k in siralı if k["aciklama_var"] and k["supheli"] != "yüksek"]
+        en_iyi = okunmus[0] if okunmus else None
+        aday = siralı[0] if siralı else None
+        out.append({
+            "anahtar": a, "ad": ad, "adet": len(ks), "tek_adet": len(tek), "combo_adet": len(ks) - len(tek),
+            "medyan": median([k["fiyat"] for k in tek]) if len(tek) >= en_az_kiyas else None,
+            "en_ucuz": min(k["fiyat"] for k in ks),
+            "en_iyi": {x: en_iyi[x] for x in ("id", "baslik", "fiyat", "puan", "url", "grup_adi")} if en_iyi else None,
+            "en_guclu_aday": {x: aday[x] for x in ("id", "baslik", "fiyat", "puan", "url", "aciklama_var", "grup_adi")}
+            if aday and aday is not en_iyi else None,
+        })
+    out.sort(key=lambda m: (-m["adet"], m["ad"]))
+    return out[:40]
 
 
 def ozet_markdown(s: Dict, en_fazla: int = 10) -> str:

@@ -114,7 +114,7 @@ function sifirKart(p){const z=p.sifir;if(!z)return"";if(!z.en_iyi)return z.neden
 function denetimKart(d){if(!d||!d.length)return"";const r={uyari:"var(--uyari)",tamam:"var(--arti)",bilgi:"var(--ikincil,#888)"};
   const isaret={uyari:"!",tamam:"✓",bilgi:"i"};const uyari=d.some(x=>x.seviye==="uyari");
   return `<div class="kart ${uyari?"uyari":""}"><div class="etiket">Tarama denetimi</div><ul class="maddeler">${d.map(x=>`<li><span class="p" style="color:${r[x.seviye]||"inherit"}">${isaret[x.seviye]||"·"}</span><span>${kac(x.metin)}${x.ne_yapmali?`<br><span class="kucuk">${kac(x.ne_yapmali)}</span>`:""}</span></li>`).join("")}</ul></div>`}
-const KR_ADI={kabul_etmem:"Kabul etmem",varsayilan:"Varsayılan",onemli_degil:"Önemli değil",kabul_ederim:"Kabul ederim"};
+const KR_ADI={kabul_etmem:"Kabul etmem",varsayilan:"Varsayılan",onemli_degil:"Önemli değil",kabul_ederim:"Kabul ederim",hepsi:"Diğer türleri de göster"};
 async function kriterYukle(q){const t=await cagir("kriter_tanimlari",q);if(t.hata||!t.tanimlar){$("#kriterPanel").style.display="none";return}
   const s=t.secimler||{};$("#kriterPanel").style.display="block";
   $("#kriterler").innerHTML=`<p class="kucuk">${kac(t.kategori_adi)} için. Seçmezseniz olağan puanlama kullanılır. "Kabul etmem" o ilanları eler, "Önemli değil" o eksiyi yok sayar.</p>`+
@@ -136,6 +136,8 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
+    if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
+    if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;
     h+=denetimKart(p.denetim);
     if(s.en_iyi_kayitsiz)h+=ilanKart(s.en_iyi_kayitsiz,"Yurt dışı / kayıtsız arasında en iyi (kayıtlılarla ayrı kıyaslandı)");
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
@@ -147,10 +149,13 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   $("#sonuc").innerHTML=h;
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
   sonAramalar()}
+function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele göre</b><div class="kucuk">Farklı ürünler birbiriyle kıyaslanmaz. Bir modele dokunun; o modelin en iyi teklifi çıkar.</div><ul class="maddeler">${m.map(x=>{const e=x.en_iyi,a=x.en_guclu_aday;return `<li class="model" data-q="${kac(x.ad)}"><span class="genis"><b>${kac(x.ad)}</b> · ${x.adet} ilan${x.combo_adet?` (${x.combo_adet} combo/paket)`:""}${x.medyan?` · medyan ${tl(x.medyan)}`:""}</span><span class="kucuk">${e?`En iyi: ${tl(e.fiyat)} (${e.puan} puan)`:a?`En güçlü aday: ${tl(a.fiyat)}${a.aciklama_var?"":", açıklaması okunmadı"}`:""}</span></li>`}).join("")}</ul></div>`}
+async function modelSec(q){yukleniyor(true);goster(await cagir("sonuc",q))}
 async function ara(q){if(!q.trim())return;yukleniyor(true);$("#sonuc").innerHTML="";goster(await cagir("ara",q.trim()))}
 async function sonAramalar(){const l=await cagir("son_aramalar");$("#son").innerHTML=(Array.isArray(l)?l:[]).map(s=>`<span class="cip" data-q="${kac(s)}">${kac(s)}</span>`).join("")}
 $("#form").onsubmit=e=>{e.preventDefault();ara($("#q").value)};
 $("#son").onclick=e=>{const q=e.target.dataset&&e.target.dataset.q;if(q)ara(q)};
+$("#sonuc").addEventListener("click",e=>{const li=e.target.closest&&e.target.closest("li.model");if(li&&li.dataset.q)modelSec(li.dataset.q)});
 $("#ekleBtn").onclick=async()=>{const t=$("#metin").value.trim();if(!t)return;yukleniyor(true);goster(await cagir("paylasim_isle",t));$("#metin").value="";$("#yapistir").open=false};
 $("#silBtn").onclick=async e=>{e.preventDefault();if(confirm("Kayıtlı tüm ilanlar silinsin mi?")){await cagir("kayitlari_sil");if(aktif)goster(await cagir("sonuc",aktif))}};
 window.bilgi=m=>{const d=document.createElement("div");d.className="kart";d.textContent=m;$("#sonuc").prepend(d);setTimeout(()=>d.remove(),6000)};

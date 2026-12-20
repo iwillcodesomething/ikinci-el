@@ -299,7 +299,9 @@ def kriter_kaydet(sorgu: str, metin: str) -> str:
 def _sifir_alt_siniri(sorgu: str):
     """İlk taramada yerel fiyat hafızası yokken alt sınır: Akakçe'deki doğrulanmış en ucuz sıfır ürünün %25'i.
     Fiyata göre artan listede ilk sayfaları dolduran kılıf ve kablolar baştan dışlanır (K-50)."""
-    from . import yeni_fiyat
+    from . import tur, yeni_fiyat
+    if tur.tur_sorgusu_mu(sorgu) or tur.marka_sorgusu_mu(sorgu):
+        return None  # ürün türü aramasında tek bir sıfır ürün yok; alt sınır ucuz gerçek ürünleri kesebilir (K-54)
     fiyatlar = [t.get("toplam_pesin") or t.get("fiyat") for u in (_sifir_oku(sorgu).get("urunler") or [])
                 if u.get("grup") == "tek" and yeni_fiyat.kategori_uygun(u.get("url"), sorgu)
                 and yeni_fiyat._grup_ve_uygun(u.get("ad") or "", sorgu) == "tek"
@@ -356,6 +358,15 @@ def _sifir_cek(sorgu: str) -> Dict:
 
     En çok 4 istek: arama sayfası (gövde yoksa bir kez "<sorgu> body" araması) ve doğrulanan en ucuz gövde ile kit
     ürün sayfası. Ürün adı ve adresi aranan modeli tam içermeli; ürün sayfasındaki ad yeniden doğrulanır."""
+    from . import tur as _tur
+    if _tur.tur_sorgusu_mu(sorgu) or _tur.marka_sorgusu_mu(sorgu):
+        # "elektrikli scooter", "dji": model yok, Akakçe'nin ilk sonucu rastgele bir ürün olur (K-54)
+        veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
+                "mesaj": "Ürün türü ya da yalnızca marka aramasında sıfır fiyatla karşılaştırma yapılmaz; marka ve "
+                         "model yazarak arayınca (ya da listeden bir modele dokununca) yapılır."}
+        with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False)
+        return veri
     from . import yeni_fiyat
     cek = Cekici(onbellek_dizini=_AYAR["onbellek"])
     istek = 0
