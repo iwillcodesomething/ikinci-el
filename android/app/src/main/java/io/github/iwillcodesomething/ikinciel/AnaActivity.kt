@@ -25,6 +25,7 @@ class AnaActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(durum: Bundle?) {
         super.onCreate(durum)
+        Izleme.planla(this) // izleme hatırlatmaları (V4): güncelleme ya da yeniden başlatma sonrası da kurulu kalsın
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -194,7 +195,8 @@ class AnaActivity : Activity() {
     class Kopru(private val act: AnaActivity) {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
             "kriter_tanimlari", "kriter_kaydet",
-            "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir")
+            "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
+            "izleme_ayarla", "izlemeler")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -223,6 +225,29 @@ class AnaActivity : Activity() {
         }
 
         /** Açıklaması okunmamış olası birincileri açar: tarayıcı ilk adayda açılır ve otomatik gezme sorulur (K-56). */
+        /** Python'un izleme listesini alır, hatırlatmaları kurar (V4, K-64); bildirim izni yoksa ister. */
+        @JavascriptInterface
+        fun izlemeZamanla(listeJson: String) {
+            act.runOnUiThread {
+                val liste = try { org.json.JSONArray(listeJson) } catch (e: Exception) { org.json.JSONArray() }
+                Izleme.kaydet(act, liste)
+                if (liste.length() > 0 && android.os.Build.VERSION.SDK_INT >= 33 &&
+                    act.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    act.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 8)
+                }
+            }
+        }
+
+        /** İzlenen aramayı şimdi kontrol et: en yeni ilanlar sayfası açılır, okununca fark gösterilir. */
+        @JavascriptInterface
+        fun izlemeAc(sorgu: String, adres: String) {
+            act.runOnUiThread {
+                val u = Uri.parse(adres)
+                if (u.scheme == "https") act.startActivity(Intent(act, TarayiciActivity::class.java)
+                    .putExtra(TarayiciActivity.ADRES, adres).putExtra(TarayiciActivity.IZLEME, sorgu))
+            }
+        }
+
         @JavascriptInterface
         fun adaylariAc(adres: String) {
             act.runOnUiThread { act.gez(adres, otomatikSor = true) }

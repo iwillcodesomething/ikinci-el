@@ -157,6 +157,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
     h+=sifirKart(p);
     h+=egilimKart(p.egilim);
+    h+=izlemeKart(p);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar (${kac(s.kategori_adi||"")}): ${s.kategori==="fotograf"||s.kategori==="genel"?"önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)":"önce öneri, sonra puana göre; fiyat aynı yapılandırmadaki ilanlarla kıyaslanır"}</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}
@@ -182,6 +183,13 @@ async function karsilastirAc(){const ids=[...document.querySelectorAll('[data-fa
 async function favorilerGoster(){const r=await cagir("favoriler_listesi");const l=r.favoriler||[];
   $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
     <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
+function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
+  return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" onchange="izlemeAyarla(this.value)">${sec}</select></div>
+  ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}</div>`}
+async function izlemeAyarla(saat){if(!aktif)return;const r=await cagir("izleme_ayarla",aktif,saat);if(r.hata){bilgi(r.hata);return}
+  if(window.Motor&&Motor.izlemeZamanla)Motor.izlemeZamanla(JSON.stringify(r.izlemeler||[]));goster(await cagir("sonuc",aktif),true)}
+async function izlemeSimdi(){const r=await cagir("izlemeler");const z=(r.izlemeler||[]).find(x=>x.sorgu.toLocaleLowerCase("tr")===String(aktif).toLocaleLowerCase("tr"));
+  if(z&&window.Motor&&Motor.izlemeAc)Motor.izlemeAc(z.sorgu,z.adres)}
 function adaylariAc(u){if(window.Motor&&Motor.adaylariAc)Motor.adaylariAc(u);else if(window.Motor)Motor.ac(u)}
 async function modelSec(q){yukleniyor(true);goster(await cagir("sonuc",q))}
 async function ara(q){if(!q.trim())return;yukleniyor(true);$("#sonuc").innerHTML="";goster(await cagir("ara",q.trim()))}
@@ -206,6 +214,7 @@ $("#iceBtn").onclick=e=>{e.preventDefault();window.Motor&&Motor.iceAktar()};
 window.paylasim=async t=>{yukleniyor(true);goster(await cagir("paylasim_isle",t))};
 window.yenile=async()=>{if(aktif)goster(await cagir("sonuc",aktif))};
 sonAramalar();
+cagir("izlemeler").then(r=>{if(r&&r.izlemeler&&window.Motor&&Motor.izlemeZamanla)Motor.izlemeZamanla(JSON.stringify(r.izlemeler))});
 </script>
 </body>
 </html>

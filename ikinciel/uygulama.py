@@ -503,7 +503,10 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
     _favori_isaretle(sonuc)
+    izl = _izleme_oku().get(_ist_anahtari(sorgu))
     return {
+        "izleme": {"saat": izl["saat"], "son_kontrol": izl.get("son_kontrol"),
+                   "son_ozet": izl.get("son_ozet")} if izl else None,
         "sorgu": sorgu,
         "sonuc": sonuc,
         "ilk_aday": adaylar[0]["url"] if adaylar else None,
@@ -515,6 +518,82 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
+
+
+# ---------------- Kayıtlı arama izleme (V4, K-64) ----------------
+def _izleme_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "izlemeler.json")
+
+
+def _izleme_oku() -> Dict:
+    try:
+        with open(_izleme_yolu(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _izleme_yaz(veri: Dict) -> None:
+    with open(_izleme_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+
+
+def izleme_adresi(sorgu: str) -> str:
+    """En yeni ilanlar sayfası: arama adresinin aynısı, sıralama tarihe göre (yeni önce)."""
+    return _url_param(_tarayici_adresleri(sorgu)["sahibinden"], sorting="date_desc")
+
+
+def _izleme_listesi(veri: Dict) -> List[Dict]:
+    return [{"sorgu": v["sorgu"], "saat": v["saat"], "adres": v["adres"], "son_kontrol": v.get("son_kontrol"),
+             "son_ozet": (v.get("son_ozet") or {}).get("metin")} for v in veri.values()]
+
+
+def izleme_ayarla(sorgu: str, saat) -> str:
+    """saat: 6, 12 ya da 24; 0 izlemeyi kapatır. Liste döner (uygulama bildirim zamanlarını buna göre kurar)."""
+    from . import izleme
+    sorgu = (sorgu or "").strip()
+    try:
+        saat = int(saat or 0)
+    except (TypeError, ValueError):
+        saat = 0
+    veri = _izleme_oku()
+    a = _ist_anahtari(sorgu)
+    if not sorgu:
+        return _json({"hata": "Önce bir arama yapın."})
+    if saat == 0:
+        veri.pop(a, None)
+    elif saat not in izleme.SAATLER:
+        return _json({"hata": "İzleme sıklığı 6, 12 ya da 24 saat olabilir."})
+    else:
+        onceki = veri.get(a) or {}
+        veri[a] = dict(onceki, sorgu=sorgu, saat=saat, adres=izleme_adresi(sorgu))
+    _izleme_yaz(veri)
+    return _json({"izlemeler": _izleme_listesi(veri)})
+
+
+def izlemeler() -> str:
+    return _json({"izlemeler": _izleme_listesi(_izleme_oku())})
+
+
+def izleme_tamamlandi(sorgu: str) -> str:
+    """İzleme sayfası okununca: önceki kontrolle fark, yeni anlık durum kaydedilir."""
+    from . import izleme
+    veri = _izleme_oku()
+    a = _ist_anahtari(sorgu)
+    kayit = veri.get(a)
+    if not kayit:
+        return _json({"hata": "Bu arama izlenmiyor."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    s = teklif.degerlendir(ilanlar, kayit["sorgu"], kriterler=_kriterler(kayit["sorgu"]))
+    simdi = izleme.anlik(s)
+    ozet = izleme.fark(kayit.get("anlik"), simdi, s)
+    kayit.update(anlik=simdi, son_ozet=ozet, son_kontrol=datetime.now().isoformat(timespec="minutes"))
+    _izleme_yaz(veri)
+    return _json(dict(ozet, sorgu=kayit["sorgu"]))
 
 
 # ---------------- Favoriler ve karşılaştırma (V3, K-63) ----------------

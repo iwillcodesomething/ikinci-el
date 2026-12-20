@@ -72,7 +72,7 @@ Her sürüm kendi dalında ve taslak PR'ında hazırlanır, testleriyle birlikte
 **Neler var:**
 - Bir aramayı izlemeye alma ve sıklık seçimi (6, 12 ya da 24 saatte bir). Varsayılan kapalıdır.
 - Zamanı gelince yerel bildirim gelir: "a7c için yeni tarama zamanı". Dokununca en yeni ilanlar sayfası açılır ve olağan hızla okunur.
-- Taramadan sonra değişiklik özeti çıkar: yeni ilanlar, fiyatı düşenler, yayından kalkanlar ve önerinin değişip değişmediği.
+- Taramadan sonra değişiklik özeti çıkar: yeni ilanlar, fiyatı düşenler ve önerinin değişip değişmediği. (Yayından kalkan ilan tek sayfadan güvenilir anlaşılamadığı için çıkarıldı.)
 - Önceki öneriden daha iyi bir ilan çıkarsa sonuç bildirimi ayrı gönderilir.
 
 **Kabul:** Değişiklik özeti iki tarama arasındaki farktan doğru hesaplanır. Bildirim izni yoksa uyarı gösterilir. İzleme kapalıyken hiçbir bildirim kurulmaz.
