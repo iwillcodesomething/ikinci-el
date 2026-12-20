@@ -37,6 +37,14 @@ CREATE TABLE IF NOT EXISTS foto_ozetleri (
     ozet TEXT NOT NULL,
     UNIQUE(ilan_id, ozet)
 );
+CREATE TABLE IF NOT EXISTS ziyaretler (
+    url TEXT PRIMARY KEY,
+    zaman TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ziyaret_sayac (
+    url TEXT PRIMARY KEY,
+    sayi INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -72,6 +80,11 @@ class Depo:
                     [satir.get(a) for a in ALANLAR] + [zaman, zaman])
                 self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (satir["id"], satir["fiyat"], zaman))
                 return "yeni"
+            # Liste sayfası açıklama/konum taşımaz: ilan sayfasından gelen dolu alanı boşla ezme.
+            onceki = dict(self.db.execute("SELECT * FROM ilanlar WHERE id=?", (satir["id"],)).fetchone())
+            for alan in ("aciklama", "konum", "durum", "hafiza_gb"):
+                if not satir.get(alan) and onceki.get(alan):
+                    satir[alan] = onceki[alan]
             guncel = [a for a in ALANLAR if a != "id"]
             self.db.execute(
                 f"UPDATE ilanlar SET {','.join(a + '=?' for a in guncel)}, son_gorulme=? WHERE id=?",
@@ -90,6 +103,30 @@ class Depo:
         for r in self.db.execute("SELECT ilan_id, ozet FROM foto_ozetleri"):
             sonuc.setdefault(r["ilan_id"], []).append(int(r["ozet"], 16))
         return sonuc
+
+    def ziyaret_et(self, url: str, zaman: Optional[str] = None) -> None:
+        """Otomatik gezmede açılan sayfa (K-38: aynı sayfa 24 saat içinde yeniden açılmaz)."""
+        zaman = zaman or simdi()
+        onceki = self.db.execute("SELECT zaman FROM ziyaretler WHERE url=?", (url,)).fetchone()
+        yeni_acilis = True
+        if onceki:
+            try:
+                yeni_acilis = (datetime.fromisoformat(zaman) - datetime.fromisoformat(onceki["zaman"])).total_seconds() > 120
+            except ValueError:
+                pass
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO ziyaretler VALUES (?,?)", (url, zaman))
+            if yeni_acilis:
+                # Aynı açılışta sayfanın yeniden okunması (yükleme, kaydırma) ikinci deneme sayılmaz (K-49)
+                self.db.execute("INSERT INTO ziyaret_sayac VALUES (?,1) ON CONFLICT(url) DO UPDATE SET sayi=sayi+1", (url,))
+
+    def ziyaret_sayilari(self) -> Dict[str, int]:
+        return {r["url"]: r["sayi"] for r in self.db.execute("SELECT url, sayi FROM ziyaret_sayac")}
+
+    def son_ziyaretler(self, saat: float = 24) -> set:
+        from datetime import timedelta
+        sinir = (datetime.now(timezone.utc) - timedelta(hours=saat)).isoformat(timespec="seconds")
+        return {r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman >= ?", (sinir,))}
 
     def kapat(self) -> None:
         self.db.close()

@@ -1,0 +1,3908 @@
+{
+ "bicim": "ikinci-el-disa-aktarim",
+ "bicim_surumu": 1,
+ "uygulama_surumu": "1.3.2",
+ "motor": {
+  "motor_surumu": 4,
+  "taban": 50,
+  "fiyat": {
+   "yuzde_basina": 1,
+   "en_cok_arti": 30,
+   "en_cok_eksi": -25,
+   "hafiza_katsayisi_iki_kat": 1.08,
+   "en_az_kiyas": 3
+  },
+  "hasar": {
+   "ariza": {
+    "puan": -30,
+    "metin": "Arıza veya çalışmayan parça var",
+    "kelimeler": [
+     "arizali",
+     "calismiyor",
+     "sarj almiyor",
+     "acilmiyor",
+     "dokunmatik sorun",
+     "dokunmatigi sorun",
+     "ses gelmiyor",
+     "kamera calismiyor",
+     "wifi sorun",
+     "sorunlu"
+    ]
+   },
+   "kirik": {
+    "puan": -25,
+    "metin": "Ekran ya da kasa kırık/çatlak",
+    "kelimeler": [
+     "kirik",
+     "catlak",
+     "kirildi",
+     "kirilmis"
+    ]
+   },
+   "pil_sisme": {
+    "puan": -20,
+    "metin": "Batarya şişmesi var",
+    "kelimeler": [
+     "sisme",
+     "sismis",
+     "siskin"
+    ]
+   },
+   "ekran": {
+    "puan": -15,
+    "metin": "Ekran kusuru (ölü piksel, yanık, leke)",
+    "kelimeler": [
+     "olu piksel",
+     "ekran yanigi",
+     "ekranda leke",
+     "ekran lekesi",
+     "ekranda cizgi",
+     "yanik var",
+     "ekranda golge",
+     "piksel hatasi"
+    ]
+   },
+   "deformasyon": {
+    "puan": -15,
+    "metin": "Deformasyon, ezik veya darbe izi var",
+    "kelimeler": [
+     "deformasyon",
+     "deforme",
+     "egilme",
+     "egik",
+     "bukulme",
+     "bukulmus",
+     "ezik",
+     "gocuk",
+     "darbe izi",
+     "darbe almis"
+    ]
+   },
+   "degisen": {
+    "puan": -8,
+    "metin": "Parça değişmiş veya tamir görmüş",
+    "kelimeler": [
+     "ekrani degisti",
+     "ekran degisti",
+     "batarya degisti",
+     "pil degisti",
+     "degisen parca",
+     "orjinal degil",
+     "orijinal degil",
+     "servis gordu",
+     "tamir gordu",
+     "yan sanayi"
+    ]
+   },
+   "cizik": {
+    "puan": -6,
+    "metin": "Çizik veya sıyrık var",
+    "kelimeler": [
+     "cizik",
+     "ciziklik",
+     "kilcal",
+     "sıyrık",
+     "siyrik"
+    ]
+   }
+  },
+  "temiz_ifade_puani": 6,
+  "durum": {
+   "sifir": 8,
+   "cok_iyi": 4,
+   "orta": -6,
+   "hasarli": -20
+  },
+  "ozellikler": [
+   {
+    "desen": "faturasiz|faturasi yok",
+    "puan": -4,
+    "metin": "Faturası yok"
+   },
+   {
+    "desen": "faturali|faturasi (var|mevcut)|fatura(si)? ile|e-?fatura",
+    "puan": 4,
+    "metin": "Faturası var"
+   },
+   {
+    "desen": "kutusuz|kutusu yok",
+    "puan": -2,
+    "metin": "Kutusu yok"
+   },
+   {
+    "desen": "kutulu|kutusu (var|mevcut|ile|duruyor)|kutusuyla|full kutu|tam kutu|kutusu[^.\\n]{0,30}mevcut",
+    "puan": 3,
+    "metin": "Kutusu var"
+   },
+   {
+    "desen": "yurt ?disi(ndan)? (cihaz|urun|imei)|imei kayitsiz|kayitsiz|kayit disi",
+    "puan": -10,
+    "metin": "Yurt dışı / kayıtsız cihaz"
+   },
+   {
+    "desen": "imei kayitli|kayitli cihaz|btk kayitli",
+    "puan": 3,
+    "metin": "IMEI kayıtlı"
+   },
+   {
+    "desen": "\\b(s ?pen|kalem(i)? (var|dahil|hediye|ile)|kalemli)",
+    "puan": 2,
+    "metin": "Kalem dahil"
+   },
+   {
+    "desen": "klavye(li| dahil| hediye| ile)|kilif(li| dahil| hediye| ile)",
+    "puan": 2,
+    "metin": "Kılıf/klavye hediye"
+   }
+  ],
+  "garanti": {
+   "3_aydan_az": 5,
+   "3_5_ay": 7,
+   "6_11_ay": 9,
+   "12_23_ay": 12,
+   "24_ay_ve_ustu": 14,
+   "resmi_suresiz": 8,
+   "devam_suresiz": 7,
+   "suresiz": 6,
+   "yok_bitti": -2
+  },
+  "ekstralar": {
+   "yedek batarya": 3,
+   "şarj aleti": 1,
+   "çanta": 1,
+   "hafıza kartı": 1,
+   "kafes (cage)": 2,
+   "ek ekipman": 1,
+   "en_cok": 6
+  },
+  "pil": {
+   "90_ve_ustu": 4,
+   "85_89": 1,
+   "80_84": -2,
+   "80_alti": -8
+  },
+  "aciklama_yok": -2,
+  "shutter": {
+   "5000_ve_alti": 5,
+   "15000_ve_alti": 3,
+   "30000_ve_alti": 1,
+   "50000_ve_alti": 0,
+   "75000_ve_alti": -4,
+   "100000_ve_alti": -8,
+   "150000_ve_alti": -12,
+   "ustu": -16
+  },
+  "urun_yasi": {
+   "6_ay_ve_alti": 3,
+   "12_ay_ve_alti": 1
+  },
+  "dusuk_fiyat_orani": 0.3,
+  "lensli_set_ayri_kiyas": true,
+  "supheli_carpan": -0.6
+ },
+ "tarih": "2026-12-20T10:04:55+00:00",
+ "sorgu": "A7C",
+ "istatistik": {
+  "adet": 33,
+  "en_dusuk": 35000.0,
+  "q1": 40000.0,
+  "medyan": 43500.0,
+  "q3": 46500.0,
+  "en_yuksek": 57500.0,
+  "iqr": 6500.0,
+  "mad": 3500.0,
+  "alt_sinir": 31913,
+  "ust_sinir": 58283
+ },
+ "kayitlar": [
+  {
+   "ilan": {
+    "id": "5562c6cce4b529bb",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-13900-cekimde-fotocenter-dan-1353444612/detay",
+    "baslik": "SONY A7C BODY 13900 çekimde FOTOCENTER DAN",
+    "fiyat": 38500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "38.500 TL SONY A7C BODY 13900 çekimde FOTOCENTER DAN SONY A7C BODY ... Daha Fazla ÜRÜN 6 AY MAĞAZA GARANTİLİ KUTUSU VE AKSESUARLARI MEVCUT FİYATLARIMIZ GÜNCEL OLUP HER ÜRÜN YAZILI FİYATTADAN VERİLMEKTE. KUR ARTIŞI V.S BAHANELER ÜRETİLMEZ. TAKAS İMKANI TAKAS İÇİN WASSAP HATTINDA BİLGİ VE GÖRSEL PAYLAŞA BİLİRSİNİZ TOPLU SİPARİŞLERDE ÖZEL FİYATLAR HEDİYELER FATURALI SATIŞLAR İÇİN WASSAPTAN YADA TELEFON NUMARASINDAN İLETİŞİME GEÇEBİLİRSİNİZ. DİGER İLANLAR İÇİN TIKLAYINIZ. \"Kredi kartı ile yapılan ödemelerde, tek çekim dahil olmak üzere taksit sayısına göre komisyon oranı değişiklik göstermektedir.\" \"İstanbul içi gönderimler motokurye ile, İstanbul dışı gönderimler ise kargo ile yapılır. Ödemeler yalnızca havale ile kabul edilir veya ürün elden teslim alınabilir.\" FOTOCENTER \"Fotocenter, 15 yılı aşkın deneyimiyle fotoğraf makineleri, aksesuarları ve 2. el fotoğrafçılık ekipmanlarında güvenilir bir adrestir. %100 orijinal ürün garantisi, hızlı kargo ve müşteri memnuniyeti odaklı hizmet anlayışıyla profesyonel ve amatör fotoğrafçıların yanında.\" Adres: Ankara Caddesi, Kastelli İş Merkezi No: 59/12 Sirkeci – Fatih / İstanbul (Sirkeci Marmaray İstasyonu karşısı) Telefon: 0 (212) 522 83 85 GSM ve WASSAP HATTI : -[gizlendi] (Telefon veya WhatsApp üzerinden iletişim kurulabilir)\nİlan Tarihi 25 Kasım 2026 İlan No 1353444612 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 13.900 Garanti Var Kimden Mağazadan Takas Evet Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/44/46/12/x5_1353444612e0s.jpg",
+     "https://i0.shbdn.com/photos/44/46/12/x5_13534446127xy.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 78,
+   "maddeler": [
+    {
+     "puan": 11,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %11 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 9,
+     "metin": "Garantisi var (6 ay)",
+     "tur": "garanti"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (13.900)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    },
+    {
+     "puan": -2,
+     "metin": "Şüphe: Havale geçiyor; ama mağaza/elden teslim seçeneği var (\"havale\")",
+     "tur": "supheli"
+    }
+   ],
+   "fiyat_farki_yuzde": -11,
+   "persentil": 4,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": true,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "37ec41cc4cad4c04",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-1-yil-garantili-plus-ekstrali-1340898769/detay",
+    "baslik": "Sony A7C =1 Yıl Garantili + Ekstralı =",
+    "fiyat": 42000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Üsküdar",
+    "aciklama": "42.000 TL Teklif ver Sony A7C =1 Yıl Garantili + Ekstralı = 1 yıl önce aldığım hobi kameramı kullanmadığım için satıyorum. ... Daha Fazla 1 yıl daha garantisi mevcut, kozmetik olarak 9,5/10. Mesleğim fotoğrafçılık, bu kamera hobi kameramdı, shutter tahmini 15k civarıdır. EKSTRALARI 5000tl değerinde / Iılano 2x fz100 batarya ve şarj cihazı (türkiyede yok) 3000tl değerinde / K&F Concept şık ve kullanışlı omuz çantası Elimde; Sony FE 24mm f2.8 G Sigma Contemporary 45mm 2.8 LENSLER MEVCUT Birlikte almak isterseniz (bir ya da iki lens) indirim yapabilirim. KAMERA SIFIR GİBİDİR, VİCDANLI TEKLİFLER YAPINIZ\nİlan Tarihi 18 Eylül 2026 İlan No 1340898769 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 15.000 Garanti Var Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769w5y.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769jal.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769iyv.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769wrt.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769x6t.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_13408987691ep.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769pm2.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769uz8.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769nn6.jpg",
+     "https://i0.shbdn.com/photos/89/87/69/x5_1340898769odd.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 73,
+   "maddeler": [
+    {
+     "puan": 3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 12,
+     "metin": "Garantisi var (1 yıl)",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (15.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 5,
+     "metin": "Ekstralar: yedek batarya, şarj aleti, çanta",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -3,
+   "persentil": 23,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "b91c07e07bce30f9",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-shutter-22k-takasli-garantili-1353804510/detay",
+    "baslik": "Sony A7C Body / Shutter 22k / Takasli / Garantili",
+    "fiyat": 40000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "40.000 TL Sony A7C Body / Shutter 22k / Takasli / Garantili Body optik ve elektronik olarak kusursuzuzdur ... Daha Fazla Kozmetik olarak 10/9 Shutter 22k(22.4xx) 6 Ay firmamız tarafından garanti kapsamındadır. Sirkeci'de ofisimizi ziyaret ederek elden alabilirsiniz. İstanbul içi her ilçeye motorlu kurye ile aynı gün teslim edilir. İstanbul dışı Tüm Türkiye'ye havale-eft sonrası Yurtiçi kargo ile anlaşmalı olarak 220TL kargo ücreti ile teslim edilir. Takas teklifleriniz için Whatsapp'tan mesaj atınız.\nİlan Tarihi 27 Kasım 2026 İlan No 1353804510 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 22.000 Garanti Var Kimden Mağazadan Takas Evet Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510492.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510ijb.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_13538045104nw.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510ayn.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510sm3.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510x4l.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510dbb.jpg",
+     "https://i0.shbdn.com/photos/80/45/10/x5_1353804510n61.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 72,
+   "maddeler": [
+    {
+     "puan": 8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": 9,
+     "metin": "Garantisi var (6 ay)",
+     "tur": "garanti"
+    },
+    {
+     "puan": 1,
+     "metin": "Shutter sayısı düşük (22.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    },
+    {
+     "puan": -2,
+     "metin": "Şüphe: Havale geçiyor; ama mağaza/elden teslim seçeneği var (\"havale\")",
+     "tur": "supheli"
+    }
+   ],
+   "fiyat_farki_yuzde": -8,
+   "persentil": 12,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "26c709cc659ca7cd",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-hatasiz-body-1345125091/detay",
+    "baslik": "SONY A7C HATASIZ BODY",
+    "fiyat": 40000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Çankaya",
+    "aciklama": "40.000 TL SONY A7C HATASIZ BODY ÜRÜNDE HATA SORUN YOKTUR SHUTTER SAYISI SON FOTOĞRAFTADIR.\nİlan Tarihi 10 Ekim 2026 İlan No 1345125091 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 30.455 Garanti Var Kimden Mağazadan Takas Evet Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091wg7.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091t3d.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091c2k.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091gz2.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091oo1.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_13451250911lc.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_13451250915dc.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091vh9.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091bmx.jpg",
+     "https://i0.shbdn.com/photos/12/50/91/x5_1345125091n9y.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 70,
+   "maddeler": [
+    {
+     "puan": 8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 0,
+     "metin": "Shutter sayısı orta (30.455)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -8,
+   "persentil": 12,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "f86e28d84dff5718",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-aynasiz-fotograf-makinesi-837-1355222281/detay",
+    "baslik": "Sony A7C Body Aynasız Fotoğraf Makinesi (837)",
+    "fiyat": 38500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "38.500 TL Sony A7C Body Aynasız Fotoğraf Makinesi (837) Makine tertemizdir. ... Daha Fazla Hem kozmetik hem de kondisyon olarak tertemizdir. Makine sadece 99K çekimdedir. Makina şarj aleti, askısı ve bataryası mevcuttur. Makine mağazamız garantisi altındadır. Bütün ürünlerimize 8 ay mağaza garantisi vermekteyiz. Fotoğraflar ürünün kendisine aittir. Herhangi bir soru için aşağıda belirtilen numaralardan ulaşabilir veya mağazamızı ziyaret edebilirsiniz. Diğer ürünlerimizi görmek için tıklayınız. AY FOTO HOCAPAŞA MAH. HOCAPAŞA SK. HAYYAM İŞ HANI NO:29/16 SİRKECİ-FATİH/İSTANBUL HEKİM AY TEL: [gizlendi] MAĞAZA TEL: 0212 512 19 84 HAKKIMIZDA Öncelikle fotoğrafçılık sektöründeki 10 yıllık kariyerimizi, Türkiye fotoğrafçılığının kalbi olan Hayyam çarşısında mağaza açarak pekiştiriyor ve size güzel hizmetler vermek için elimizden gelenin en iyisini yapmaya hazırız. Sony, Nikon, Canon, Fujifilm, Panasonic Lumix, GoPro Kameralar ve Fotoğraf Makineleri ve Kamera aksesuarları bulunur. Yine ikinci el ürünlerinizi satıp ya da mağazamız ürünleriyle değişim yapıp değerlendirme imkanına sahip olabilirsiniz.\nİlan Tarihi 05 Aralık 2026 İlan No 1355222281 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 99.080 Garanti Var Kimden Mağazadan Takas Evet Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281udy.jpg",
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281an0.jpg",
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281byj.jpg",
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281416.jpg",
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281ubz.jpg",
+     "https://i0.shbdn.com/photos/22/22/81/x5_1355222281379.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 69,
+   "maddeler": [
+    {
+     "puan": 11,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %11 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": 9,
+     "metin": "Garantisi var (8 ay)",
+     "tur": "garanti"
+    },
+    {
+     "puan": -8,
+     "metin": "Shutter sayısı yüksek (99.080)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 1,
+     "metin": "Ekstralar: şarj aleti",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -11,
+   "persentil": 4,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "bffae6e702e5b9a7",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-sifir-gibi-1350929143/detay",
+    "baslik": "Sony A7C sıfır gibi",
+    "fiyat": 40000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Maltepe",
+    "aciklama": "40.000 TL Teklif ver Sony A7C sıfır gibi Çok az kullanıldı , shutter 3k civarı , body fiyatıdır , lensle almak isterseniz elimde birden fazla lens var konuşuruz\nİlan Tarihi 12 Kasım 2026 İlan No 1350929143 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 3.000 Garanti Var Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/92/91/43/x5_1350929143yu6.jpg",
+     "https://i0.shbdn.com/photos/92/91/43/x5_1350929143roz.jpg",
+     "https://i0.shbdn.com/photos/92/91/43/x5_13509291436es.jpg",
+     "https://i0.shbdn.com/photos/92/91/43/x5_13509291437bs.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 69,
+   "maddeler": [
+    {
+     "puan": 8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 5,
+     "metin": "Shutter sayısı düşük (3.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -8,
+   "persentil": 12,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "2a83ba74f695d59e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-1349108223/detay",
+    "baslik": "Sony a7c",
+    "fiyat": 35000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Şişli",
+    "aciklama": "35.000 TL Teklif ver Sony a7c Makineyi aktif olarak kullanıyorum. Herhangi çalışmayan bir aksamı sorunu yoktur. ... Daha Fazla Shutter sayisi: 75600 Garantisi bitmiştir full body cage, askılık,[1] adet orijinal NP-FZ100 batarya mevcuttur. Durum: hiçbir sıkıntısı yoktur Sensör temiz, tüm fonksiyonlar sorunsuz çalışmaktadır. Hiç servis görmemiştir, suya veya darbeye maruz kalmamıştır\nİlan Tarihi 02 Kasım 2026 İlan No 1349108223 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 75.600 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/10/82/23/x5_1349108223pp0.jpg",
+     "https://i0.shbdn.com/photos/10/82/23/x5_1349108223sfa.jpg",
+     "https://i0.shbdn.com/photos/10/82/23/x5_1349108223t11.jpg",
+     "https://i0.shbdn.com/photos/10/82/23/x5_1349108223x16.jpg",
+     "https://i0.shbdn.com/photos/10/82/23/x5_1349108223zl4.jpg",
+     "https://i0.shbdn.com/photos/10/82/23/x5_134910822352e.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 68,
+   "maddeler": [
+    {
+     "puan": 20,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %20 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": -8,
+     "metin": "Shutter sayısı yüksek (75.600)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 2,
+     "metin": "Ekstralar: kafes (cage)",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -20,
+   "persentil": 0,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": true,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "296c96f627cfaa7b",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-shutter-sayisi-13889-1348611026/detay",
+    "baslik": "Sony a7c shutter sayısı 13889",
+    "fiyat": 38000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Beşiktaş",
+    "aciklama": "38.000 TL Sony a7c shutter sayısı 13889 Sony a7c shutter sayısı 13889. Kılıfla kullanıldı. Kılıf ve parmak desteği ile birlikte verilecektir. Kutus... Daha Fazla kutu içeriği ve faturası mevcuttur.\nİlan Tarihi 30 Ekim 2026 İlan No 1348611026 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 13.889 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/61/10/26/x5_13486110267au.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_1348611026s9z.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_1348611026w5b.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_13486110264l1.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_13486110260h1.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_1348611026al0.jpg",
+     "https://i0.shbdn.com/photos/61/10/26/x5_1348611026pi9.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 68,
+   "maddeler": [
+    {
+     "puan": 13,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %13 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (13.889)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -13,
+   "persentil": 2,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "9b1c437a40df34ba",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-smallrig-cage-1317351697/detay",
+    "baslik": "Sony A7C + SmallRig Cage",
+    "fiyat": 38500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Kahramanmaraş, Onikişubat",
+    "aciklama": "38.500 TL 3 aya varan taksit seçenekleri Sony A7C + SmallRig Cage Akademisyenim, hobi amacıyla kullanıldı, tertemiz sıfır niyetine alınıp kullanabilecek bir cihaz,\nİlan Tarihi 16 Mayıs 2026 İlan No 1317351697 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 21.100 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/35/16/97/x5_1317351697ijd.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_1317351697hwv.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_1317351697og0.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_13173516972d6.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_13173516978wp.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_1317351697d7e.jpg",
+     "https://i0.shbdn.com/photos/35/16/97/x5_1317351697ncy.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 68,
+   "maddeler": [
+    {
+     "puan": 11,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %11 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 1,
+     "metin": "Shutter sayısı düşük (21.100)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 2,
+     "metin": "Ekstralar: kafes (cage)",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -11,
+   "persentil": 4,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "53b6df6f9930f50c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-tertemiz-1353543218/detay",
+    "baslik": "Sony a7c tertemiz",
+    "fiyat": 40000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Ataşehir",
+    "aciklama": "40.000 TL 3 aya varan taksit seçenekleri Teklif ver Sony a7c tertemiz Tertemiz cihaz Garanti yok\nİlan Tarihi 25 Kasım 2026 İlan No 1353543218 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 10.000 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218d3d.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218bi8.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218i7v.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218ppx.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218ael.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218zw6.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218b5d.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218zxc.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_1353543218r40.jpg",
+     "https://i0.shbdn.com/photos/54/32/18/x5_13535432186re.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 65,
+   "maddeler": [
+    {
+     "puan": 8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Kusursuz/çiziksiz deniyor",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (10.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -8,
+   "persentil": 12,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "16743d348b6da8c0",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-temiz-sony-a7c-plus-64gb-200mb-s-sandisk-hafiza-karti-1356069040/detay",
+    "baslik": "Temiz Sony A7C + 64Gb 200MB/s Sandisk Hafıza Kartı",
+    "fiyat": 39500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Eskişehir, Tepebaşı",
+    "aciklama": "39.500 TL 3 aya varan taksit seçenekleri Temiz Sony A7C + 64Gb 200MB/s Sandisk Hafıza Kartı Gözümün içi gibi baktığım tertemiz Sony A7C kameramı ve Sandisk Extreme Pro hafıza kartımı üst m... Daha Fazla geçmek için satıyorum. Askısı ve kutusuyla verilecektir, garantisi bitmiştir. Herhangi bir sorunu yoktur temiz kullanılmıştır sadece tripoda takılırken oluşan küçük sıyrık vardır altında fotoğrafta da görünüyor zaten, istediğinizi sorabilirsiniz ek fotoğraf da iletebilirim. Ankara ya da Eskişehir elden teslim edebilirim.\nİlan Tarihi 10 Aralık 2026 İlan No 1356069040 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 5.538 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040ub6.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040fmv.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040640.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040my3.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040cgl.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040evl.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040sc0.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040pk3.jpg",
+     "https://i0.shbdn.com/photos/06/90/40/x5_1356069040lx2.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 63,
+   "maddeler": [
+    {
+     "puan": 9,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %9 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -6,
+     "metin": "Çizik veya sıyrık var",
+     "tur": "hasar"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (5.538)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 2,
+     "metin": "Ekstralar: hafıza kartı, ek ekipman",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -9,
+   "persentil": 10,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "5fdcf6347c07a1c0",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-2081-shutter-faturali-resmi-garantili-sifir-gibi-1353289786/detay",
+    "baslik": "Sony A7C Body 2081 Shutter Faturalı Resmi Garantili Sıfır Gibi",
+    "fiyat": 49500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Muğla, Fethiye",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 55,
+   "maddeler": [
+    {
+     "puan": -14,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %14 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": 8,
+     "metin": "Resmi (Türkiye) garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 5,
+     "metin": "Shutter sayısı düşük (2.081)",
+     "tur": "shutter"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 14,
+   "persentil": 56,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "959c79eef09da66b",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-aynasiz-fotograf-makinesi-sifir-sayilir-1356135423/detay",
+    "baslik": "Sony A7C Body Aynasız Fotoğraf Makinesi - Sıfır Sayılır",
+    "fiyat": 42500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 54,
+   "maddeler": [
+    {
+     "puan": 2,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %2 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": -2,
+   "persentil": 25,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "4449c55c1c415844",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-smallrig-kafes-1341108448/detay",
+    "baslik": "Sony A7C - Smallrig Kafes",
+    "fiyat": 43000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Yenimahalle",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 51,
+   "maddeler": [
+    {
+     "puan": 1,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %1 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 2,
+     "metin": "Ekstralar: kafes (cage)",
+     "tur": "ekstra"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": -1,
+   "persentil": 27,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "fb2a267dca8e00a5",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-1351006585/detay",
+    "baslik": "sony a7c",
+    "fiyat": 40750.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Şanlıurfa, Karaköprü",
+    "aciklama": "40.750 TL 3 aya varan taksit seçenekleri sony a7c kutusu mevcut firmadan alındı antepte güvenilir. garanti yok.\nİlan Tarihi 12 Kasım 2026 İlan No 1351006585 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 80.000 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/00/65/85/x5_1351006585cko.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": 6,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %6 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": -8,
+     "metin": "Shutter sayısı yüksek (80.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -6,
+   "persentil": 21,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "c42475a1974ec337",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-full-frame-body-1349004689/detay",
+    "baslik": "Sony A7C Full-Frame Body",
+    "fiyat": 43000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Üsküdar",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": 1,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %1 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": -1,
+   "persentil": 27,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "45d1e70349cde91c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-sifirdan-farksiz-1327740049/detay",
+    "baslik": "Sony A7C sıfırdan farksız.!",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Kadıköy",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "7bc6a6c256b2eb76",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-alpha7-c-body-sifirdan-farksiz-1354281781/detay",
+    "baslik": "Sony Alpha7 C Body Sıfırdan Farksız",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "f64af3e697e058d5",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-aynasiz-fotograf-makinesi-1345567804/detay",
+    "baslik": "Sony A7C Body Aynasız Fotoğraf Makinesi",
+    "fiyat": 43500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %0 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 0,
+   "persentil": 31,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "61af25026f86cb76",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-aynasiz-fotograf-makinesi-582-1354003393/detay",
+    "baslik": "Sony A7C Body Aynasız Fotoğraf Makinesi (582)",
+    "fiyat": 43900.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 47,
+   "maddeler": [
+    {
+     "puan": -1,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %1 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 1,
+   "persentil": 33,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "ac5f9b3ce1d353e4",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-alpha-a7c-1355439172/detay",
+    "baslik": "Sony Alpha A7C",
+    "fiyat": 44000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Sarıyer",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 47,
+   "maddeler": [
+    {
+     "puan": -1,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %1 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 1,
+   "persentil": 35,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "00fdf23f19566ecc",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-1354472986/detay",
+    "baslik": "SONY A7C BODY",
+    "fiyat": 44000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 47,
+   "maddeler": [
+    {
+     "puan": -1,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %1 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 1,
+   "persentil": 35,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "a366e5c4a3cd95aa",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-kutulu-faturali-61-bin-shutter-1346104797/detay",
+    "baslik": "Sony A7C Kutulu Faturalı 61 bin Shutter",
+    "fiyat": 40000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Kocaeli, Darıca",
+    "aciklama": "40.000 TL 3 aya varan taksit seçenekleri Teklif ver Sony A7C Kutulu Faturalı 61 bin Shutter Makineyi aktif olarak kullanıyorum. Herhangi çalışmayan bir aksamı sorunu yoktur. ... Daha Fazla Shutter sayısı: 61.080 Satın alma: 11/2023 tarihli, Türkiye faturalı. Garantisi yeni bitti. Kutu, fatura, full body cage, askılık, orijinal şarj kablosu ve [1] adet orijinal NP-FZ100 batarya mevcuttur. Durum: Gövdede vizörün kenarında deforme ve EV tuşunda çarpmadan kaynaklı eziklik mevcuttur.(EV tuşu dönüyor ve çalışıyor) Sensör temiz, tüm fonksiyonlar sorunsuz çalışmaktadır. Hiç servis görmemiştir, suya veya darbeye maruz kalmamıştır. Kurumsal çekimler amaçlı kullanılmıştır. 24 MP full frame sensör, en kompakt full frame Sony gövdelerinden, 4K video, gerçek zamanlı göz AF, 5 eksen gövde içi sabitleme, açılır döner ekran. Herhangi bir takas düşünmüyorum. Kocaeli ve İstanbul elden teslim edilir.\nİlan Tarihi 16 Ekim 2026 İlan No 1346104797 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 61.080 Garanti Yok Kimden Takas Evet Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/10/47/97/x5_1346104797kcp.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_134610479782x.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_1346104797k18.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_1346104797gby.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_13461047970tm.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_13461047971jy.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_1346104797n0s.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_13461047976e4.jpg",
+     "https://i0.shbdn.com/photos/10/47/97/x5_1346104797bgf.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 46,
+   "maddeler": [
+    {
+     "puan": 8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -15,
+     "metin": "Deformasyon, ezik veya darbe izi var",
+     "tur": "hasar"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": -4,
+     "metin": "Shutter sayısı yüksek (61.080)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 2,
+     "metin": "Ekstralar: kafes (cage)",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -8,
+   "persentil": 12,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "3311b421e21ee108",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7-c-body-sifirdan-farksiz-1356355121/detay",
+    "baslik": "SONY A7 C BODY SIFIRDAN FARKSIZ",
+    "fiyat": 46000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 46,
+   "maddeler": [
+    {
+     "puan": -6,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %6 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 6,
+   "persentil": 44,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "0ae09b067c3a70da",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-satilik-1327476461/detay",
+    "baslik": "Sony A7C satılık",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Zeytinburnu",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 45,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "65c39a1231e0fc7c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-aynasiz-fotograf-makinesi-1356855185/detay",
+    "baslik": "Sony A7C Body Aynasız Fotoğraf Makinesi",
+    "fiyat": 46500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Ataşehir",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 41,
+   "maddeler": [
+    {
+     "puan": -7,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %7 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 7,
+   "persentil": 46,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "fdf342780b828e0b",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-700-1344906658/detay",
+    "baslik": "Sony a7C Body (700)",
+    "fiyat": 46500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 41,
+   "maddeler": [
+    {
+     "puan": -7,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %7 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 7,
+   "persentil": 46,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "068a89ab014b9899",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-1331355418/detay",
+    "baslik": "Sony A7C",
+    "fiyat": 47000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Konak",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 40,
+   "maddeler": [
+    {
+     "puan": -8,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %8 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 8,
+   "persentil": 50,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "bf0a4cca98ae9b0d",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a-7-c-body-1305068860/detay",
+    "baslik": "SONY A 7 C BODY",
+    "fiyat": 47500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Gaziantep, Şahinbey",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 39,
+   "maddeler": [
+    {
+     "puan": -9,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %9 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 9,
+   "persentil": 52,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "27122df99e8af364",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-garantili-body-1346828318/detay",
+    "baslik": "SONY A7C GARANTİLİ BODY",
+    "fiyat": 50000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Çankaya",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 39,
+   "maddeler": [
+    {
+     "puan": -15,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %15 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 15,
+   "persentil": 58,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "19c0e58be0447a2a",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-sifir-sony-eurasia-garantili-erindigital-de-1353804350/detay",
+    "baslik": "Sony A7C Body - SIFIR - Sony Eurasia Garantili - ERİNDİGİTAL'DE",
+    "fiyat": 55999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Konak",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 39,
+   "maddeler": [
+    {
+     "puan": -25,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %29 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 8,
+     "metin": "Sıfır / kutusu açılmamış",
+     "tur": "durum"
+    },
+    {
+     "puan": 8,
+     "metin": "Resmi (Türkiye) garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 29,
+   "persentil": 69,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "1f9eafdbd1488928",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-aynasiz-fotograf-makinesi-1326243479/detay",
+    "baslik": "Sony A7C Aynasız Fotoğraf Makinesi",
+    "fiyat": 53000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Esenler",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 26,
+   "maddeler": [
+    {
+     "puan": -22,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %22 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 22,
+   "persentil": 62,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "ef895fd653807c37",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-govde-1347570224/detay",
+    "baslik": "sony A7C gövde",
+    "fiyat": 57500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Balçova",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 23,
+   "maddeler": [
+    {
+     "puan": -25,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %32 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 32,
+   "persentil": 73,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "f4928d0c8b7f029f",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-kit-lens-28-60-mm-full-frame-aynasiz-fotograf-mak-1288687594/detay",
+    "baslik": "Sony a7C + Kit Lens (28-60 mm) Full Frame Aynasız Fotoğraf Mak",
+    "fiyat": 50000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Beyoğlu",
+    "aciklama": "50.000 TL Teklif ver Sony a7C + Kit Lens (28-60 mm) Full Frame Aynasız Fotoğraf Mak Satılık Sony a7C aynasız fotoğraf makinem, yanında orijinal Sony FE 28-60 mm kit lens ile birlikt... Daha Fazla verilecektir.  Fatura mevcut, tam set olarak satışta.  4K video, kompakt gövde, güçlü AF sistemi ve mükemmel full frame görüntü kalitesi ile hem fotoğraf hem de video çekimleriniz için ideal!  Kutusu, şarj aleti, batarya, kayış ve lens kapakları dahil. Durumu: Görsellerde görüldüğü gibi iyi durumda Kamera üzerindeki tuşlar, sensör, ekran ve mekanikler sağlıklı çalışmaktadır.\nİlan Tarihi 13 Aralık 2025 İlan No 1288687594 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 10.000 Garanti Var Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/68/75/94/x5_1288687594bd9.jpg",
+     "https://i0.shbdn.com/photos/68/75/94/x5_12886875940yt.jpg",
+     "https://i0.shbdn.com/photos/68/75/94/x5_128868759400h.jpg",
+     "https://i0.shbdn.com/photos/68/75/94/x5_1288687594ddm.jpg",
+     "https://i0.shbdn.com/photos/68/75/94/x5_12886875946lg.jpg",
+     "https://i0.shbdn.com/photos/68/75/94/x5_1288687594mjk.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 70,
+   "maddeler": [
+    {
+     "puan": 10,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %10 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (10.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 1,
+     "metin": "Ekstralar: şarj aleti",
+     "tur": "ekstra"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -10,
+   "persentil": 58,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": true,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "d67fdcd84340f645",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-28-60mm-lens-1315475161/detay",
+    "baslik": "Sony A7c + 28-60mm lens",
+    "fiyat": 47500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Iğdır, Merkez",
+    "aciklama": "47.500 TL Teklif ver Sony A7c + 28-60mm lens kamera mükemmel durumdadır kozmetik olarak bir sorunu yoktur kutusu mevcuttur model yüks... Daha Fazla için satıyorum çekim sayısı 17.974 ikinci kamera olarak kullanıldı Türkiye cihazı sıfır olarak almıştım fotoğraf ve video konusunda çok iyi bir makinadır lensi ile birlikte verilecektir\nİlan Tarihi 07 Mayıs 2026 İlan No 1315475161 Marka Sony Model Alpha a7C Ekran Boyutu 3 İnç Çözünürlük 24 - 25 MP Çekim Sayısı 10.000 Garanti Yok Kimden Takas Hayır Durumu İkinci El",
+    "gorseller": [
+     "https://i0.shbdn.com/photos/47/51/61/x5_1315475161d1n.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_1315475161nvg.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_13154751617rc.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_13154751615b9.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_1315475161kab.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_1315475161il2.jpg",
+     "https://i0.shbdn.com/photos/47/51/61/x5_13154751611is.jpg"
+    ],
+    "ilan_tarihi": null
+   },
+   "puan": 66,
+   "maddeler": [
+    {
+     "puan": 14,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %14 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Garantisi yok veya bitmiş",
+     "tur": "garanti"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 1,
+     "metin": "Shutter sayısı düşük (17.974)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    }
+   ],
+   "fiyat_farki_yuzde": -14,
+   "persentil": 52,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": true,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "cd2580013f3a0477",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-28-70mm-lens-shutter-22k-takasli-garantili-1355145679/detay",
+    "baslik": "Sony A7C Body / 28-70mm Lens / Shutter 22k / Takasli / Garantili",
+    "fiyat": 55500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 55,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %0 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 1,
+     "metin": "Shutter sayısı düşük (22.000)",
+     "tur": "shutter"
+    },
+    {
+     "puan": 0,
+     "metin": "Takas da kabul ediliyor",
+     "tur": "not"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 0,
+   "persentil": 67,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "f7e03b22f68e59f8",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sifirdan-farksiz-kompakt-kit-a7c-28-60mm-1307520565/detay",
+    "baslik": "Sıfırdan farksız kompakt kit a7C 28-60mm",
+    "fiyat": 55000.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Tekirdağ, Marmaraereğlisi",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 52,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %0 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 0,
+   "persentil": 63,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "aaf2817c265d0d2e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-28-60mm-kit-459-1347976061/detay",
+    "baslik": "Sony A7C + 28-60mm Kit (459)",
+    "fiyat": 55000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %0 altında",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 0,
+   "persentil": 63,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "694d6abb912f8d93",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-sony-28-60mm-f4-5.6-govde-ve-lens-sifir-1331429346/detay",
+    "baslik": "SONY A7C , SONY 28-60MM F4-5.6 GÖVDE VE LENS SIFIR.",
+    "fiyat": 60000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Alanya",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 47,
+   "maddeler": [
+    {
+     "puan": -9,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %9 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 8,
+     "metin": "Sıfır / kutusu açılmamış",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 9,
+   "persentil": 75,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "c82bebca27db9d25",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-28-60mm-full-frame-faturali-1338192002/detay",
+    "baslik": "SONY A7C + 28-60mm | FULL FRAME | FATURALI",
+    "fiyat": 62000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Bursa, Osmangazi",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 40,
+   "maddeler": [
+    {
+     "puan": -12,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %12 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 12,
+   "persentil": 77,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "4bfffe55f79470d1",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-alpha-7c-plus-28-60mm-lens-2-aylik-kutulu-faturali-1351277570/detay",
+    "baslik": "SONY A7C (ALPHA 7C) + 28-60mm LENS | 2 AYLIK | KUTULU FATURALI",
+    "fiyat": 65000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Şanlıurfa, Karaköprü",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 40,
+   "maddeler": [
+    {
+     "puan": -18,
+     "metin": "Fiyat kit lensli set ilanlarının medyanının %18 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": 3,
+     "metin": "Yeni sayılır (2 aylık)",
+     "tur": "yas"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 18,
+   "persentil": 79,
+   "supheli": "düşük",
+   "oneriye_uygun": true,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "kit",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "41b2442a56f71555",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-50mm-1.8-lens-garantili-turkiye-faturali-1346936535/detay",
+    "baslik": "Sony A7C - 50mm 1.8 lens Garantili Türkiye faturalı",
+    "fiyat": 56000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Arnavutköy",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 58,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 4,
+     "metin": "Faturası var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 71,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "0a921b0b7674b31d",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-7505-shutterda-a7c-plussamyang-24mm-t1.9-1354465390/detay",
+    "baslik": "7505 SHUTTERDA A7C+SAMYANG 24MM T1.9",
+    "fiyat": 68000.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Ordu, Fatsa",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 51,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 3,
+     "metin": "Shutter sayısı düşük (7.505)",
+     "tur": "shutter"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 87,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "73d6c8243937c220",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-satilik-sony-alpha-7c-lens-ve-hafiza-karti-dahil-1348016943/detay",
+    "baslik": "SATILIK SONY ALPHA 7C LENS VE HAFIZA KARTI DAHİL",
+    "fiyat": 85000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Kepez",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 1,
+     "metin": "Ekstralar: hafıza kartı",
+     "tur": "ekstra"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 92,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "d4debc5500fee481",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-silver-sony-24-105-f4-lens-lexar-128gb-hafiza-karti-1356652590/detay",
+    "baslik": "Sony a7c silver, Sony 24-105 f4 Lens, Lexar 128GB hafıza kartı",
+    "fiyat": 90000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Denizli, Pamukkale",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 1,
+     "metin": "Ekstralar: hafıza kartı",
+     "tur": "ekstra"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 94,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "2d65bcf216d717d1",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-body-plus-sony-85mm-1.8-1350524122/detay",
+    "baslik": "Sony a7c body + Sony 85mm 1.8",
+    "fiyat": 65000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Kepez",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 79,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "e19425ca9906260c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-fotograf-makinasi-plus-50mm-sabit-lens-1338236598/detay",
+    "baslik": "Sony a7c Fotoğraf makinası + 50mm sabit lens",
+    "fiyat": 65000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Denizli, Merkezefendi",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 79,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "76bb3005ebb8c3f5",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-sony28-60-plus-tamron-70-300-1303729819/detay",
+    "baslik": "Sony A7C + Sony28-60 + Tamron 70-300",
+    "fiyat": 67000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Döşemealtı",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 85,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "e97599fb332beea4",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-sigma-28-70-mm-1353043580/detay",
+    "baslik": "Sony a7c + sigma 28-70 mm",
+    "fiyat": 75000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Kocaeli, Gebze",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 88,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "e213fe5514537674",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-tamron-28-75-plus-samyang-14mm-1334602158/detay",
+    "baslik": "Sony A7C + Tamron 28-75 + Samyang 14mm",
+    "fiyat": 82500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Menderes",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 90,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "d9e2144cec17cd4d",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-alpha-a7c-sigma-art-85mm-f1.4-tamron-35mm-f2.8-m1-2-1317261531/detay",
+    "baslik": "Sony Alpha A7C, Sigma Art 85mm F1.4, Tamron 35mm F2.8 M1:2",
+    "fiyat": 95000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Yenimahalle",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 96,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "10c2d2458e315d11",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-plus-sony-50mm-f1.2-lens-full-set-1330615992/detay",
+    "baslik": "Sony a7c + Sony 50mm f1.2 lens full set",
+    "fiyat": 199901.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Üsküdar",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": 0,
+     "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için fiyat kıyaslanmadı, öneriye alınmadı",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": null,
+   "persentil": 98,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "ek_lens",
+   "model_belirsiz": false,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "8355fad758fcef9a",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-7-aylik-sifir-gibi-sony-garantili-1347658767/detay",
+    "baslik": "7 Aylık sıfır gibi sony garantili",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Konya, Karatay",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 56,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": 6,
+     "metin": "Garantili, süresi yazmıyor",
+     "tur": "garanti"
+    },
+    {
+     "puan": 1,
+     "metin": "Bir yıldan yeni (7 aylık)",
+     "tur": "yas"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    },
+    {
+     "puan": 0,
+     "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": true,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "762dee89bebed77e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-ilk-sahibinden-sifir-gibi-1341278284/detay",
+    "baslik": "ilk sahibinden sıfır gibi",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Kocaeli, İzmit",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 49,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 4,
+     "metin": "Durumu çok iyi",
+     "tur": "durum"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    },
+    {
+     "puan": 0,
+     "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": true,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "3bb6875ec0a4ac85",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-3-inc-var-acele-edin-aynasiz-kutulu-sb2f-25-mp-firsat-846862120/detay",
+    "baslik": "3 İnç Var Acele edin! Aynasız Kutulu 24 - 25 MP Fırsat",
+    "fiyat": 45000.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 48,
+   "maddeler": [
+    {
+     "puan": -3,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %3 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": 3,
+     "metin": "Kutusu var",
+     "tur": "ozellik"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    },
+    {
+     "puan": 0,
+     "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 3,
+   "persentil": 38,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": true,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "c13042ee18fec245",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-toptan-son-alan-kazanir-30-39-sb2f-ihtiyactan-3-inc-dijital-fotograf-makinesi-yok-846765243/detay",
+    "baslik": "Toptan Son alan kazanır! 30 - 39 MP İhtiyaçtan 3 İnç Dijital Fotoğraf Makinesi Yok",
+    "fiyat": 90000.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Denizli",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": 23,
+   "maddeler": [
+    {
+     "puan": -25,
+     "metin": "Fiyat gövde/tek ürün ilanlarının medyanının %107 üstünde",
+     "tur": "fiyat"
+    },
+    {
+     "puan": -2,
+     "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)",
+     "tur": "bilgi"
+    },
+    {
+     "puan": 0,
+     "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
+     "tur": "bilgi"
+    }
+   ],
+   "fiyat_farki_yuzde": 107,
+   "persentil": 94,
+   "supheli": "düşük",
+   "oneriye_uygun": false,
+   "oneri": false,
+   "en_ucuz_kusursuz": false,
+   "en_iyi_set": false,
+   "grup": "tek",
+   "model_belirsiz": true,
+   "aciklama_okundu": false,
+   "elenme_nedeni": null
+  },
+  {
+   "ilan": {
+    "id": "85fa0e8c0b7ac2d9",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-aksesuarlar-sony-lcs-va9-sony-lcm-hcf-a7c-sari-silikon-kaucuk-kilif-canta-1331890465/detay",
+    "baslik": "Sony lcs-va9, sony lcm-hcf, A7C SARI SİLİKON KAUÇUK KILIF ÇANTA",
+    "fiyat": 1000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Alanya",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Aksesuar veya parça ilanı"
+  },
+  {
+   "ilan": {
+    "id": "7ace16294ce6e2c7",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-mukemmel-alpha-a7c-3-inc-24-25-sb2f-yok-acele-edin-orjinal-846836165/detay",
+    "baslik": "Mükemmel Alpha a7C 3 İnç 24 - 25 MP Yok Acele edin! Orjinal",
+    "fiyat": 43500.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (III)"
+  },
+  {
+   "ilan": {
+    "id": "ce115f497de374e0",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7cii-body-1356509309/detay",
+    "baslik": "Sony A7CII Body",
+    "fiyat": 65000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Şişli",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "e7c953824304556d",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-govde-1356343201/detay",
+    "baslik": "Sony A7C II Gövde",
+    "fiyat": 67499.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Kocaeli, İzmit",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "ca93a4f0a227b55e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-sifirdan-farksiz-shutter-2k-garantili-1344896191/detay",
+    "baslik": "Sony A7C II Body - Sıfırdan Farksız / Shutter : 2K / GARANTİLİ",
+    "fiyat": 69999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "26ff093ce03f294c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-siyah-aynasiz-fotograf-makinesi-485-1355230772/detay",
+    "baslik": "Sony A7C II Body Siyah Aynasız Fotoğraf Makinesi (485)",
+    "fiyat": 71800.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "a171972baf8a5559",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-tr-menu-sifir-takas-taksit-garanti-cinegodan-1356828164/detay",
+    "baslik": "Sony A7C II Body-TR menü- Sıfır-Takas-Taksit -Garanti-Cinegodan",
+    "fiyat": 75000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "d77c7413f5624b4e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-sifir-takas-taksit-garanti-cinegodan-1354296734/detay",
+    "baslik": "Sony A7C II Body Sıfır Takas Taksit Garanti Cinegodan",
+    "fiyat": 75000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "ddcba4facd26b97c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-sifir-takas-taksit-garanti-cinegodan-1345404849/detay",
+    "baslik": "Sony A7C II Body Sıfır Takas Taksit Garanti Cinegodan",
+    "fiyat": 75000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "df28ed99dd0842f8",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-sifir-garantili-taks-imkani-fotocenter-da-1355845002/detay",
+    "baslik": "SONY A7C II SIFIR GARANTİLİ TAKS İMKANI FOTOCENTER DA",
+    "fiyat": 76000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "c20ec6210bbfe2f0",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-sifir-garantili-takas-taksit-imkani-fotocenter-1351267341/detay",
+    "baslik": "SONY A7C II BODY SIFIR GARANTİLİ TAKAS TAKSİT İMKANI FOTOCENTER",
+    "fiyat": 76000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "47a113088f7a774b",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-1298055573/detay",
+    "baslik": "Sony A7C II Body",
+    "fiyat": 76999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "b13bad031f871e7c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sifir-teshir-urunu-sony-a7c-ii-body-1356803565/detay",
+    "baslik": "SIFIR TEŞHİR ÜRÜNÜ SONY A7C II BODY",
+    "fiyat": 77000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "ab2c8a0be6aaaab1",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7-c2-body-sifir-kapali-kutu-imaj-fotografciliktan-1351272305/detay",
+    "baslik": "SONY A7 C2 BODY SIFIR KAPALI KUTU İMAJ FOTOĞRAFÇILIKTAN",
+    "fiyat": 78500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "e173ed2a098e041d",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7-c-ii-body-sifir-acilmamis-kutusunda-1357536855/detay",
+    "baslik": "SONY A7 C II BODY SIFIR ACILMAMIŞ KUTUSUNDA",
+    "fiyat": 79000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "03698612528e2469",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-aynasiz-fotograf-makinesi-sifir-kutu-bifotodan-1298214968/detay",
+    "baslik": "Sony A7C II Aynasız Fotoğraf Makinesi - Sıfır KUTU / Bifotodan",
+    "fiyat": 79999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "d96fb8e6a2bbc2a2",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-2-ciziksiz-az-kullanilmis-1308177027/detay",
+    "baslik": "sony a7c 2 çiziksiz az kullanılmış",
+    "fiyat": 80499.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Antalya, Kemer",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "fede35e0e3bf1b67",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sifir-ve-garantili-sony-a7c-ii-body-1355399804/detay",
+    "baslik": "SIFIR ve GARANTİLİ SONY A7C II BODY",
+    "fiyat": 80900.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Fatih",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "6ee22e55163c6342",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7-c2-1289188438/detay",
+    "baslik": "Sony A7 c2",
+    "fiyat": 82499.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Konak",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "909531b65c865284",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-sifir-kapali-kutu-erindigital-de-1349513153/detay",
+    "baslik": "Sony A7C II - SIFIR KAPALI KUTU - ERİNDİGİTAL'DE",
+    "fiyat": 84999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Konak",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "7ccec2bdf0097181",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7cii-garantisi-devam-sony-turkiye-1357282264/detay",
+    "baslik": "Sony a7cii Garantisi Devam (Sony Türkiye)",
+    "fiyat": 85000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Bayraklı",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "8b122f89e3525c5c",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-body-2-yil-sony-eurasia-garantili-erindigital-de-1355156585/detay",
+    "baslik": "SONY A7C II Body - 2 Yıl Sony Eurasia Garantili | ERİNDİGİTAL'DE",
+    "fiyat": 99999.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İzmir, Konak",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "e5adb5e5dea41836",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7cii-plussigma-35mm-f1.4-dg-dn-art-lens-1295841753/detay",
+    "baslik": "Sony a7cii+sigma 35mm f1.4 dg dn art lens",
+    "fiyat": 108000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Elazığ, Merkez",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "eb197f1d34092734",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7-c-ii-plus-lens-sifir-full-set-orijinal-magaza-faturali-1355203484/detay",
+    "baslik": "SONY A7 C II + LENS Sıfır full set orijinal Mağaza Faturalı",
+    "fiyat": 112000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Kadıköy",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "3c4314b9aa665494",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-sony-a7c-ii-sifirdan-farksiz-1248866401/detay",
+    "baslik": "Sony A7c II Sıfırdan Farksız",
+    "fiyat": 150000.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "cok_iyi",
+    "yil": null,
+    "km": null,
+    "konum": "Trabzon, Ortahisar",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı sürüm (II)"
+  },
+  {
+   "ilan": {
+    "id": "b939a5e1f45e1d34",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-bilgisayar-monitor-nb-a7c-17-32-inc-2li-monitor-ayagi-sifir-1357431165/detay",
+    "baslik": "NB A7C 17-32 inç 2Lİ MONİTÖR AYAĞI (SIFIR)",
+    "fiyat": 2350.0,
+    "para_birimi": "TRY",
+    "marka": null,
+    "model": null,
+    "hafiza_gb": null,
+    "durum": "sifir",
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Keçiören",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı kategori (bilgisayar monitor)"
+  },
+  {
+   "ilan": {
+    "id": "558067d31ab6d406",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-aksesuarlar-sony-a7c-smallrig-3081b-cage-1353537863/detay",
+    "baslik": "Sony A7C SmallRig 3081B Cage",
+    "fiyat": 2500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "İstanbul, Kartal",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı kategori (fotograf kamera aksesuarlar)"
+  },
+  {
+   "ilan": {
+    "id": "2da3cf9f2910250e",
+    "kaynak": "sahibinden",
+    "url": "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-aksesuarlar-leofoto-sony-a7c-kafes-1346828889/detay",
+    "baslik": "LEOFOTO SONY A7C KAFES",
+    "fiyat": 3500.0,
+    "para_birimi": "TRY",
+    "marka": "sony",
+    "model": null,
+    "hafiza_gb": null,
+    "durum": null,
+    "yil": null,
+    "km": null,
+    "konum": "Ankara, Çankaya",
+    "aciklama": "",
+    "gorseller": [],
+    "ilan_tarihi": null
+   },
+   "puan": null,
+   "maddeler": [],
+   "elenme_nedeni": "Farklı kategori (fotograf kamera aksesuarlar)"
+  }
+ ],
+ "diger_ilanlar": [],
+ "tarama": {
+  "liste_istegi": 8,
+  "detay_istegi": 16,
+  "okunan_ilan": 383,
+  "durma_nedeni": "Liste sayfaları bitti",
+  "son": "2026-12-20T13:04:49",
+  "olasi_birinci_okunmadi": 25
+ }
+}

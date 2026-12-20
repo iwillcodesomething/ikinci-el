@@ -86,6 +86,11 @@ MARKALAR = {
 }
 
 MODEL_DESENLERI = [
+    # Tabletler telefon desenlerinden önce: "Galaxy Tab S10+" telefon S10+ sanılmasın.
+    ("samsung", re.compile(r"(?:galaxy\s*)?tab\s*(s|a)\s?(\d{1,2})\s*(ultra|\+|plus|fe\+?|lite)?(?![\w])", re.I),
+     lambda m: "galaxy tab " + kucuk(m.group(1)) + m.group(2) + {"plus": "+", "+": "+"}.get(kucuk(m.group(3) or ""), (" " + kucuk(m.group(3))) if m.group(3) else "")),
+    ("apple", re.compile(r"ipad\s*(pro|air|mini)?\s*(\d{1,2}(?:[.,]\d)?)?", re.I),
+     lambda m: "ipad" + (" " + kucuk(m.group(1)) if m.group(1) else "") + (" " + m.group(2).replace(",", ".") if m.group(2) else "")),
     ("apple", re.compile(r"iphone\s*(\d{1,2}|x[rs]?|se)\s*(pro\s*max|pro|plus|mini|max|e)?", re.I),
      lambda m: "iphone " + kucuk(m.group(1)) + (" " + re.sub(r"\s+", " ", kucuk(m.group(2))) if m.group(2) else "")),
     ("samsung", re.compile(r"(?:galaxy\s*)?\b(s|a|m|note)\s?(\d{1,3})\s*(ultra|\+|plus|fe|edge)?(?![\w])", re.I),
@@ -96,8 +101,9 @@ MODEL_DESENLERI = [
      lambda m: kucuk(re.sub(r"\s+", " ", m.group(1))) + " " + kucuk(m.group(2)) + (" " + kucuk(m.group(3)) if m.group(3) else "")),
     ("google", re.compile(r"pixel\s*(\d{1,2})\s*(pro\s*xl|pro|a)?", re.I),
      lambda m: "pixel " + m.group(1) + (" " + kucuk(m.group(2)) if m.group(2) else "")),
-    ("sony", re.compile(r"\b(ps[45])\s*(slim|pro|digital)?", re.I),
-     lambda m: kucuk(m.group(1)) + (" " + kucuk(m.group(2)) if m.group(2) else "")),
+    # "PS5 Slim" aynı konsoldur; dijital (diskisiz) ve Pro ayrı modeldir (K-48)
+    ("sony", re.compile(r"\b(ps[45])\s*(?:slim\s*)?(digital|dijital|pro)?(?:\s*slim)?", re.I),
+     lambda m: kucuk(m.group(1)) + (" " + {"dijital": "digital"}.get(kucuk(m.group(2)), kucuk(m.group(2))) if m.group(2) else "")),
 ]
 
 
@@ -115,8 +121,9 @@ def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
         if marka and m_marka != marka:
             continue
         m = desen.search(baslik)
-        if m and not marka and m_marka == "samsung" and "galaxy" not in kucuk(baslik):
-            # "a5" gibi belirsiz eşleşmeleri önle; yalnızca S20–S30 kabul edilir
+        if m and not marka and m_marka == "samsung" and "galaxy" not in kucuk(baslik) \
+                and not re.match(r"tab", kucuk(m.group(0))):
+            # "a5" gibi belirsiz eşleşmeleri önle; yalnızca S20–S30 kabul edilir ("Tab S10+" tek başına yeterli)
             if not (kucuk(m.group(1)) == "s" and 20 <= int(m.group(2)) <= 30):
                 continue
         if m:
@@ -124,16 +131,90 @@ def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
     return None
 
 
+# "64GB hafıza kartı", "Sandisk 128GB" cihazın depolaması değildir.
+KART_YAKINI = re.compile(r"kart|card|\bsd\b|micro ?sd|sandisk|lexar|kingston|flash|usb|bellek|harici", re.I)
+
+
+# "16 GB RAM", "8GB bellek", "RAM: 12 GB", "LPDDR5 16GB" depolama değil, bellektir (K-48)
+RAM_ONCE = re.compile(r"(ram|bellek|ddr\d?x?|lpddr\d?x?)\s*:?\s*$", re.I)
+RAM_SONRA = re.compile(r"^\s*(ram|bellek|ddr|lpddr|birle[sş]ik|unified|memory)", re.I)
+# "8/256", "12/512 GB", "16/1TB": bellek/depolama
+EGIK = re.compile(r"(?<![\d.,])(\d{1,2})\s*/\s*(64|128|256|512|1|2)\s*(gb|tb)?\b", re.I)
+DEPOLAMA = (16, 32, 64, 128, 256, 512, 1024, 2048, 4096)
+
+
 def hafiza_bul(metin: str) -> Optional[int]:
-    for m in HAFIZA.finditer(metin or ""):
+    """Cihazın depolaması (GB). Hafıza kartı ve RAM sayılmaz; "8/256" biçimi de okunur."""
+    metin = metin or ""
+    adaylar = []
+    for m in HAFIZA.finditer(metin):
+        yakin = metin[max(0, m.start() - 20):m.end() + 30]
+        if KART_YAKINI.search(yakin):
+            continue
         n = int(m.group(1)) * (1024 if kucuk(m.group(2)) == "tb" else 1)
-        if n in (16, 32, 64, 128, 256, 512, 1024, 2048):
+        if n <= 64 and (RAM_ONCE.search(metin[max(0, m.start() - 12):m.start()]) or
+                        RAM_SONRA.search(metin[m.end():m.end() + 14])):
+            continue
+        if n in DEPOLAMA:
+            adaylar.append(n)
+    if adaylar:
+        # "16GB 512GB": bellek yazılmamış olsa da büyük olan depolamadır (ilk 80 karakterdeki iki değer)
+        ilk = adaylar[0]
+        buyuk = [x for x in adaylar[:3] if x >= 128]
+        return max(buyuk) if (ilk <= 64 and buyuk) else ilk
+    for m in EGIK.finditer(metin):
+        n = int(m.group(2))
+        n = n * 1024 if n in (1, 2) else n
+        if int(m.group(1)) in (2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64) and n in DEPOLAMA:
             return n
+    return None
+
+
+def ram_bul(metin: str) -> Optional[int]:
+    """Bellek (RAM, GB): "16 GB RAM", "RAM 8GB", "8/256"."""
+    k = metin or ""
+    m = re.search(r"(\d{1,2})\s*gb\s*(ram|bellek|ddr\d?x?|lpddr\d?x?|birle[sş]ik|unified)", k, re.I) or \
+        re.search(r"(?:ram|bellek)\s*:?\s*(\d{1,2})\s*gb", k, re.I)
+    if m:
+        return int(m.group(1))
+    m = EGIK.search(k)
+    if m and int(m.group(1)) in (2, 3, 4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64):
+        return int(m.group(1))
+    # "16GB 512GB": küçük olan (≤64) bellek, büyük olan (≥128) depolama
+    degerler = [int(x) for x, birim in re.findall(r"(\d{1,4})\s*(gb)\b", k, re.I)][:3]
+    if len(degerler) >= 2 and min(degerler) <= 64 and max(degerler) >= 128 and \
+            min(degerler) in (4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 64):
+        return min(degerler)
+    return None
+
+
+# "sıfır gibi", "sıfırdan farksız", "sıfır sayılır" kullanılmış ürünlerdir: sıfır değil, çok iyi.
+SIFIR_GIBI = re.compile(
+    r"s[iı]f[iı]r\s*(gibi|ayar[iı]nda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|nite?li[gğ]inde|niyetine|tad[iı]nda)"
+    r"|s[iı]f[iı]rdan\s*(fark(s[iı]z|[iı] yok)|ay[iı]rt edilemez|kalma)")
+# "nisan ayında sıfır kutulu garantili aldım": geçmişte sıfır alınmış, şimdi kullanılmış (K-42)
+SIFIR_ALINMIS = re.compile(
+    r"s[iı]f[iı]r(ken)?\s+(\w+\s+){0,3}(ald[iı]m|al[iı]nd[iı]|al[iı]nm[iı][sş]|ald[iı][gğ][iı]m|olarak ald[iı]m)"
+    r"|s[iı]f[iı]r\s+ald[iı]")
+# sahibinden özellik alanı: "Durumu İkinci El" ilanın sıfır olmadığını kesin söyler
+IKINCI_EL_ALANI = re.compile(r"durumu\s*:?\s*(i|ı)kinci\s*el")
+
+
+def sifir_degil(metin: str) -> Optional[str]:
+    """Metinde 'sıfır' geçse de ürün sıfır değilse yeni durum ('cok_iyi' veya 'iyi'), değilse None."""
+    k = katla(metin or "")
+    if IKINCI_EL_ALANI.search(k) or SIFIR_ALINMIS.search(k):
+        return "cok_iyi" if SIFIR_GIBI.search(k) else "iyi"
+    if SIFIR_GIBI.search(k):
+        return "cok_iyi"
     return None
 
 
 def durum_bul(*metinler: str) -> Optional[str]:
     k = katla(" ".join(m for m in metinler if m)).replace("https://schema.org/", "").replace("http://schema.org/", "")
+    if IKINCI_EL_ALANI.search(k) or SIFIR_ALINMIS.search(k):
+        k = re.sub(r"s[iı]f[iı]r\w*", " ", k)
+    k = SIFIR_GIBI.sub(" yeni gibi ", k)
     for ad, kelimeler in DURUMLAR:
         if any(katla(w) in k for w in kelimeler):
             return ad
@@ -158,6 +239,19 @@ def km_bul(metin: str, ham=None) -> Optional[int]:
     return int(re.sub(r"\D", "", m.group(1))) if m else None
 
 
+def url_duzelt(url: Optional[str]) -> Optional[str]:
+    """Aynı ilanın mobil/masaüstü adresi tek kayıt olsun: m. → www., parça (#) atılır; ilan sayfasında sorgu atılır."""
+    if not url:
+        return url
+    from urllib.parse import urlsplit, urlunsplit
+    p = urlsplit(str(url).strip())
+    host = p.netloc
+    if host.startswith("m."):
+        host = "www." + host[2:]
+    sorgu = "" if "/ilan/" in p.path else p.query
+    return urlunsplit((p.scheme, host, p.path, sorgu, ""))
+
+
 def ilan_kimligi(kaynak: str, url: Optional[str], baslik: str, aciklama: str) -> str:
     anahtar = f"{kaynak}|{url}" if url else f"{kaynak}|{kucuk(baslik)}|{kucuk(aciklama)[:300]}"
     return hashlib.sha256(anahtar.encode()).hexdigest()[:16]
@@ -174,7 +268,7 @@ def normalize(ham: Dict[str, Any], kaynak: str) -> Optional[Dict[str, Any]]:
     model = model_bul(baslik, marka)
     if model and not marka:
         marka = model.split()[0]
-    url = ham.get("url")
+    url = url_duzelt(ham.get("url"))
     return {
         "id": ilan_kimligi(kaynak, url, baslik, aciklama),
         "kaynak": kaynak,

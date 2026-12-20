@@ -209,3 +209,22 @@ def kartlar(html: str, taban_url: str = "") -> List[Dict]:
         gorulen.add(anahtar)
         sonuc.append(bilgi)
     return sonuc
+
+
+SONRAKI_METINLER = {"sonraki", "sonraki sayfa", "sonraki »", "»", "›", ">", "next", "ileri"}
+
+
+def sonraki_sayfa(html: str, taban_url: str) -> Optional[str]:
+    """Sayfalamadaki 'sonraki sayfa' bağlantısı (rel=next veya Sonraki/›/aria-label)."""
+    kok = agac(html)
+    for d in kok.dugumler():
+        if d.etiket == "link" and "next" in (d.oz.get("rel") or "").lower() and d.oz.get("href"):
+            return urljoin(taban_url, d.oz["href"])
+    for d in kok.dugumler():
+        if d.etiket != "a" or not d.oz.get("href") or d.oz["href"].startswith(("#", "javascript:")):
+            continue
+        etiket = " ".join((d.oz.get(k) or "") for k in ("rel", "aria-label", "title", "class")).lower()
+        metin = d.metin().strip().lower()
+        if "next" in (d.oz.get("rel") or "").lower() or metin in SONRAKI_METINLER or "sonraki" in etiket:
+            return urljoin(taban_url, d.oz["href"])
+    return None

@@ -4,6 +4,7 @@ Her kural bir puan ve Türkçe gerekçe üretir. Skor 0–100; seviye düşük/o
 Satıcı hesabı bilgisi okunmadığı için "yeni hesap" kuralı yoktur (K-05).
 """
 
+import re
 from collections import defaultdict
 from typing import Dict, List, Optional
 
@@ -34,10 +35,44 @@ def seviye(skor: int) -> str:
 def kalip_kurallari(ilan: Dict) -> List[Dict]:
     metin = katla(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
     bulgular = []
+    guvenli_teslim = bool(re.search(r"kimden\s*:?\s*magazadan|elden\s*(teslim|alabilir|satis|verilir)|"
+                                    r"ofisimiz|magazamiz|dukkanimiz", metin.replace("ğ", "g")))
     for kelimeler, puan, gerekce in KALIP_IFADELER:
         eslesen = [k for k in kelimeler if katla(k) in metin]
+        if "taklit" in gerekce:
+            # "muadil ekran/pil" parça değişimidir (puanda ayrıca sayılır), ürünün taklit olduğu anlamına gelmez (K-49)
+            eslesen = [k for k in eslesen if not (k == "muadil" and re.search(
+                r"muadil\s*(ekran|pil|batarya|sarj|şarj|kablo|kilif|kılıf|kapak|parca|parça)", metin))]
+        if eslesen and "havale" in gerekce and guvenli_teslim:
+            # Mağaza ve elden teslim seçeneği varken havale yalnızca uzak alıcı için bir ödeme yolu (K-41)
+            puan, gerekce = 4, "Havale geçiyor; ama mağaza/elden teslim seçeneği var"
         if eslesen:
             bulgular.append({"kural": "kalip", "puan": puan, "gerekce": f"{gerekce} (\"{eslesen[0]}\")"})
+    return bulgular
+
+
+SABLON_PARCALARI = [r"\b\d{1,2}(?:[.,]\d)?\s*in[cç]\b", r"\b\d{2}\s*-\s*\d{2}\s*mp\b", r"\b(var|yok)\b",
+                    r"acele\s*edin|son\s*alan\s*kazan|toptan|s[iı]n[iı]rl[iı]\s*say[iı]da|son\s*\d\s*g[uü]n|f[iı]rsat\b"]
+
+
+def sablon_kurallari(ilan: Dict, ilan_nolari: Optional[List[int]] = None) -> List[Dict]:
+    """Başlığı sitenin özellik değerlerinden kurulmuş şablon ilan ("3 İnç Var Acele edin! 24 - 25 MP Fırsat") ve
+    benzerlerinden çok eski ilan numarası: sahte/tuzak ilan olabilir (K-43)."""
+    b = katla(ilan.get("baslik") or "")
+    eslesen = sum(1 for d in SABLON_PARCALARI if re.search(d, b))
+    acele = bool(re.search(SABLON_PARCALARI[-1], b))
+    bulgular = []
+    # "iPhone 15 128GB 6.1 inç garantisi var" ya da "15.6 inç SSD var" şablon değildir: acele ettirici kalıp ile
+    # birlikte en az iki parça ya da üç parça gerekir (K-49)
+    if (acele and eslesen >= 2) or eslesen >= 3:
+        bulgular.append({"kural": "sablon", "puan": 50,
+                         "gerekce": "Başlık özellik değerlerinden ve acele ettirici kalıplardan oluşuyor; şablon/sahte ilan olabilir."})
+    no = re.search(r"-(\d{6,12})/detay", ilan.get("url") or "")
+    if no and ilan_nolari and len(ilan_nolari) >= 8:
+        from statistics import median as _med
+        if int(no.group(1)) < 0.75 * _med(ilan_nolari):
+            bulgular.append({"kural": "sablon", "puan": 15 if not eslesen else 25,
+                             "gerekce": "İlan numarası benzerlerinden çok eski; yıllardır yayında duran ilan olabilir."})
     return bulgular
 
 
@@ -101,8 +136,9 @@ def kopya_haritasi(ilanlar: List[Dict], fotolar: Optional[Dict[str, List[int]]] 
     return {iid: [max(b, key=lambda x: x["puan"])] for iid, b in harita.items()}
 
 
-def degerlendir(ilan: Dict, kopyalar: Optional[Dict[str, List[Dict]]] = None) -> Dict:
-    bulgular = fiyat_kurallari(ilan) + kalip_kurallari(ilan) + celiski_kurallari(ilan)
+def degerlendir(ilan: Dict, kopyalar: Optional[Dict[str, List[Dict]]] = None,
+                ilan_nolari: Optional[List[int]] = None) -> Dict:
+    bulgular = fiyat_kurallari(ilan) + kalip_kurallari(ilan) + celiski_kurallari(ilan) + sablon_kurallari(ilan, ilan_nolari)
     bulgular += (kopyalar or {}).get(ilan["id"], [])
     skor = min(100, sum(b["puan"] for b in bulgular))
     return {"skor": skor, "seviye": seviye(skor), "bulgular": bulgular}

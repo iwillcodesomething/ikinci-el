@@ -1,40 +1,51 @@
 package io.github.iwillcodesomething.ikinciel
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
-import android.widget.Spinner
-import android.widget.TextView
-import android.widget.Toast
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
+/**
+ * Ana ekran: yerel HTML arayüz (assets/arayuz). Arayüz yalnızca bu yerel sayfada çalışır;
+ * dış sitelere köprü verilmez. Dış bağlantılar uygulama içi tarayıcıda açılır.
+ */
 class AnaActivity : Activity() {
-    private lateinit var girdi: EditText
-    private lateinit var kaynak: Spinner
-    private lateinit var sorgu: EditText
-    private lateinit var sonuc: TextView
-    private lateinit var bekle: ProgressBar
-    private lateinit var kaydirma: ScrollView
+    private lateinit var web: WebView
+    private var hazir = false
+    private var bekleyenPaylasim: String? = null
 
-    private val kaynaklar = listOf(
-        "otomatik", "sahibinden", "letgo", "arabam", "facebook", "dolap",
-        "gardrops", "hepsiburada", "n11", "getmobil", "diger"
-    )
-
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(durum: Bundle?) {
         super.onCreate(durum)
-        setContentView(arayuz())
+        web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            addJavascriptInterface(Kopru(this@AnaActivity), "Motor")
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(v: WebView, istek: WebResourceRequest): Boolean {
+                    val adres = istek.url.toString()
+                    if (adres.startsWith("file:///android_asset/")) return false
+                    gez(adres)
+                    return true
+                }
+
+                override fun onPageFinished(v: WebView, adres: String?) {
+                    hazir = true
+                    bekleyenPaylasim?.let { paylasimGonder(it) }
+                    bekleyenPaylasim = null
+                }
+            }
+        }
+        setContentView(web)
+        web.loadUrl("file:///android_asset/arayuz/index.html")
         paylasimiAl(intent)
     }
 
@@ -44,130 +55,76 @@ class AnaActivity : Activity() {
         paylasimiAl(yeni)
     }
 
-    private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
-
-    private fun baslik(t: String) = TextView(this).apply {
-        text = t
-        textSize = 17f
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(18), 0, dp(4))
+    override fun onResume() {
+        super.onResume()
+        if (hazir) web.evaluateJavascript("window.yenile && window.yenile()", null)
     }
 
-    private fun aciklama(t: String) = TextView(this).apply {
-        text = t
-        textSize = 13f
-        alpha = 0.75f
+    @Deprecated("Geri tuşu")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    private fun dugme(t: String, is_: () -> Unit) = Button(this).apply {
-        text = t
-        isAllCaps = false
-        setOnClickListener { is_() }
-    }
-
-    private fun satir(vararg gorunumler: View) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gorunumler.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
-    }
-
-    private fun arayuz(): View {
-        val kok = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(32))
-        }
-
-        kok.addView(baslik("İlan incele"))
-        kok.addView(aciklama("İlan bağlantısını veya metnini (başlık, fiyat, açıklama) yapıştırın. " +
-                "sahibinden ve letgo uygulamalarından Paylaş → İkinci El ile de gönderebilirsiniz."))
-        girdi = EditText(this).apply {
-            hint = "İlan bağlantısı veya metni"
-            minLines = 4
-            gravity = Gravity.TOP or Gravity.START
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        }
-        kok.addView(girdi)
-        kaynak = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@AnaActivity, android.R.layout.simple_spinner_dropdown_item,
-                kaynaklar.map { if (it == "otomatik") "Kaynak: bağlantıdan bul" else it }
-            )
-        }
-        kok.addView(kaynak)
-        kok.addView(satir(
-            dugme("İncele") { girdiyle("incele_girdi") },
-            dugme("Listeye ekle") { girdiyle("ekle_girdi") }
-        ))
-
-        kok.addView(baslik("Sitede gez"))
-        kok.addView(aciklama("Siteyi uygulamanın içinde kendiniz gezin; doğrulama çıkarsa kendiniz geçin. " +
-                "Uygulama yalnızca açtığınız sayfayı, düğmeye bastığınızda okur; satıcı bilgisi kaydedilmez."))
-        kok.addView(satir(
-            dugme("sahibinden") { gez("https://www.sahibinden.com/") },
-            dugme("letgo") { gez("https://www.letgo.com/") }
-        ))
-
-        kok.addView(baslik("Piyasa"))
-        sorgu = EditText(this).apply {
-            hint = "Model (ör. iphone 13 128gb)"
-            isSingleLine = true
-        }
-        kok.addView(sorgu)
-        kok.addView(satir(
-            dugme("Getmobil'de ara") { sorguyla("getmobil_ara") },
-            dugme("Fiyat raporu") { sorguyla("rapor") }
-        ))
-
-        bekle = ProgressBar(this).apply {
-            isIndeterminate = true
-            visibility = View.GONE
-        }
-        kok.addView(bekle)
-        sonuc = TextView(this).apply {
-            setTextIsSelectable(true)
-            textSize = 15f
-            setPadding(0, dp(8), 0, 0)
-        }
-        kok.addView(sonuc)
-
-        kaydirma = ScrollView(this).apply {
-            isFillViewport = true
-            addView(kok, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-        return kaydirma
-    }
-
-    private fun secili(): String = kaynaklar[kaynak.selectedItemPosition]
-
-    private fun girdiyle(islev: String) {
-        val t = girdi.text.toString().trim()
-        if (t.isEmpty()) {
-            Toast.makeText(this, "Önce ilan bağlantısını veya metnini yapıştırın.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        calistir(islev, t, secili())
-    }
-
-    private fun sorguyla(islev: String) {
-        val s = sorgu.text.toString().trim()
-        if (s.isEmpty()) {
-            Toast.makeText(this, "Önce modeli yazın (ör. iphone 13 128gb).", Toast.LENGTH_SHORT).show()
-            return
-        }
-        calistir(islev, s)
-    }
-
-    private fun calistir(islev: String, vararg arg: Any?) {
-        bekle.visibility = View.VISIBLE
-        sonuc.text = ""
-        Motor.calistir(this, islev, *arg) { html ->
-            bekle.visibility = View.GONE
-            sonuc.text = Motor.html(html)
-            kaydirma.post { kaydirma.smoothScrollTo(0, sonuc.top) }
+    fun cevapla(id: String, json: String) {
+        runOnUiThread {
+            web.evaluateJavascript("window.cevap(${JSONObject.quote(id)}, ${JSONObject.quote(json)})", null)
         }
     }
 
-    private fun gez(adres: String) {
+    /** Python'un yazdığı JSON + CSV dosyalarını paylaş menüsüyle gönderir. */
+    fun disaAktar(sorgu: String) {
+        Motor.calistir(this, "disa_aktar", sorgu) { sonuc ->
+            val j = JSONObject(sonuc)
+            if (j.has("hata")) {
+                web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.getString("hata"))})", null)
+                return@calistir
+            }
+            val dosyalar = j.getJSONArray("dosyalar")
+            val uriler = ArrayList<Uri>()
+            for (i in 0 until dosyalar.length()) uriler.add(DosyaSaglayici.uri(packageName, File(dosyalar.getString(i))))
+            val gonder = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriler)
+                putExtra(Intent.EXTRA_SUBJECT, "İkinci El sonuçları: $sorgu")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(gonder, "Sonucu dışa aktar"))
+        }
+    }
+
+    /** Daha önce dışa aktarılan JSON'u seçtirip içe aktarır (kaldır-kur sonrası yedekten dönüş). */
+    fun iceAktarBaslat() {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }, ICE_AKTAR)
+    }
+
+    @Deprecated("Basit dosya seçimi")
+    override fun onActivityResult(istek: Int, sonucKodu: Int, veri: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(istek, sonucKodu, veri)
+        if (istek != ICE_AKTAR || sonucKodu != RESULT_OK) return
+        val uri = veri?.data ?: return
+        val metin = try {
+            contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+        Motor.calistir(this, "ice_aktar", metin) { sonuc ->
+            val j = JSONObject(sonuc)
+            web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.optString("mesaj", j.optString("hata")))}); window.yenile && window.yenile()", null)
+        }
+    }
+
+    fun gez(adres: String) {
+        val u = Uri.parse(adres)
+        if (u.scheme != "http" && u.scheme != "https") return
         startActivity(Intent(this, TarayiciActivity::class.java).putExtra(TarayiciActivity.ADRES, adres))
+    }
+
+    private fun paylasimGonder(metin: String) {
+        web.evaluateJavascript("window.paylasim(${JSONObject.quote(metin)})", null)
     }
 
     private fun paylasimiAl(i: Intent?) {
@@ -177,8 +134,41 @@ class AnaActivity : Activity() {
             i.getStringExtra(Intent.EXTRA_TEXT)
         ).distinct().joinToString("\n").trim()
         if (metin.isEmpty()) return
-        girdi.setText(metin)
-        kaynak.setSelection(0)
-        calistir("incele_girdi", metin, "otomatik")
+        if (hazir) paylasimGonder(metin) else bekleyenPaylasim = metin
+    }
+
+    companion object {
+        private const val ICE_AKTAR = 42
+    }
+
+    /** Arayüzden çağrılabilen işlevler; yalnızca bu listedekiler. */
+    class Kopru(private val act: AnaActivity) {
+        private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet")
+
+        @JavascriptInterface
+        fun cagir(id: String, islev: String, argJson: String) {
+            if (islev !in izinli) {
+                act.cevapla(id, JSONObject().put("hata", "İzin verilmeyen işlev").toString())
+                return
+            }
+            val dizi = JSONArray(argJson)
+            val arg = Array<Any?>(dizi.length()) { dizi.opt(it)?.toString() }
+            Motor.calistir(act, islev, *arg) { act.cevapla(id, it) }
+        }
+
+        @JavascriptInterface
+        fun disaAktar(sorgu: String) {
+            act.runOnUiThread { act.disaAktar(sorgu) }
+        }
+
+        @JavascriptInterface
+        fun iceAktar() {
+            act.runOnUiThread { act.iceAktarBaslat() }
+        }
+
+        @JavascriptInterface
+        fun ac(adres: String) {
+            act.runOnUiThread { act.gez(adres) }
+        }
     }
 }

@@ -1,13 +1,14 @@
 name: android
-# APK'yı derler. Dal push'unda APK'yı "uygulama-onizleme" ön sürümüne koyar (sabit bağlantı:
+# APK'yı derler. main'e ve v* dallarına push'ta APK'yı "uygulama-onizleme" ön sürümüne koyar (sabit bağlantı:
 # releases/download/uygulama-onizleme/ikinci-el.apk). Asıl sürüm APK'sı yayin iş akışında eklenir.
 on:
   pull_request:
     paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
   push:
-    branches: [main, "v*-uygulama*"]
+    branches: [main, "v*-uygulama*", "v7-*"]
     paths: ["android/**", "ikinciel/**", ".github/workflows/android.yml"]
   workflow_call:
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -32,12 +33,21 @@ jobs:
       - name: İmza anahtarı (varsa gizli değişkenden)
         env:
           IMZA_B64: ${{ secrets.IMZA_KEYSTORE_B64 }}
+          IMZA_PAROLASI: ${{ secrets.IMZA_PAROLASI }}
         run: |
           if [ -n "$IMZA_B64" ]; then
-            echo "$IMZA_B64" | base64 -d > "$RUNNER_TEMP/imza.keystore"
-            echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
+            echo "$IMZA_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/imza.keystore"
+            # Anahtar ve parola tutmuyorsa derleme bozulmasın: geçici anahtara düş (K-30)
+            if keytool -list -keystore "$RUNNER_TEMP/imza.keystore" -storepass "$(printf %s "$IMZA_PAROLASI" | tr -d '\r\n')" >/dev/null 2>&1; then
+              echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
+              echo "IMZA_DURUMU=sabit anahtar" >> "$GITHUB_ENV"
+            else
+              echo "::warning::Gizli imza anahtarı bu parolayla açılmadı; geçici anahtarla derleniyor."
+              echo "IMZA_DURUMU=geçici anahtar (gizli imza parolası tutmadı)" >> "$GITHUB_ENV"
+            fi
           else
             echo "::notice::IMZA_KEYSTORE_B64 yok; APK derleme makinesinin hata ayıklama anahtarıyla imzalanır."
+            echo "IMZA_DURUMU=geçici anahtar (güncellemede kaldır-kur gerekir)" >> "$GITHUB_ENV"
           fi
       - name: APK
         env:
@@ -45,16 +55,23 @@ jobs:
           IMZA_TAKMA_ADI: ${{ secrets.IMZA_TAKMA_ADI }}
         run: gradle -p android assembleRelease --no-daemon --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk ikinci-el.apk && ls -l ikinci-el.apk
+      - name: İmzayı doğrula
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs ikinci-el.apk | tee imza.txt
+          PARMAK=$(grep -m1 "SHA-256" imza.txt | awk '{print $NF}')
+          echo "::notice title=imza::$IMZA_DURUMU, SHA-256 ${PARMAK:0:16}…"
+          echo "IMZA_PARMAK=${PARMAK:0:16}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: ikinci-el-apk
           path: ikinci-el.apk
       - name: Önizleme sürümüne koy (yalnızca sürüm dallarında)
-        if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (startsWith(github.ref_name, 'v') || github.ref_name == 'main')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOT="Test amaçlı uygulama önizlemesi. Dal: $GITHUB_REF_NAME, commit: ${GITHUB_SHA::7}. Kurulum: APK'yı telefonda açın, 'bilinmeyen kaynaklara izin ver' deyin."
+          NOT="Test amaçlı uygulama önizlemesi. Dal: $GITHUB_REF_NAME, commit: ${GITHUB_SHA::7}. İmza: $IMZA_DURUMU (SHA-256 $IMZA_PARMAK…). Kurulum: APK'yı telefonda açın, 'bilinmeyen kaynaklara izin ver' deyin."
           if ! gh release view uygulama-onizleme >/dev/null 2>&1; then
             gh release create uygulama-onizleme --prerelease --latest=false --target "$GITHUB_SHA" \
               --title "Uygulama önizleme (test)" --notes "$NOT"

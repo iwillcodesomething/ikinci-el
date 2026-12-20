@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Html
 import android.text.Spanned
-import android.text.TextUtils
 import com.chaquo.python.PyObject
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
@@ -32,7 +31,7 @@ object Motor {
             val metin = try {
                 modul(app).callAttr(islev, *arg).toString()
             } catch (e: Throwable) {
-                "<b>Hata:</b> " + TextUtils.htmlEncode(e.message ?: e.toString())
+                org.json.JSONObject().put("hata", "Hata: " + (e.message ?: e.toString())).toString()
             }
             ana.post { sonuc(metin) }
         }

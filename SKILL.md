@@ -31,7 +31,7 @@ description: Türkiye ikinci el ilan pazarlarındaki (letgo, Dolap, Gardrops, he
    - Otomatik kaynak: `python3 $SKILL/calistir.py ara "galaxy s25+" --kaynak letgo,dolap`
    - Kullanıcı tarayıcıdaki arama adresini verdiyse: `python3 $SKILL/calistir.py ara --url "<adres>"`
    - Kayıtlı sayfa veya metin: `python3 $SKILL/calistir.py ekle dosya.html --kaynak sahibinden` ya da metni `--metin` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
-2. Rapor: `python3 $SKILL/calistir.py rapor "galaxy s25+"` (JSON için `--json`).
+2. En iyi teklif: `python3 $SKILL/calistir.py en-iyi "galaxy tab s10+"` her ilana gerekçeli artı/eksi puan verir ve önerilen ilanı seçer (JSON için `--json`). Fiyat özeti için: `python3 $SKILL/calistir.py rapor "galaxy s25+"`.
    - "Bu ilan değer mi?" sorusunda: `python3 $SKILL/calistir.py incele ilan.html` veya metni `incele --metin` ile ver. Önce aynı model için `ara`/`ekle` ile ilan toplanmışsa karşılaştırma daha güvenilir olur.
    - Kullanıcı ilan fotoğraflarını dosya olarak verdiyse: `python3 $SKILL/calistir.py foto <ilan_id> foto1.jpg ...` (Pillow gerekir; yoksa bu adımı atla).
    - Getmobil yalnızca telefonlarda çalışır (marka ve model sorguda olmalı, ör. "iphone 13"). letgo, Dolap, Gardrops, hepsiburada ve n11 çoğu zaman engel döndürür; o zaman doğrudan kayıtlı sayfa veya metin iste.

@@ -1,0 +1,800 @@
+"""En iyi teklif motoru (K-31).
+
+Alıcı açısından "en makul en iyi teklif": her ilana 50 puandan başlanır, başlık ve açıklamadan
+çıkarılan özellikler ile benzer ilanlara göre fiyat konumu artı/eksi puan ekler. Her puanın
+Türkçe gerekçesi vardır. Yanlış model, aksesuar ve yüksek şüpheli ilanlar öneriye girmez.
+"""
+
+import math
+import re
+from statistics import median
+from typing import Dict, List, Optional, Tuple
+
+from . import kategori as kat_mod, supheli
+from .fiyat import ceyrek, istatistik
+from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
+
+TABAN = 50
+MOTOR_SURUMU = 5  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+_ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def _katla(metin: str) -> str:
+    """Eşleştirme için Türkçe harfleri ASCII'ye indirir ("değişti" → "degisti")."""
+    return katla(metin).translate(_ASCII)
+
+
+def tl_bicim(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".") + " TL"
+OLUMSUZLAR = (r"\s*(yok|yoktur|yoktu|bulunmuyor|bulunmamakta|olmayan|degil|mevcut degil)\b")
+
+
+# (anahtar, kelime kökleri (katlanmış), puan, gerekçe)
+HASARLAR = [
+    ("ariza", ("arizali", "calismiyor", "sarj almiyor", "acilmiyor", "dokunmatik sorun", "dokunmatigi sorun",
+               "ses gelmiyor", "kamera calismiyor", "wifi sorun", "sorunlu"), -30, "Arıza veya çalışmayan parça var"),
+    ("kirik", ("kirik", "catlak", "kirildi", "kirilmis"), -25, "Ekran ya da kasa kırık/çatlak"),
+    ("pil_sisme", ("sisme", "sismis", "siskin"), -20, "Batarya şişmesi var"),
+    ("ekran", ("olu piksel", "ekran yanigi", "ekranda leke", "ekran lekesi", "ekranda cizgi", "yanik var",
+               "ekranda golge", "piksel hatasi"), -15, "Ekran kusuru (ölü piksel, yanık, leke)"),
+    ("deformasyon", ("deformasyon", "deforme", "egilme", "egik", "bukulme", "bukulmus", "ezik", "gocuk",
+                     "darbe izi", "darbe almis"), -15, "Deformasyon, ezik veya darbe izi var"),
+    ("ekran_degisim", ("ekrani degisti", "ekran degisti", "ekrani degismis", "ekran degismis", "ekran degisimi",
+                       "ekrani degistirildi", "ekran yenilendi", "yan sanayi ekran", "muadil ekran", "oled degil"), -14,
+     "Ekranı değişmiş (orijinal ekran olmayabilir)", {"telefon", "tablet", "saat"}),
+    ("degisen", ("ekrani degisti", "ekran degisti", "batarya degisti", "pil degisti", "degisen parca",
+                 "orjinal degil", "orijinal degil", "servis gordu", "tamir gordu", "yan sanayi"), -8,
+     "Parça değişmiş veya tamir görmüş"),
+    ("cizik", ("cizik", "ciziklik", "kilcal", "sıyrık", "siyrik"), -6, "Çizik veya sıyrık var"),
+]
+TEMIZ = ("ciziksiz", "kiriksiz", "kusursuz", "sorunsuz", "hatasiz", "hicbir sorunu yok", "hicbir kusuru yok",
+         "tertemiz", "jilet gibi", "sifir ayarinda")
+
+
+def _hasar_bul(metin: str, kat: str = "genel") -> Tuple[List[Tuple[str, int, str]], bool]:
+    """Hasar bulguları ve 'olumsuzlanmış hasar' (ör. 'çizik yok') olup olmadığı."""
+    bulgular, olumsuzlanan = [], False
+    for kayit in HASARLAR:
+        anahtar, kokler, puan, gerekce = kayit[:4]
+        if len(kayit) > 4 and kat not in kayit[4]:
+            continue
+        if anahtar == "degisen" and any(b[0] == "ekran_degisim" for b in bulgular):
+            # ekran değişimi zaten ayrı sayıldı: aynı ifade ikinci kez "parça değişmiş" sayılmaz
+            kokler = tuple(k for k in kokler if "ekran" not in k)
+        var = False
+        for kok in kokler:
+            for m in re.finditer(re.escape(_katla(kok)), metin):
+                son = m.end()
+                kuyruk = metin[son:son + 22]
+                if re.match(r"[\w']{0,5}" + OLUMSUZLAR, kuyruk) or re.match(r"(siz|suz)\b", kuyruk):
+                    olumsuzlanan = True
+                    continue
+                if re.search(r"\b(hic|hicbir)\s+\w*\s*$", metin[max(0, m.start() - 15):m.start()]):
+                    olumsuzlanan = True
+                    continue
+                var = True
+                break
+            if var:
+                break
+        if var:
+            bulgular.append((anahtar, puan, gerekce))
+    return bulgular, olumsuzlanan
+
+
+GARANTI_EGRISI = [(3, 5), (6, 7), (12, 9), (24, 12)]  # ay sınırının altı → puan; 24 ay ve üstü 14 (K-42)
+
+
+def _garanti_puani(ay: int) -> int:
+    for sinir, puan in GARANTI_EGRISI:
+        if ay < sinir:
+            return puan
+    return 14
+
+
+def _garanti(metin: str) -> Optional[Tuple[int, str]]:
+    """Garanti; süre yazıyorsa süreye göre ölçeklenir: 3 aydan az +5, 3–5 ay +7, 6–11 ay +9, 1 yıl +12, 2 yıl+ +14."""
+    if not re.search(r"garanti", metin):
+        return None
+    if re.search(r"garanti(si)?\s*(yok|bitti|bitmis|sona erdi|disi|kalmadi)|garantisiz", metin):
+        return (-2, "Garantisi yok veya bitmiş")
+    ay = re.search(r"(\d{1,2})\s*ay(lik)?\s*(daha\s*)?(garanti|garantisi)", metin) or \
+        re.search(r"(\d{1,2})\s*ay\b[^.\n]{0,35}garanti", metin) or \
+        re.search(r"garanti(si)?[^.\n]{0,25}?(\d{1,2})\s*ay\b", metin)
+    if ay:
+        n = int(ay.group(1) if ay.re.pattern.startswith("(") else ay.group(2))
+        if 0 < n <= 36:
+            return (_garanti_puani(n), f"Garantisi var ({n} ay)")
+    sure = re.search(r"(\d)\s*yil(lik)?\s*(daha\s*)?(sony\s*|resmi\s*|turkiye\s*|eurasia\s*)*(garanti|garantisi)", metin) or \
+        re.search(r"garanti(si)?[^.\n]{0,25}?(\d)\s*yil", metin)
+    if sure:
+        n = int(sure.group(1) if sure.re.pattern.startswith("(") else sure.group(2))
+        if 0 < n <= 5:
+            return (_garanti_puani(12 * n), f"Garantisi var ({n} yıl)")
+    yil = re.search(r"(20[2-4]\d)\s*(yilina|'?e|'?a|sonuna)?\s*kadar\s*garanti", metin)
+    if yil:
+        from datetime import date
+        kalan = (int(yil.group(1)) - date.today().year) * 12 + 6
+        return (_garanti_puani(max(1, kalan)), f"Garantisi {yil.group(1)} yılına kadar")
+    if re.search(r"(resmi|turkiye|distributor|ithalatci|eurasia)[^.\n]{0,15}garanti", metin):
+        return (8, "Resmi (Türkiye) garantili, süresi yazmıyor")
+    if re.search(r"garanti(si)?\s*(devam|suruyor)", metin):
+        return (7, "Garantisi devam ediyor, süresi yazmıyor")
+    return (6, "Garantili, süresi yazmıyor")
+
+
+# Kullanışlı ekstralar (fotoğraf makinesi ve genel): satıcının değer kattığı aksesuarlar; toplam en çok +6 (K-42)
+EKSTRALAR = [
+    (r"(yedek|ekstra|ilave|ek|fazladan|2|iki|3|uc)\s*(adet\s*)?(orijinal\s*|orjinal\s*)?(batarya|pil)\b"
+     r"|\b[2-4]\s*x\s*[a-z0-9-]*\s*(batarya|pil)|\b(batarya|pil)lar", 3, "yedek batarya"),
+    (r"sarj (aleti|cihazi|unitesi|istasyonu|adaptoru)|harici sarj|dual sarj|cift sarj", 1, "şarj aleti"),
+    (r"\bcanta(si|li|siyla)?\b", 1, "çanta"),
+    (r"hafiza karti|sd kart|\bsd\b.{0,10}kart|sandisk|lexar", 1, "hafıza kartı"),
+    (r"\bcage\b|\bkafes|smallrig", 2, "kafes (cage)"),
+    (r"\bgimbal|\btripod|\bfiltre", 1, "ek ekipman"),
+]
+
+
+def _ekstralar(metin: str) -> Optional[Tuple[int, str]]:
+    bulunan, toplam = [], 0
+    for desen, puan, ad in EKSTRALAR:
+        if re.search(desen, metin):
+            bulunan.append(ad)
+            toplam += puan
+    if not bulunan:
+        return None
+    return (min(6, toplam), "Ekstralar: " + ", ".join(bulunan))
+
+
+OZELLIKLER = [
+    # (desen, puan, gerekçe) — katlanmış metin üzerinde
+    (r"faturasiz|faturasi yok", -4, "Faturası yok"),
+    (r"faturali|faturasi (var|mevcut)|fatura(si)? ile|e-?fatura", 4, "Faturası var"),
+    (r"kutusuz|kutusu yok", -2, "Kutusu yok"),
+    (r"kutulu|kutusu (var|mevcut|ile|duruyor)|kutusuyla|full kutu|tam kutu|kutusu[^.\n]{0,30}mevcut", 3, "Kutusu var"),
+    (r"yurt ?disi(ndan)? (cihaz|urun|imei)|imei kayitsiz|kayitsiz|kayit disi", -10, "Yurt dışı / kayıtsız cihaz"),
+    (r"imei kayitli|kayitli cihaz|btk kayitli", 3, "IMEI kayıtlı", "imei"),
+    (r"\b(s ?pen|kalem(i)? (var|dahil|hediye|ile)|kalemli)", 2, "Kalem dahil", "kalem"),
+    (r"klavye(li| dahil| hediye| ile)|kilif(li| dahil| hediye| ile)", 2, "Kılıf/klavye hediye", "kilif"),
+]
+NOTLAR = [
+    (r"takas", "Takas da kabul ediliyor"),
+    (r"pazarlik", "Pazarlık payı var deniyor"),
+]
+AKSESUAR = re.compile(r"\b(kilif|ekran koruyucu|koruyucu cam|kapak|sarj aleti|adaptor|kablo|kalem ucu|"
+                      r"yedek parca|anakart|lcd|ekran paneli|batarya|sadece kutu|kutusu satilik|stand)\b")
+VARYANTLAR = ("ultra", "fe", "lite", "mini", "pro", "max", "plus", "+", "air", "edge")
+
+
+def _pil(metin: str) -> Optional[Tuple[int, str]]:
+    m = re.search(r"(pil|batarya)( sagligi| durumu| kapasitesi)?[^\d%\n]{0,12}%?\s*(\d{2,3})\b", metin) or \
+        re.search(r"%\s*(\d{2,3})\s*(pil|batarya)", metin)
+    if not m:
+        return None
+    n = int(m.group(3) if m.re.pattern.startswith("(pil") else m.group(1))
+    if not 50 <= n <= 100:
+        return None
+    if n >= 90:
+        return (4, f"Pil sağlığı %{n}")
+    if n >= 85:
+        return (1, f"Pil sağlığı %{n}")
+    if n >= 80:
+        return (-2, f"Pil sağlığı %{n}")
+    return (-8, f"Pil sağlığı düşük (%{n})")
+
+
+SHUTTER_EGRISI = [(5000, 5), (15000, 3), (30000, 1), (50000, 0), (75000, -4), (100000, -8), (150000, -12)]  # üstü −16
+
+
+def _sayi(metin: str, carpan: Optional[str]) -> int:
+    n = float(metin.replace(".", "").replace(",", "."))
+    return int(n * (1000 if carpan and carpan.strip() in ("k", "bin") else 1))
+
+
+def _shutter(metin: str) -> Optional[Tuple[int, str]]:
+    """Fotoğraf makinesi deklanşör sayısı: "2081 shutter", "61 bin shutter", "shutter 22k",
+    "13900 çekimde", "Çekim Sayısı 22.000" (sahibinden özellik alanı)."""
+    sayi = r"(\d{1,3}(?:[.]\d{3})+|\d{1,6}(?:,\d)?)"
+    kelime = r"(?:shutter|shuter|deklansor|deklanşör|cekim|çekim|klik)"
+    m = re.search(r"(?:cekim|çekim|shutter|deklansor)\s*sayisi\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin) or \
+        re.search(sayi + r"\s*(k|bin)?\s*" + kelime, metin) or \
+        re.search(kelime + r"\s*:?\s*" + sayi + r"\s*(k\b|bin\b)?", metin)
+    if not m:
+        return None
+    n = _sayi(m.group(1), m.group(2))
+    if not 100 <= n <= 1_000_000:
+        return None
+    for sinir, puan in SHUTTER_EGRISI:
+        if n <= sinir:
+            break
+    else:
+        puan = -16
+    etiket = f"{n:,}".replace(",", ".")
+    if puan > 0:
+        return (puan, f"Shutter sayısı düşük ({etiket})")
+    if puan == 0:
+        return (0, f"Shutter sayısı orta ({etiket})")
+    return (puan, f"Shutter sayısı yüksek ({etiket})")
+
+
+def _yas(metin: str) -> Optional[Tuple[int, str]]:
+    """Ürünün yaşı: "2 aylık", "7 aylık", "1 yıllık" (garanti süresi değilse)."""
+    m = re.search(r"(\d{1,2})\s*(aylik|yillik)(?!\s*(daha\s*)?(garanti|kullanim garanti))", metin)
+    if not m:
+        return None
+    ay = int(m.group(1)) * (12 if m.group(2) == "yillik" else 1)
+    if not 0 < ay <= 60:
+        return None
+    etiket = f"{m.group(1)} {'aylık' if m.group(2) == 'aylik' else 'yıllık'}"
+    if ay <= 6:
+        return (3, f"Yeni sayılır ({etiket})")
+    if ay <= 12:
+        return (1, f"Bir yıldan yeni ({etiket})")
+    return (0, f"Ürün {etiket}")
+
+
+DURUM_PUANI = {"sifir": (8, "Sıfır / kutusu açılmamış"), "cok_iyi": (4, "Durumu çok iyi"),
+               "orta": (-6, "Durumu orta"), "hasarli": (-20, "Hasarlı olarak belirtilmiş")}
+
+
+def ozellik_puanlari(ilan: Dict, kat: str = "genel") -> List[Dict]:
+    """Başlık + açıklamadan artı/eksi maddeler (fiyat ve şüphe hariç). kat: ürün kategorisi (K-48)."""
+    metin = _katla(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}")
+    maddeler = []
+    hasarlar, olumsuzlanan = _hasar_bul(metin, kat)
+    for _, puan, gerekce in hasarlar:
+        maddeler.append({"puan": puan, "metin": gerekce, "tur": "hasar"})
+    if not hasarlar and (olumsuzlanan or any(t in metin for t in TEMIZ)):
+        maddeler.append({"puan": 6, "metin": "Kusursuz/çiziksiz deniyor", "tur": "durum"})
+    durum = ilan.get("durum")
+    if durum == "sifir":
+        # "sıfır gibi/niyetine", "sıfır aldım", "Durumu İkinci El": kullanılmış üründür (K-42)
+        durum = sifir_degil(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}") or durum
+    if durum in DURUM_PUANI and not (durum in ("hasarli", "orta") and hasarlar) and not (durum == "cok_iyi" and not hasarlar and (olumsuzlanan or any(t in metin for t in TEMIZ))):
+        p, g = DURUM_PUANI[durum]
+        maddeler.append({"puan": p, "metin": g, "tur": "durum"})
+    g = _garanti(metin)
+    if g:
+        maddeler.append({"puan": g[0], "metin": g[1], "tur": "garanti"})
+    goruldu = set()
+    for kayit in OZELLIKLER:
+        desen, puan, gerekce = kayit[:3]
+        if len(kayit) > 3 and not kat_mod.kural_acik(kayit[3], kat):
+            continue
+        anahtar = gerekce.split()[0]
+        if anahtar in goruldu:
+            continue
+        if re.search(desen, metin):
+            goruldu.add(anahtar)
+            maddeler.append({"puan": puan, "metin": gerekce, "tur": "ozellik"})
+    p = _pil(metin) if kat_mod.kural_acik("pil", kat) else None
+    if p:
+        maddeler.append({"puan": p[0], "metin": p[1], "tur": "pil"})
+    for fonk, tur in ((_shutter, "shutter"), (_yas, "yas"), (_ekstralar, "ekstra")):
+        if tur == "shutter" and not kat_mod.kural_acik("shutter", kat):
+            continue
+        sonuc = fonk(metin)
+        if sonuc:
+            maddeler.append({"puan": sonuc[0], "metin": sonuc[1], "tur": tur})
+    for m in kat_mod.ozel_puanlar(metin, kat):
+        if m["tur"] == "hasar":
+            hasarlar.append(("ozel", m["puan"], m["metin"]))
+        maddeler.append(m)
+    for desen, gerekce in NOTLAR:
+        if re.search(desen, metin):
+            maddeler.append({"puan": 0, "metin": gerekce, "tur": "not"})
+    if not (ilan.get("aciklama") or "").strip():
+        maddeler.append({"puan": -2, "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)", "tur": "bilgi"})
+    return maddeler
+
+
+VARYANT_ARTI = ("pro", "fe", "max", "ultra", "note")
+
+
+def arti_ayir(metin: str) -> str:
+    """'+' işaretini sürüm (S24+, Pro+) ile 'ile' (A7C + lens, a7c+samyang) arasında ayırır.
+
+    Rakamdan hemen sonra gelen + ve pro+/fe+ sürümdür ("plus"); boşluklu ya da harften sonra gelen + "ile"dir.
+    """
+    def degis(m):
+        once = m.group(1)
+        if once and (once[-1].isdigit() or once.lower() in VARYANT_ARTI):
+            return f"{once} plus "
+        return f"{once or ''} ile "
+    return re.sub(r"(\w*)\+", lambda m: degis(m) if m.group(1) else " ile ", metin)
+
+
+def _sorgu_kelimeleri(sorgu: str) -> List[str]:
+    s = arti_ayir(_katla(sorgu))
+    return [w for w in re.split(r"[^\w]+", s) if w]
+
+
+def _esnek(kelime: str) -> str:
+    """'a7c' için 'A 7 C', 'A7-C', 'a.7c' gibi yazımları da yakalayan desen (harf-rakam karışık kelimeler)."""
+    return r"(?<![a-z0-9])" + r"[\s\-.]?".join(re.escape(c) for c in kelime) + r"(?![0-9]{2})"
+
+
+ROMA = {"2": "ii", "3": "iii", "4": "iv", "5": "v", "ii": "ii", "iii": "iii", "iv": "iv",
+        "mark ii": "ii", "mark iii": "iii", "mark iv": "iv", "mk2": "ii", "mk3": "iii", "mkii": "ii", "mkiii": "iii"}
+_NESIL = r"(mark\s*(?:ii|iii|iv)|mk\s*(?:ii|iii|[2-4])|iii|ii|iv|[2-5])"
+
+
+def _nesil(metin: str) -> str:
+    """Harf-rakam-harf model kelimesinden sonraki nesli tek biçime getirir: a7c2, a7cii, a7c 2, a7c mark ii → 'a7c ii'."""
+    def degis(m):
+        n = re.sub(r"\s+", " ", m.group(2))
+        n = n.replace("mk ", "mk")
+        return f"{m.group(1)} {ROMA.get(n, n)}"
+    # bitişik: a7c2, a7cii (yalnızca harfle biten model kelimesinde)
+    metin = re.sub(r"\b([a-z]+\d+[a-z]+?)(ii|iii|iv|[2-5])(?![\w])", degis, metin)
+    # ayrık: "a7c 2" (arkasından rakam/mm/gb gelmezse), "a7c ii", "a7c mark ii"
+    metin = re.sub(r"\b([a-z]+\d+[a-z]+)[\s\-]+" + _NESIL +
+                   r"(?![\w.,])(?!\s*(mm|gb|tb|adet|yil|ay|x\b|inc|inç|in\b|mp|\"|cm|kg|gun))", degis, metin)
+    return metin
+
+
+def baslik_hazirla(baslik: str, sorgu: str) -> str:
+    """Eşleştirme için başlık: Türkçe katlama, + ayrımı, 'alpha 7c' → 'a7c', aralıklı model yazımı, nesil."""
+    b = arti_ayir(_katla(baslik))
+    b = re.sub(r"\b(alpha|ilce)\s*-?\s*(?=\d)", "a", b)
+    for w in _sorgu_kelimeleri(sorgu):
+        if re.search(r"\d", w) and re.search(r"[a-z]", w) and len(w) <= 8:
+            b = re.sub(_esnek(w), w, b)
+    return " " + _nesil(b) + " "
+
+
+BELIRSIZ = "Model başlıkta yok"
+BASKA_MODEL = re.compile(r"\b(?![0-9]+(gb|tb|mp|mm|tl|inc|ay|aylik|yil|yillik|gun)\b)([a-z]+[0-9]+[a-z0-9]*|[0-9]+[a-z]+[a-z0-9]*)\b")
+
+
+def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
+    """İlan aranan ürün değilse nedenini döner."""
+    baslik = _katla(ilan.get("baslik") or "")
+    if not _sorgu_kelimeleri(sorgu or ""):
+        # Boş sorgu (tüm kayıtların dışa aktarımı, yedek): model eleme yapılmaz (eskiden IndexError veriyordu, K-49)
+        return "Aksesuar veya parça ilanı" if AKSESUAR.search(baslik) else None
+    if AKSESUAR.search(baslik) and not re.search(r"\b(hediye|dahil|ile birlikte)\b", baslik):
+        return "Aksesuar veya parça ilanı"
+    sorgu_model = model_bul(sorgu, marka_bul(sorgu))
+    if sorgu_model:
+        if ilan.get("model") and ilan["model"] != sorgu_model:
+            return f"Farklı model ({ilan['model']})"
+        if not ilan.get("model"):
+            # model okunamadıysa kelime kontrolü
+            b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
+            if not all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)
+                       for w in _sorgu_kelimeleri(sorgu) if not w.isdigit() or len(w) > 1):
+                return "Aranan model başlıkta yok"
+    else:
+        q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
+        b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
+        eksik = [w for w in q if not re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)]
+        # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)
+        if eksik and any(re.search(r"\d", w) for w in q) and all(w in OPSIYONEL_KELIMELER for w in eksik):
+            eksik = []
+        if eksik:
+            ek = next((m.group(0) for w in eksik for m in [re.search(rf"(?<![a-z0-9]){re.escape(w)}[a-z]{{1,3}}\b", b)] if m), None)
+            if ek:
+                return f"Farklı sürüm ({ek})"
+            # Başlıkta başka bir model kodu yoksa ("7 aylık sıfır gibi sony garantili") ilan elenmez:
+            # model bilinmiyor sayılır, açıklama okununca doğrulanır (K-41).
+            if not BASKA_MODEL.search(b):
+                return BELIRSIZ
+            return f"Aranan kelime başlıkta yok ({', '.join(eksik)})"
+        # Sürüm/nesil yalnızca aranan model kelimesinin hemen ardında aranır ("a7c ii", "m3 pro"); aksesuar adlarına
+        # bakılmaz. Sorguda son kelimeden önce geçen sürüm adı ("macbook pro m3") ardındaki "pro"yu (M3 Pro) kapsamaz.
+        son = q[-1]
+        m = re.search(rf"(?<![a-z0-9]){re.escape(son)}(?![a-z0-9])", b)
+        pencere = re.split(r"\s(ile|ve|veya)\s|[,|(/]|\s-\s", b[m.end():m.end() + 16])[0] if m else ""
+        fazla = [v for v in VARYANTLAR + ("ii", "iii", "iv") if v != "+" and re.search(rf"\b{re.escape(v)}\b", pencere)
+                 and (v not in q or re.search(r"\d", son))]
+        if fazla:
+            return f"Farklı sürüm ({fazla[0].upper() if fazla[0] in ('ii', 'iii', 'iv') else fazla[0]})"
+    h = hafiza_bul(sorgu)
+    if h and ilan.get("hafiza_gb") and ilan["hafiza_gb"] != h:
+        return f"Farklı hafıza ({ilan['hafiza_gb']} GB)"
+    # Sorguda yazan yapılandırma (tablette Wi-Fi/hücresel, dizüstünde işlemci ve RAM) ilanda farklıysa (K-48)
+    kat = kat_mod.kategori_bul(sorgu)
+    istenen = {a: v for a, v in kat_mod.sorgu_yapilandirmasi(sorgu, kat).items() if a != "hafiza"}
+    if istenen:
+        y = kat_mod.yapilandirma(ilan, kat)
+        for alan, deger in istenen.items():
+            if y.get(alan) and y[alan] != deger:
+                return f"Farklı yapılandırma ({kat_mod.seviye_adi((alan,), y)})"
+    return None
+
+
+OPSIYONEL_KELIMELER = {"sony", "canon", "nikon", "fujifilm", "fuji", "panasonic", "olympus", "apple", "samsung",
+                       "galaxy", "lenovo", "asus", "hp", "dell", "msi", "acer", "huawei", "xiaomi", "eos", "alpha",
+                       "lumix", "dji", "gopro", "playstation", "sonyalpha", "nintendo", "microsoft", "google"}
+
+
+def _persentil(deger: float, degerler: List[float]) -> int:
+    if not degerler:
+        return 50
+    return round(100 * sum(1 for d in degerler if d < deger) / len(degerler))
+
+
+SET_DESENI = re.compile(r"(?<!\d)\d{2,3}(\s*-\s*\d{2,3})?\s*mm\b|(?<!\d)\d{2,3}\s*-\s*\d{2,3}(?!\d)(?!\s*(inc|inç|mp|\"|cm))"
+                        r"|\blens\b|\blensi\b|lens\b|\bobjektif|\bkit\b")
+KIT_LENSLER = {"28-60", "16-50", "18-55", "14-42", "15-45", "28-70", "18-105", "18-135", "16-50mm"}
+PREMIUM_LENS = re.compile(r"\b(sigma|tamron|samyang|viltrox|zeiss|tokina|laowa|sirui|7artisans|gm|g master)\b|f\s*/?\s*1[.,][2-4]\b")
+GRUP_SIRASI = {"tek": 0, "kit": 1, "ek_lens": 2}
+GRUP_ADI = {"tek": "gövde / tek ürün", "kit": "kit lensli set", "ek_lens": "ek/premium lensli set"}
+
+
+def set_turu(baslik: str) -> str:
+    """'tek' (gövde), 'kit' (tek kit lensi: 28-60, 16-50…) veya 'ek_lens' (birden çok, sabit ya da premium lens)."""
+    b = _katla(baslik)
+    if not SET_DESENI.search(b):
+        return "tek"
+    zumlar = {f"{x}-{y}" for x, y in re.findall(r"(?<!\d)(\d{2,3})\s*-\s*(\d{2,3})(?!\d)(?!\s*(?:inc|inç|mp|\"|cm))", b)}
+    sabitler = [x for x in re.findall(r"(?<!\d)(\d{2,3})\s*mm", b) if not any(x in z.split("-") for z in zumlar)]
+    if PREMIUM_LENS.search(b) or sabitler or len(zumlar) > 1:
+        return "ek_lens"
+    if zumlar:
+        return "kit" if zumlar <= KIT_LENSLER else "ek_lens"
+    return "kit" if re.search(r"\bkit\b", b) else "ek_lens"  # "lens dahil" (hangi lens belli değil)
+# Sitenin kendi meta açıklaması gerçek ilan açıklaması değildir ("... alışverişte ilk adres sahibinden.com'da").
+META_ACIKLAMA = re.compile(r"ilk adres sahibinden|sahibinden\.com'?da|alisveriste ilk adres", re.I)
+DUSUK_FIYAT_ORANI = 0.3  # medyanın %30'unun altı: aksesuar, parça ya da kapora
+
+
+# Detay (açıklama) okununca bir ilanın kazanabileceği en yüksek toplam artı (K-42, K-48 sınır hesabı):
+# kategoriye göre kategori.EN_COK_ARTI (fotoğraf makinesi 49, telefon/tablet 55, dizüstü 54 ...).
+
+
+def en_cok_arti(sorgu: str) -> int:
+    return kat_mod.EN_COK_ARTI[kat_mod.kategori_bul(sorgu)]
+
+
+def ust_sinir(kart: Dict, sorgu: str) -> int:
+    """İlanın açıklaması okununca ulaşabileceği en yüksek puan. Açıklaması okunmuşsa puanın kendisi."""
+    if kart.get("aciklama_var"):
+        return kart["puan"]
+    kazanilan = sum(m["puan"] for m in kart["maddeler"] if m["puan"] > 0 and m["tur"] not in ("fiyat", "supheli"))
+    bilgi = sum(-m["puan"] for m in kart["maddeler"] if m["tur"] == "bilgi" and m["puan"] < 0)
+    return min(100, kart["puan"] + bilgi + max(0, en_cok_arti(sorgu) - kazanilan))
+
+
+def normalize_fiyat(ham: Dict) -> Optional[float]:
+    from .normalize import fiyat_coz
+    return fiyat_coz(ham.get("fiyat_ham", ham.get("fiyat")))
+
+
+def _slug(metin: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", arti_ayir(_katla(metin)).replace(" ile ", " plus ")).strip("-")
+
+
+def kategori(ilan: Dict) -> Optional[str]:
+    """İlan adresindeki kategori yolu (sahibinden: '/ilan/ikinci-el-ve-sifir-alisveris-<kategori>-<başlık>-<no>')."""
+    url = ilan.get("url") or ""
+    m = re.search(r"/ilan/([a-z0-9-]+)", url)
+    if not m:
+        return None
+    yol = m.group(1)
+    bas = _slug(ilan.get("baslik") or "").split("-")[:2]
+    if not bas or not bas[0]:
+        return None
+    i = yol.find("-" + "-".join(bas))
+    if i <= 0:
+        return None
+    k = yol[:i]
+    return re.sub(r"^(ikinci-el-ve-sifir-alisveris|vasita|emlak|yedek-parca-aksesuar-donanim-tuning)-", "", k) or None
+
+
+def _metin_duzelt(i: Dict) -> Dict:
+    """Eski kayıtları güncel kurallarla düzeltir (dışa aktarımı yeniden puanlarken de geçerli)."""
+    i = dict(i)
+    if META_ACIKLAMA.search(i.get("aciklama") or ""):
+        i["aciklama"] = ""
+    i["hafiza_gb"] = hafiza_bul(i.get("baslik") or "") or hafiza_bul(i.get("aciklama") or "")
+    if i.get("durum") == "sifir":
+        i["durum"] = sifir_degil(f"{i.get('baslik') or ''}\n{i.get('aciklama') or ''}") or "sifir"
+    return i
+
+
+ESKI_GUN = 45  # yerel fiyat hafızası: bu kadar gündür görülmeyen ilan satılmış sayılır, medyana girmez
+
+
+def _eski_mi(i: Dict) -> Optional[str]:
+    son = i.get("son_gorulme")
+    if not son:
+        return None
+    from datetime import datetime, timezone
+    try:
+        gun = (datetime.now(timezone.utc) - datetime.fromisoformat(son)).days
+    except ValueError:
+        return None
+    return f"{gun} gündür görülmedi; satılmış olabilir" if gun > ESKI_GUN else None
+
+
+def _log_istatistik(fiyatlar: List[float]) -> Optional[Dict]:
+    """Medyan ve çeyrekler; aykırı sınırları logaritmik ölçekte (alt sınır negatif çıkmasın)."""
+    if not fiyatlar:
+        return None
+    st = istatistik(fiyatlar)
+    if len(fiyatlar) >= 4:
+        lg = [math.log(f) for f in fiyatlar]
+        q1, q3 = ceyrek(lg, 0.25), ceyrek(lg, 0.75)
+        st["alt_sinir"] = round(math.exp(q1 - 1.5 * (q3 - q1)))
+        st["ust_sinir"] = round(math.exp(q3 + 1.5 * (q3 - q1)))
+    return st
+
+
+def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
+    """Sorguya uyan ilanları puanlar; öneri, en ucuz uygun ilan ve sıralı liste döner."""
+    adaylar, elenen = [], []
+    kat = kat_mod.kategori_bul(sorgu)
+
+    def ele(i, neden):
+        if len(elenen) < 80 and (model_bul(sorgu) is None or i.get("model") or not neden.startswith("Aranan")):
+            elenen.append({"id": i.get("id"), "baslik": i.get("baslik"), "fiyat": i.get("fiyat"),
+                           "kaynak": i.get("kaynak"), "neden": neden})
+
+    for i in ilanlar:
+        if i.get("para_birimi", "TRY") != "TRY" or not i.get("fiyat"):
+            continue
+        i = _metin_duzelt(i)
+        neden = eleme_nedeni(i, sorgu) or _eski_mi(i)
+        i["model_belirsiz"] = False
+        if neden == BELIRSIZ:
+            aciklama = i.get("aciklama") or ""
+            if aciklama.strip():
+                # Açıklama okundu: model orada (ör. sahibinden "Model Alpha a7C") geçiyorsa aday, geçmiyorsa elenir
+                ac = baslik_hazirla(aciklama, sorgu)
+                q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
+                if all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", ac) for w in q):
+                    neden = None
+                else:
+                    neden = "Aranan model başlıkta ve açıklamada yok"
+            else:
+                neden = None
+                i["model_belirsiz"] = True
+        if neden:
+            if model_bul(sorgu) is None or i.get("model") or neden.startswith("Aksesuar"):
+                ele(i, neden)
+            continue
+        adaylar.append(i)
+
+    # Kategori: adaylar çoğunlukla aynı kategorideyse (ör. dijital fotoğraf makinesi) başka kategoridekiler elenir
+    # ("NB A7C monitör ayağı" bilgisayar-monitor, "A7C SmallRig Cage" fotograf-kamera-aksesuarlar).
+    for i in adaylar:
+        i["kategori"] = kategori(i)
+    sayac: Dict[str, int] = {}
+    for i in adaylar:
+        if i["kategori"]:
+            sayac[i["kategori"]] = sayac.get(i["kategori"], 0) + 1
+    if sayac:
+        baskin, adet = max(sayac.items(), key=lambda x: x[1])
+        if adet >= 3 and adet >= 0.5 * sum(sayac.values()):
+            kalan = []
+            for i in adaylar:
+                if i["kategori"] and i["kategori"] != baskin:
+                    ele(i, f"Farklı kategori ({i['kategori'].replace('-', ' ')})")
+                else:
+                    kalan.append(i)
+            adaylar = kalan
+    # Aşırı düşük fiyat: aksesuar, parça veya kapora (medyanın %30'u altı)
+    if len([i for i in adaylar if not i["model_belirsiz"]]) >= 5:
+        med = median(i["fiyat"] for i in adaylar if not i["model_belirsiz"])
+        kalan = []
+        for i in adaylar:
+            if i["fiyat"] < DUSUK_FIYAT_ORANI * med:
+                ele(i, f"Fiyat medyanın %{round(100 * i['fiyat'] / med)}'i; aksesuar, parça veya kapora olabilir")
+            else:
+                kalan.append(i)
+        adaylar = kalan
+
+    # Lensli set: gövdeyle aynı medyana kıyaslanmaz. Kit lensli setler (28-60 vb.) kendi aralarında, ek/premium
+    # lensli setler (85mm, Sigma, birden çok lens) ayrı grupta kıyaslanır (yalnızca telefon/tablet dışı aramalarda).
+    set_kontrol = kat_mod.kural_acik("set", kat) and model_bul(sorgu, marka_bul(sorgu)) is None \
+        and not SET_DESENI.search(_katla(sorgu))
+    for i in adaylar:
+        i["grup"] = set_turu(i.get("baslik") or "") if set_kontrol else "tek"
+        i["set"] = i["grup"] != "tek"
+
+    for i in adaylar:
+        i["yapilandirma"] = kat_mod.yapilandirma(i, kat)
+    bilinen = [i for i in adaylar if not i["model_belirsiz"]]
+    # Yapılandırma kıyas grupları (K-48): seviye → anahtar → fiyatlar (yalnızca tek ürün/gövde ilanları)
+    seviye_gruplari = []
+    for alanlar in kat_mod.KIYAS_SEVIYELERI.get(kat, []):
+        g: Dict[tuple, List[float]] = {}
+        for i in bilinen:
+            if i["grup"] == "tek" and all(i["yapilandirma"].get(a) for a in alanlar):
+                g.setdefault(tuple(i["yapilandirma"][a] for a in alanlar), []).append(i["fiyat"])
+        seviye_gruplari.append((alanlar, g))
+    grup_fiyat = {g: [i["fiyat"] for i in bilinen if i["grup"] == g] for g in GRUP_SIRASI}
+    ana = grup_fiyat["tek"]
+    fiyatlar = [i["fiyat"] for i in bilinen]
+    st = _log_istatistik(ana or fiyatlar)
+    setler = grup_fiyat["kit"] + grup_fiyat["ek_lens"]
+
+    kopyalar = supheli.kopya_haritasi(adaylar)
+    ilan_nolari = [int(m.group(1)) for i in adaylar for m in [re.search(r"-(\d{6,12})/detay", i.get("url") or "")] if m]
+    kartlar = []
+    for i in adaylar:
+        maddeler = ozellik_puanlari(i, kat)
+        set_uygun = not i["model_belirsiz"]
+        if i["model_belirsiz"]:
+            maddeler.append({"puan": 0, "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
+                             "tur": "bilgi"})
+        if i["grup"] == "kit":
+            if len(grup_fiyat["kit"]) >= en_az_kiyas:
+                kiyas, kiyas_adi = median(grup_fiyat["kit"]), "kit lensli set ilanlarının medyanı"
+            else:
+                kiyas, kiyas_adi, set_uygun = None, None, False
+        elif i["grup"] == "ek_lens":
+            # Lens değeri ilandan ilana çok değişir (50mm f1.8 ile 50mm f1.2 arasında kat kat fark): fiyat kıyası
+            # yapılmaz, öneriye girmez; listede ayrı grupta durur.
+            kiyas, kiyas_adi = None, None
+            set_uygun = False
+        else:
+            temel = ana or fiyatlar
+            kiyas = None
+            for alanlar, g in seviye_gruplari:
+                anahtar = tuple(i["yapilandirma"].get(a) for a in alanlar)
+                if all(anahtar) and len(g.get(anahtar, [])) >= en_az_kiyas:
+                    kiyas = median(g[anahtar])
+                    kiyas_adi = f"{kat_mod.seviye_adi(alanlar, i['yapilandirma'])} ilanların medyanı"
+                    break
+            if kiyas:
+                pass
+            elif len(temel) >= en_az_kiyas:
+                kiyas = median(temel)
+                kiyas_adi = "gövde/tek ürün ilanlarının medyanı" if setler else "tüm uygun ilanların medyanı"
+                hafizalar = [x.get("hafiza_gb") for x in bilinen if x.get("hafiza_gb")]
+                if i.get("hafiza_gb") and hafizalar:
+                    # Az ilanlı hafıza: her iki katı hafıza için %8 fark varsayılır (K-31)
+                    kiyas *= 1.08 ** math.log2(i["hafiza_gb"] / median(hafizalar))
+                    kiyas_adi = "tüm uygun ilanların hafızaya göre düzeltilmiş medyanı"
+            else:
+                kiyas, kiyas_adi = None, None
+        fark = None
+        if kiyas:
+            fark = (i["fiyat"] - kiyas) / kiyas
+            p = round(max(-25, min(30, -fark * 100)))
+            yon = "altında" if fark < 0 else "üstünde"
+            maddeler.insert(0, {"puan": p, "metin": f"Fiyat {kiyas_adi}nın %{abs(round(fark * 100))} {yon}",
+                                "tur": "fiyat"})
+        elif i["grup"] == "ek_lens":
+            maddeler.insert(0, {"puan": 0, "metin": "Ek/premium lensli set; lens değeri ilana göre çok değiştiği için "
+                                "fiyat kıyaslanmadı, öneriye alınmadı", "tur": "fiyat"})
+        elif i["set"]:
+            maddeler.insert(0, {"puan": 0, "metin": "Kit lensli set; kıyas için yeterli benzer set yok", "tur": "fiyat"})
+        else:
+            maddeler.insert(0, {"puan": 0, "metin": "Kıyas için yeterli benzer ilan yok", "tur": "fiyat"})
+        # şüphe: fiyat kuralı için aykırılık bilgisi
+        i["aykiri"] = "dusuk" if (fark is not None and fark <= -0.35) else None
+        i["indirim"] = -fark if fark is not None else None
+        sup = supheli.degerlendir(i, kopyalar, ilan_nolari)
+        sup_bulgu = [b for b in sup["bulgular"] if b["kural"] != "aciklama"]
+        sup_skor = min(100, sum(b["puan"] for b in sup_bulgu))
+        if sup_skor:
+            maddeler.append({"puan": -round(sup_skor * 0.6), "metin": "Şüphe: " + "; ".join(b["gerekce"] for b in sup_bulgu),
+                             "tur": "supheli"})
+        toplam = max(0, min(100, TABAN + sum(m["puan"] for m in maddeler)))
+        hasarli = any(m["tur"] == "hasar" for m in maddeler)
+        kartlar.append({
+            "id": i["id"], "baslik": i.get("baslik"), "fiyat": i["fiyat"], "kaynak": i.get("kaynak"),
+            "url": i.get("url"), "konum": i.get("konum"), "hafiza_gb": i.get("hafiza_gb"),
+            "puan": toplam, "maddeler": maddeler, "fiyat_farki": round(fark * 100) if fark is not None else None,
+            "persentil": _persentil(i["fiyat"], fiyatlar), "supheli": supheli.seviye(sup_skor),
+            "uygun": supheli.seviye(sup_skor) != "yüksek" and set_uygun, "hasarli": hasarli,
+            "aciklama_var": bool((i.get("aciklama") or "").strip()), "set": i["set"], "kategori": i.get("kategori"),
+            "grup": i["grup"], "grup_adi": GRUP_ADI[i["grup"]] if set_kontrol else "tek ürün",
+            "model_belirsiz": i["model_belirsiz"],
+            "yapilandirma": {a: v for a, v in i["yapilandirma"].items() if v},
+        })
+
+    # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
+    kartlar.sort(key=lambda k: (k["model_belirsiz"], GRUP_SIRASI[k["grup"]], -k["puan"], k["fiyat"]))
+    uygunlar = [k for k in kartlar if k["uygun"]]
+    tekler = [k for k in uygunlar if k["grup"] == "tek"]
+    set_adaylari = [k for k in uygunlar if k["grup"] == "kit"]
+    oneri = (tekler or uygunlar or [None])[0]
+    if oneri:
+        kartlar.remove(oneri)
+        kartlar.insert(0, oneri)
+    en_iyi_set = set_adaylari[0] if (tekler and set_adaylari) else None
+    # Sınır hesabı: açıklaması okunmamış hangi ilan, okununca kendi grubunun en iyisini geçebilir? (K-42)
+    en_iyi_puan = {}
+    for k in kartlar:
+        if k["uygun"] and k["grup"] not in en_iyi_puan:
+            en_iyi_puan[k["grup"]] = k["puan"]
+    olasi = []
+    for k in kartlar:
+        k["ust_sinir"] = ust_sinir(k, sorgu)
+        if k["aciklama_var"] or k["grup"] == "ek_lens" or k["supheli"] == "yüksek":
+            continue
+        hedef = en_iyi_puan.get(k["grup"], en_iyi_puan.get("tek", 0))
+        if k["ust_sinir"] > hedef or (k is oneri):
+            olasi.append(k["id"])
+    if oneri and not oneri["aciklama_var"]:
+        # Açıklaması okunmamış ilan önerilirse güven düşük: kullanıcı ilanı açıp doğrulamalı (detay okunur)
+        oneri = dict(oneri, dogrulanmadi=True)
+        kartlar[0] = oneri
+    temiz = [k for k in (tekler or uygunlar) if not k["hasarli"] and k["supheli"] == "düşük"]
+    en_ucuz = min(temiz, key=lambda k: k["fiyat"]) if temiz else None
+    kaynaklar: Dict[str, int] = {}
+    for k in kartlar:
+        kaynaklar[k["kaynak"]] = kaynaklar.get(k["kaynak"], 0) + 1
+    return {
+        "sorgu": sorgu,
+        "kategori": kat,
+        "kategori_adi": kat_mod.KATEGORI_ADI[kat],
+        "model": model_bul(sorgu, marka_bul(sorgu)),
+        "oneri_dogrulanmadi": bool(oneri and oneri.get("dogrulanmadi")),
+        # Açıklaması okunmamış, okununca birinci olabilecek ilanlar; 0 ise öneri sınır hesabıyla kesin (K-42)
+        "olasi_birinci_okunmadi": olasi,
+        "ilan_sayisi": len(kartlar),
+        "istatistik": st,
+        "oneri": oneri,
+        "en_ucuz": en_ucuz if (en_ucuz and oneri and en_ucuz["id"] != oneri["id"]) else None,
+        "en_iyi_set": en_iyi_set,
+        "liste": kartlar,
+        "elenen": elenen,
+        "kaynaklar": kaynaklar,
+    }
+
+
+def ozet_markdown(s: Dict, en_fazla: int = 10) -> str:
+    """Skill ve komut satırı için Türkçe özet."""
+    out = [f"# En iyi teklif: {s['sorgu']}", ""]
+    if not s["liste"]:
+        out.append("Uygun ilan yok. Önce `ara` veya `ekle` ile ilan toplayın.")
+        return "\n".join(out)
+    st = s["istatistik"]
+    out.append(f"{s['ilan_sayisi']} uygun ilan; medyan {tl_bicim(st['medyan'])}, "
+               f"aralık {tl_bicim(st['en_dusuk'])} – {tl_bicim(st['en_yuksek'])}.")
+    def kart(k, etiket):
+        satirlar = [f"## {etiket}: {k['baslik']} — {tl_bicim(k['fiyat'])} ({k['puan']}/100, {k['kaynak']})"]
+        if k.get("url"):
+            satirlar.append(k["url"])
+        for m in sorted(k["maddeler"], key=lambda m: -abs(m["puan"])):
+            isaret = "+" if m["puan"] > 0 else ("−" if m["puan"] < 0 else "·")
+            satirlar.append(f"- {isaret}{abs(m['puan']) if m['puan'] else ''} {m['metin']}")
+        return "\n".join(satirlar)
+    if s["oneri"]:
+        out += ["", kart(s["oneri"], "Önerilen")]
+        if s.get("oneri_dogrulanmadi"):
+            out.append("Not: Bu ilanın açıklaması okunmadı; almadan önce ilanı açıp hasar ve garantiyi kontrol edin.")
+    if s["en_ucuz"]:
+        out += ["", kart(s["en_ucuz"], "En ucuz kusursuz ilan")]
+    if s.get("en_iyi_set"):
+        out += ["", kart(s["en_iyi_set"], "En iyi lensli set")]
+    out += ["", "## Sıralama"]
+    for n, k in enumerate(s["liste"][:en_fazla], 1):
+        out.append(f"{n}. {k['puan']}/100 — {tl_bicim(k['fiyat'])} — {k['baslik']} ({k['kaynak']})")
+    if s["elenen"]:
+        out += ["", f"Elenen {len(s['elenen'])} ilan (farklı model, aksesuar vb.)."]
+    return "\n".join(out)
+
+
+def agirliklar() -> Dict:
+    """Dışa aktarım için motorun kuralları ve puanları (K-37)."""
+    return {
+        "motor_surumu": MOTOR_SURUMU,
+        "taban": TABAN,
+        "fiyat": {"yuzde_basina": 1, "en_cok_arti": 30, "en_cok_eksi": -25,
+                  "hafiza_katsayisi_iki_kat": 1.08, "en_az_kiyas": 3},
+        "hasar": {h[0]: {"puan": h[2], "metin": h[3], "kelimeler": list(h[1]),
+                         "kategoriler": sorted(h[4]) if len(h) > 4 else "hepsi"} for h in HASARLAR},
+        "temiz_ifade_puani": 6,
+        "durum": {k: v[0] for k, v in DURUM_PUANI.items()},
+        "ozellikler": [{"desen": o[0], "puan": o[1], "metin": o[2],
+                        "kategoriler": sorted(kat_mod.KURALLAR[o[3]]) if len(o) > 3 else "hepsi"} for o in OZELLIKLER],
+        "kategori_en_cok_arti": dict(kat_mod.EN_COK_ARTI),
+        "kategori_kurallari": {k: sorted(v) for k, v in kat_mod.KURALLAR.items()},
+        "kiyas_seviyeleri": {k: [list(x) for x in v] for k, v in kat_mod.KIYAS_SEVIYELERI.items()},
+        "garanti": {"3_aydan_az": 5, "3_5_ay": 7, "6_11_ay": 9, "12_23_ay": 12, "24_ay_ve_ustu": 14,
+                    "resmi_suresiz": 8, "devam_suresiz": 7, "suresiz": 6, "yok_bitti": -2},
+        "ekstralar": {ad: puan for _, puan, ad in EKSTRALAR} | {"en_cok": 6},
+        "pil": {"90_ve_ustu": 4, "85_89": 1, "80_84": -2, "80_alti": -8},
+        "aciklama_yok": -2,
+        "shutter": {f"{sinir}_ve_alti": puan for sinir, puan in SHUTTER_EGRISI} | {"ustu": -16},
+        "urun_yasi": {"6_ay_ve_alti": 3, "12_ay_ve_alti": 1},
+        "dusuk_fiyat_orani": DUSUK_FIYAT_ORANI,
+        "lensli_set_ayri_kiyas": True,
+        "supheli_carpan": -0.6,
+    }
