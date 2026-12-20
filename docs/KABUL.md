@@ -104,3 +104,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Günlük fiyat özeti saklanır; 7/30 günlük medyan eğilimi gösterilir, az ilanlı gün sayılmaz | test_y1_egilim | evet |
 | Fiyatı düşürülmüş ilan kartında düşüş görünür; yedek fiyat geçmişini taşır | test_y1_egilim | evet |
 | Önerilen ilan için teklif aralığı ve gerekçesi; "son fiyat" daraltır, uzun süre ve fiyat düşüşü genişletir; en ucuz benzerin %90'ının altına inmez | test_y2_pazarlik | evet |
+| Favori ekle/çıkar; favoriden beri fiyat düşüşü; 2–3 ilan karşılaştırması aynı puanlamayla; yedek favorileri taşır | test_y3_favori | evet |

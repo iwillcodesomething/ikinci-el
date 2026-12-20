@@ -502,6 +502,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     olasi = set(sonuc.get("olasi_birinci_okunmadi") or [])
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
+    _favori_isaretle(sonuc)
     return {
         "sorgu": sorgu,
         "sonuc": sonuc,
@@ -514,6 +515,84 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
+
+
+# ---------------- Favoriler ve karşılaştırma (V3, K-63) ----------------
+def _favori_isaretle(sonuc: Dict) -> None:
+    depo = _depo()
+    try:
+        fav = depo.favoriler()
+    finally:
+        depo.kapat()
+    sonuc["favori_sayisi"] = sum(1 for k in sonuc.get("liste") or [] if k["id"] in fav)
+    kartlar = list(sonuc.get("liste") or []) + [sonuc.get(a) for a in ("oneri", "en_ucuz", "en_iyi_set", "en_iyi_kayitsiz")]
+    for k in kartlar:
+        if k and k["id"] in fav:
+            k["favori"] = True
+            ilk = fav[k["id"]].get("ilk_fiyat")
+            if ilk and k["fiyat"] < ilk - 0.5:
+                k["favori_dusus"] = {"ilk": ilk, "son": k["fiyat"], "yuzde": round(100 * (ilk - k["fiyat"]) / ilk)}
+
+
+def favori_degistir(ilan_id: str, sorgu: str = "") -> str:
+    depo = _depo()
+    try:
+        try:
+            durum = depo.favori_degistir(ilan_id, sorgu)
+        except KeyError:
+            return _json({"hata": "İlan bulunamadı."})
+    finally:
+        depo.kapat()
+    return _json({"favori": durum, "id": ilan_id})
+
+
+def favoriler_listesi() -> str:
+    """Tüm favoriler (aramadan bağımsız): eklendiği andaki fiyat ve şimdiki fiyat."""
+    depo = _depo()
+    try:
+        fav = depo.favoriler()
+        harita = {i["id"]: i for i in depo.ilanlar() if i["id"] in fav}
+    finally:
+        depo.kapat()
+    liste = []
+    for fid, f in fav.items():
+        i = harita.get(fid)
+        if not i:
+            continue
+        ilk = f.get("ilk_fiyat") or i["fiyat"]
+        liste.append({"id": fid, "baslik": i.get("baslik"), "fiyat": i["fiyat"], "ilk_fiyat": ilk,
+                      "degisim_yuzde": round(100 * (i["fiyat"] - ilk) / ilk) if ilk else 0,
+                      "url": i.get("url"), "sorgu": f.get("sorgu"), "eklenme": f["eklenme"][:10],
+                      "son_gorulme": (i.get("son_gorulme") or "")[:10]})
+    return _json({"favoriler": liste})
+
+
+KARSILASTIRMA_EN_COK = 3
+
+
+def karsilastir(idler_json: str, sorgu: str) -> str:
+    """2–3 ilanı aynı aramanın puanlamasıyla yan yana koyar. Aramaya girmeyen ilan 'eksik' döner."""
+    try:
+        idler = [str(x) for x in json.loads(idler_json or "[]")][:KARSILASTIRMA_EN_COK]
+    except ValueError:
+        return _json({"hata": "Karşılaştırılacak ilanlar okunamadı."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
+    harita = {k["id"]: k for k in s["liste"]}
+    elenen = {e.get("id"): e["neden"] for e in s["elenen"] if e.get("id")}
+    kartlar = [harita[i] for i in idler if i in harita]
+    eksik = [{"id": i, "neden": elenen.get(i, "Bu aramada yok")} for i in idler if i not in harita]
+    satirlar = []
+    for ad, tur in (("Garanti", "garanti"), ("Deklanşör", "shutter"), ("Pil", "pil"), ("Hasar", "hasar"),
+                    ("Fiyat geçmişi", "gecmis")):
+        satirlar.append({"ad": ad, "degerler": [" · ".join(m["metin"] for m in k["maddeler"] if m["tur"] == tur) or "—"
+                                                for k in kartlar]})
+    return _json({"sorgu": sorgu, "kartlar": kartlar, "eksik": eksik, "satirlar": satirlar,
+                  "en_iyi": max(kartlar, key=lambda k: k["puan"])["id"] if kartlar else None})
 
 
 def _egilim_guncelle(sorgu: str, sonuc: Dict, bugun=None) -> Dict:

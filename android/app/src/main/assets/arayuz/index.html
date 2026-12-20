@@ -62,7 +62,7 @@ a{color:var(--vurgu)}
     <p class="kucuk">Başlık, fiyat ve açıklamayı yapıştırın. Birden çok ilanı --- satırıyla ayırabilirsiniz.</p>
     <textarea id="metin"></textarea><p><button class="ikincil" id="ekleBtn">Ekle ve puanla</button></p></details>
   <p class="kucuk" style="text-align:center;margin-top:28px">Satıcı adı, telefonu ve profil bilgisi kaydedilmez. Bot koruması aşılmaz.<br>
-  <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
+  <a href="#" id="favBtn">Favoriler</a> · <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
 </main>
 <script>
 "use strict";
@@ -95,9 +95,10 @@ function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-$
   ${etiket?`<div class="etiket">${etiket}</div>`:""}
   <div class="satir"><div class="genis"><p class="bas">${kac(k.baslik)}</p>
   <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.grup&&k.grup!=="tek"?" · "+kac(k.grup_adi):""}${k.model_belirsiz?" · model doğrulanmadı":""}${yapi(k.yapilandirma)}</div>
-  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
+  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${favRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
   ${sinif==="oneri"?teklifSatir(k,true)+maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`+teklifSatir(k,false)}
-  ${k.url?`<p style="margin:10px 0 0"><button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button></p>`:""}</div>`}
+  <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${k.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button>`:""}<button class="ikincil" data-fav="${kac(k.id)}">${k.favori?"★ Favoride":"☆ Favoriye ekle"}</button></p></div>`}
+function favRozet(k){const d=k.favori_dusus;return d?`<span class="rozet ok">favoriden beri %${d.yuzde} düştü</span>`:""}
 function dagilim(s){const st=s.istatistik;if(!st||s.liste.length<3)return"";const mn=st.en_dusuk,mx=st.en_yuksek,w=v=>mx>mn?((v-mn)/(mx-mn)*100):50;
   const o=s.oneri;return `<div class="kart"><div class="kucuk">Fiyat dağılımı · ${s.liste.length} ilan · medyan ${tl(st.medyan)}</div><div class="dag">
   <div class="cubuk"></div><div class="kutu" style="left:${w(st.q1)}%;width:${Math.max(1,w(st.q3)-w(st.q1))}%"></div><div class="med" style="left:${w(st.medyan)}%"></div>
@@ -149,6 +150,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
     if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;
     if(p.ilk_aday&&p.aday_sayisi)h+=`<div class="kart"><b>${p.aday_sayisi} adayın açıklaması okunmadı.</b><div class="kucuk">Öneri, bunlar okunmadan kesinleşmez. Garanti, deklanşör ve hasar bilgisi açıklamada yazar.</div><p><button onclick="adaylariAc(${kac(JSON.stringify(p.ilk_aday))})">Adayları aç (otomatik gez)</button></p></div>`;
+    if(s.favori_sayisi>=2)h+=`<div class="kart" id="karsKart"><b>Bu aramada ${s.favori_sayisi} favoriniz var.</b><div class="kucuk">En çok 3 tanesi yan yana karşılaştırılır (puanı en yüksek olanlar).</div><p><button onclick="karsilastirAc()">Karşılaştır</button></p></div>`;
     h+=denetimKart(p.denetim);
     if(s.en_iyi_kayitsiz)h+=ilanKart(s.en_iyi_kayitsiz,"Yurt dışı / kayıtsız arasında en iyi (kayıtlılarla ayrı kıyaslandı)");
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
@@ -162,6 +164,24 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
   sonAramalar()}
 function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele göre</b><div class="kucuk">Farklı ürünler birbiriyle kıyaslanmaz. Bir modele dokunun; o modelin en iyi teklifi çıkar.</div><ul class="maddeler">${m.map(x=>{const e=x.en_iyi,a=x.en_guclu_aday;return `<li class="model" data-q="${kac(x.ad)}"><span class="genis"><b>${kac(x.ad)}</b> · ${x.adet} ilan${x.combo_adet?` (${x.combo_adet} combo/paket)`:""}${x.medyan?` · medyan ${tl(x.medyan)}`:""}</span><span class="kucuk">${e?`En iyi: ${tl(e.fiyat)} (${e.puan} puan)`:a?`En güçlü aday: ${tl(a.fiyat)}${a.aciklama_var?"":", açıklaması okunmadı"}`:""}</span></li>`}).join("")}</ul></div>`}
+async function favoriDegistir(b){const r=await cagir("favori_degistir",b.dataset.fav,aktif||"");if(r.hata){bilgi(r.hata);return}
+  b.textContent=r.favori?"★ Favoride":"☆ Favoriye ekle";if(aktif)goster(await cagir("sonuc",aktif),true)}
+async function karsilastirAc(){const ids=[...document.querySelectorAll('[data-fav]')].filter(b=>b.textContent.startsWith("★")).map(b=>b.dataset.fav);
+  const tekil=[...new Set(ids)];const r=await cagir("karsilastir",JSON.stringify(tekil),aktif);if(r.hata){bilgi(r.hata);return}
+  const K=r.kartlar;if(K.length<2){bilgi("Karşılaştırmak için bu aramada en az 2 favori gerekiyor.");return}
+  const hucre=(f)=>K.map(k=>`<td style="padding:6px;vertical-align:top;${k.id===r.en_iyi?"background:var(--vurgu2)":""}">${f(k)}</td>`).join("");
+  const sat=(ad,f)=>`<tr><th style="text-align:left;padding:6px;font-weight:600;font-size:13px;color:var(--ikincil)">${ad}</th>${hucre(f)}</tr>`;
+  let t=`<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:14px">`+
+    sat("İlan",k=>`<b>${kac(k.baslik)}</b>`)+sat("Fiyat",k=>tl(k.fiyat))+sat("Puan",k=>`<b>${k.puan}</b>${k.id===r.en_iyi?" <span class='rozet ok'>en iyi</span>":""}`)+
+    sat("Fiyat farkı",k=>k.fiyat_farki==null?"—":(k.fiyat_farki<0?"%"+(-k.fiyat_farki)+" ucuz":k.fiyat_farki>0?"%"+k.fiyat_farki+" pahalı":"ortalama"))+
+    sat("Önerilen teklif",k=>k.teklif_araligi&&k.teklif_araligi.durum==="oner"?tl(k.teklif_araligi.alt)+" – "+tl(k.teklif_araligi.ust):"—")+
+    r.satirlar.map(x=>`<tr><th style="text-align:left;padding:6px;font-weight:600;font-size:13px;color:var(--ikincil)">${kac(x.ad)}</th>${x.degerler.map((v,i)=>`<td style="padding:6px;vertical-align:top;font-size:13px;${K[i].id===r.en_iyi?"background:var(--vurgu2)":""}">${kac(v)}</td>`).join("")}</tr>`).join("")+
+    sat("Şüphe",k=>k.supheli||"—")+sat("Açıklama",k=>k.aciklama_var?"okundu":"okunmadı")+`</table></div>`;
+  if(r.eksik.length)t+=`<p class="kucuk">${r.eksik.length} favori bu aramaya girmiyor: ${r.eksik.map(e=>kac(e.neden)).join(", ")}</p>`;
+  $("#karsKart").innerHTML=`<div class="etiket">Karşılaştırma</div>${t}`;$("#karsKart").scrollIntoView({behavior:"smooth"})}
+async function favorilerGoster(){const r=await cagir("favoriler_listesi");const l=r.favoriler||[];
+  $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
+    <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
 function adaylariAc(u){if(window.Motor&&Motor.adaylariAc)Motor.adaylariAc(u);else if(window.Motor)Motor.ac(u)}
 async function modelSec(q){yukleniyor(true);goster(await cagir("sonuc",q))}
 async function ara(q){if(!q.trim())return;yukleniyor(true);$("#sonuc").innerHTML="";goster(await cagir("ara",q.trim()))}
@@ -174,7 +194,10 @@ $("#son").onclick=async e=>{const d=e.target.dataset||{};
   if(d.q)ara(d.q)};
 $("#son").addEventListener("contextmenu",async e=>{const q=e.target.dataset&&e.target.dataset.q;if(!q)return;e.preventDefault();
   if(confirm(`"${q}" geçmişten silinsin mi?`)){await cagir("aramayi_sil",q);sonAramalar()}});
-$("#sonuc").addEventListener("click",e=>{const li=e.target.closest&&e.target.closest("li.model");if(li&&li.dataset.q)modelSec(li.dataset.q)});
+$("#sonuc").addEventListener("click",async e=>{const t=e.target;if(t.dataset&&t.dataset.fav){favoriDegistir(t);return}
+  if(t.dataset&&t.dataset.favsil){await cagir("favori_degistir",t.dataset.favsil,"");favorilerGoster();return}
+  const li=t.closest&&t.closest("li.model");if(li&&li.dataset.q)modelSec(li.dataset.q)});
+$("#favBtn").onclick=e=>{e.preventDefault();favorilerGoster()};
 $("#ekleBtn").onclick=async()=>{const t=$("#metin").value.trim();if(!t)return;yukleniyor(true);goster(await cagir("paylasim_isle",t));$("#metin").value="";$("#yapistir").open=false};
 $("#silBtn").onclick=async e=>{e.preventDefault();if(confirm("Kayıtlı tüm ilanlar silinsin mi?")){await cagir("kayitlari_sil");if(aktif)goster(await cagir("sonuc",aktif))}};
 window.bilgi=m=>{const d=document.createElement("div");d.className="kart";d.textContent=m;$("#sonuc").prepend(d);setTimeout(()=>d.remove(),6000)};

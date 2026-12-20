@@ -194,7 +194,7 @@ class AnaActivity : Activity() {
     class Kopru(private val act: AnaActivity) {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
             "kriter_tanimlari", "kriter_kaydet",
-            "aramayi_sil", "arama_gecmisini_temizle")
+            "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
