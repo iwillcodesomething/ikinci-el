@@ -36,19 +36,27 @@ def _ozellikler(html: str) -> str:
 
 
 def arama_ayristir(html: str, taban: str = "https://www.akakce.com/") -> List[Dict]:
-    """Arama sayfası: [{ad, en_dusuk, satici_sayisi, url}] (ürün başına en düşük fiyat)."""
+    """Arama sayfası: [{ad, en_dusuk, satici_sayisi, url, kategori}] (ürün başına en düşük fiyat).
+
+    Her ürün kendi kaydı içinde okunur ('{"code":[0,' ile başlayan parça); bir ürünün adı ile başka bir ürünün
+    adresi karışmasın (1.4.0'da "A7C Body" adı USB hub adresiyle eşleşmişti, K-45)."""
     h = _ozellikler(html)
     urunler, gorulen = [], set()
-    for m in re.finditer(r'\{"code":\[0,(\d+)\],"price":\[0,([\d.]+)\](.*?)"url":\[0,"([^"]+)"\]', h):
-        govde = m.group(3)
-        ad = re.search(r'"name":\[0,"([^"]+)"\]', govde)
-        sayi = re.search(r'"countOfPrices":\[0,(\d+)\]', govde)
-        url = urljoin(taban, m.group(4))
-        if not ad or url in gorulen:
+    for parca in re.split(r'(?=\{"code":\[0,\d+\])', h)[1:]:
+        parca = parca[:3000]
+        fiyat = re.search(r'"price":\[0,([\d.]+)\]', parca)
+        ad = re.search(r'"name":\[0,"([^"]+)"\]', parca)
+        url = re.search(r'"url":\[0,"(/[^"]+-fiyati,\d+\.html)"\]', parca)
+        if not (fiyat and ad and url):
             continue
-        gorulen.add(url)
-        urunler.append({"ad": ad.group(1), "en_dusuk": float(m.group(2)),
-                        "satici_sayisi": int(sayi.group(1)) if sayi else None, "url": url})
+        tam = urljoin(taban, url.group(1))
+        if tam in gorulen:
+            continue
+        gorulen.add(tam)
+        sayi = re.search(r'"countOfPrices":\[0,(\d+)\]', parca)
+        urunler.append({"ad": ad.group(1), "en_dusuk": float(fiyat.group(1)),
+                        "satici_sayisi": int(sayi.group(1)) if sayi else None, "url": tam,
+                        "kategori": url.group(1).strip("/").split("/")[0]})
     return urunler
 
 
@@ -161,9 +169,10 @@ def teklif_degerlendir(t: Dict, oran: float) -> Dict:
 
 # ---------------- eşleştirme ve karar ----------------
 def _grup_ve_uygun(ad: str, sorgu: str) -> Optional[str]:
+    """Ürün adı aranan modelin kendisi mi? Model kelimesi adda tam geçmeli (A7C; "A 7 Port", A7C II, A7CR değil)."""
     from . import teklif
     neden = teklif.eleme_nedeni({"baslik": ad, "model": None}, sorgu)
-    if neden:
+    if neden:  # "Model başlıkta yok" dahil: sıfır üründe model adda yazmalı
         return None
     return teklif.set_turu(ad) if teklif.model_bul(sorgu, teklif.marka_bul(sorgu)) is None else "tek"
 

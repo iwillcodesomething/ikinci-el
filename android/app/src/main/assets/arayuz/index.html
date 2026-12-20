@@ -89,11 +89,11 @@ function dagilim(s){const st=s.istatistik;if(!st||s.liste.length<3)return"";cons
   <div class="lbl" style="left:0;transform:none">${tl(mn)}</div><div class="lbl" style="right:0;left:auto;transform:none">${tl(mx)}</div>
   ${o?`<div class="lbl" style="left:${w(o.fiyat)}%;top:34px;color:var(--uyari)">öneri</div>`:""}</div></div>`}
 function kaynaklar(p){const d=p.kaynak_durumu||[],adet=p.sonuc.kaynaklar||{};const sat=[];
-  for(const ad of ["getmobil","sahibinden","letgo"]){const x=d.find(y=>y.kaynak===ad)||{};const n=adet[ad]||0;
+  for(const ad of ["getmobil","sahibinden","letgo","akakce"]){const x=d.find(y=>y.kaynak===ad)||{};const n=adet[ad]||0;
     const btn=p.tarayici&&p.tarayici[ad]?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(p.tarayici[ad]))})">${ad}'de aç</button>`:"";
-    sat.push(`<div class="kaynak"><div class="genis"><b>${ad}</b> <span class="kucuk">· ${n} ilan</span><div class="kucuk">${kac(x.mesaj||(ad==="getmobil"?"":"Uygulama içi tarayıcıda açın; açtığınız sayfalar okunur."))}</div></div>${btn}</div>`)}
+    sat.push(`<div class="kaynak"><div class="genis"><b>${ad}</b> <span class="kucuk">· ${n} ilan</span><div class="kucuk">${kac(x.mesaj||(ad==="getmobil"||ad==="akakce"?"":"Uygulama içi tarayıcıda açın; açtığınız sayfalar okunur."))}</div></div>${btn}</div>`)}
   return `<div class="kart"><div class="kucuk" style="margin-bottom:8px">Kaynaklar</div><div class="kaynaklar">${sat.join("")}</div></div>`}
-function sifirKart(p){const z=p.sifir;if(!z)return"";const e=z.en_iyi;
+function sifirKart(p){const z=p.sifir;if(!z)return"";if(!z.en_iyi)return z.neden?`<div class="kart kucuk"><b>Sıfırla karşılaştırma:</b> ${kac(z.neden)}</div>`:"";const e=z.en_iyi;
   const plan=x=>x.planlar&&x.planlar.length?x.planlar.map(pl=>pl.bilinen?`${pl.ay} taksit${pl.vade_farki?` (vade farkı %${(pl.vade_farki*100).toFixed(1)})`:" (vade farksız)"} → bugünkü değer ${tl(pl.bugunku_deger)}`:`${pl.ay} taksit (vade farkı yazmıyor)`).join("<br>"):"Taksit bilgisi yok";
   const karar=z.karar==="sifir"?`<span class="rozet ok">Sıfır al</span>`:z.karar==="ikinci_el"?`<span class="rozet">İkinci el al</span>`:"";
   return `<div class="kart"><div class="etiket">Sıfırla karşılaştırma (Akakçe${p.sifir_zaman?", "+kac(p.sifir_zaman.replace("T"," ").slice(0,16)):""})</div>
@@ -111,6 +111,7 @@ function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div clas
   aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
+    if(s.oneri&&(s.okunamayan||[]).length)h+=`<div class="kart kucuk">${s.okunamayan.length} ilan iki kez açıldı ama açıklaması okunamadı (yayından kalkmış ya da sayfa yüklenmemiş olabilir); kesinlik hesabına katılmadı.</div>`;
     if(s.oneri){const n=(s.olasi_birinci_okunmadi||[]).length;h+=n?`<div class="kart uyari">${n} ilanın açıklaması henüz okunmadı ve okununca öneriyi geçebilir. sahibinden'de Otomatik gez bunları açar; öneri o zaman kesinleşir.</div>`:`<div class="kart kucuk">Öneri kesin: açıklaması okunmamış ilanların hiçbiri okununca bile öneriyi geçemez.</div>`}
     if(s.oneri&&s.oneri_dogrulanmadi)h+=`<div class="kart uyari">Bu ilanın açıklaması henüz okunmadı. Almadan önce "İlanı aç" ile açın; açıklama okunur ve puan güncellenir.</div>`;
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");

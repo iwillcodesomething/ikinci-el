@@ -303,31 +303,68 @@ def _sifir_yolu(sorgu: str) -> str:
 
 
 def _sifir_cek(sorgu: str) -> Dict:
-    """Akakçe'den yeni ürün fiyatları (K-44): arama sayfası + eşleşen en ucuz gövde ve kit ürün sayfası.
-    Kibar çekici: robots.txt, 5 sn, 6 saat önbellek. Engel/ağ hatasında sessizce boş döner."""
+    """Akakçe'den yeni ürün fiyatları (K-44, K-45). Kibar çekici: robots.txt, 5 sn, 6 saat önbellek.
+
+    En çok 4 istek: arama sayfası (gövde yoksa bir kez "<sorgu> body" araması) ve doğrulanan en ucuz gövde ile kit
+    ürün sayfası. Ürün adı ve adresi aranan modeli tam içermeli; ürün sayfasındaki ad yeniden doğrulanır."""
     from . import yeni_fiyat
     cek = Cekici(onbellek_dizini=_AYAR["onbellek"])
+    istek = 0
+
+    def ara_sayfa(q):
+        nonlocal istek
+        istek += 1
+        return yeni_fiyat.arama_ayristir(cek.getir(yeni_fiyat.akakce_arama_url(q)))
+
+    def eslesen(liste):
+        g = {}
+        for u in sorted(liste, key=lambda u: u["en_dusuk"]):
+            slug = re.sub(r"^en-ucuz-|-fiyati,\d+\.html$", "", u["url"].rsplit("/", 1)[-1]).replace("-", " ")
+            grup = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
+            if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup:
+                g.setdefault(grup, []).append(u)
+        return g
+
     try:
-        arama = yeni_fiyat.arama_ayristir(cek.getir(yeni_fiyat.akakce_arama_url(sorgu)))
+        arama = ara_sayfa(sorgu)
+        adaylar = eslesen(arama)
+        if "tek" not in adaylar:
+            arama2 = ara_sayfa(f"{sorgu} body")
+            for g, l in eslesen(arama2).items():
+                adaylar.setdefault(g, []).extend(l)
+            arama += arama2
     except Exception as e:  # engel, ağ hatası: sıfır katmanı olmadan devam
-        return {"durum": "hata", "mesaj": f"Akakçe okunamadı: {str(e)[:120]}", "urunler": []}
-    secilen = {}
-    for u in sorted(arama, key=lambda u: u["en_dusuk"]):
-        g = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
-        if g in ("tek", "kit") and g not in secilen:
-            secilen[g] = u
-    urunler = []
-    for g, u in secilen.items():
-        try:
-            d = yeni_fiyat.urun_ayristir(cek.getir(u["url"]), u["url"])
+        veri = {"durum": "hata", "mesaj": f"Akakçe okunamadı: {str(e)[:120]}", "urunler": []}
+        with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False)
+        return veri
+    urunler, notlar = [], []
+    for grup in ("tek", "kit"):
+        for u in adaylar.get(grup, [])[:2]:
+            if istek >= 4:
+                break
+            try:
+                istek += 1
+                d = yeni_fiyat.urun_ayristir(cek.getir(u["url"]), u["url"])
+            except Exception:
+                continue
+            if d.get("ad") and yeni_fiyat._grup_ve_uygun(d["ad"], sorgu) != grup:
+                notlar.append(f"{d['ad'][:60]} aranan ürün değil, atlandı")
+                continue
             d["ad"] = d.get("ad") or u["ad"]
-        except Exception:
-            d = {"ad": u["ad"], "url": u["url"], "teklifler": [
-                {"satici": "Akakçe en düşük", "fiyat": u["en_dusuk"], "kargo": 0.0, "toplam_pesin": u["en_dusuk"],
-                 "metinler": [], "taksitler": []}]}
-        urunler.append(d)
-    veri = {"durum": "tamam", "zaman": datetime.now().isoformat(timespec="seconds"), "urunler": urunler,
-            "arama_urun_sayisi": len(arama)}
+            d["grup"] = grup
+            urunler.append(d)
+            break
+    if urunler:
+        mesaj = f"Sıfır fiyatlar okundu: {', '.join(u['ad'] for u in urunler)}."
+    elif arama:
+        mesaj = (f"Akakçe'de {len(arama)} ürün çıktı ama hiçbiri aranan modelin kendisi değil "
+                 f"(farklı sürüm, aksesuar ya da başka ürün); sıfır fiyat bulunamadı.")
+    else:
+        mesaj = "Akakçe'de bu arama için ürün bulunamadı."
+    veri = {"durum": "tamam" if urunler else "bulunamadi", "mesaj": mesaj, "notlar": notlar,
+            "zaman": datetime.now().isoformat(timespec="seconds"), "urunler": urunler,
+            "arama_urun_sayisi": len(arama), "istek": istek}
     with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
     return veri
@@ -341,6 +378,20 @@ def _sifir_oku(sorgu: str) -> Dict:
         return {}
 
 
+def _sifir_karsilastir(sonuc: Dict, sifir: Dict, sorgu: str) -> Dict:
+    """Karşılaştırma ya da neden yapılamadığı (sessiz boş dönmez, K-45)."""
+    from . import yeni_fiyat
+    if not sifir:
+        return {"karar": None, "neden": "Sıfır fiyatlar henüz okunmadı; Ara'ya basınca Akakçe okunur."}
+    if not sifir.get("urunler"):
+        return {"karar": None, "neden": sifir.get("mesaj") or "Sıfır fiyat bulunamadı."}
+    k = yeni_fiyat.karsilastir(sonuc, sifir["urunler"], sorgu, json.loads(ayar_oku()))
+    if not k:
+        grup = (sonuc.get("oneri") or {}).get("grup_adi", "aynı grup")
+        return {"karar": None, "neden": f"Akakçe'de önerinin grubunda ({grup}) sıfır ürün bulunamadı."}
+    return k
+
+
 def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     from . import yeni_fiyat
     depo = _depo()
@@ -348,13 +399,12 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
-    sonuc = teklif.degerlendir(ilanlar, sorgu)
+    sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu))
     sifir = _sifir_oku(sorgu)
     return {
         "sorgu": sorgu,
         "sonuc": sonuc,
-        "sifir": yeni_fiyat.karsilastir(sonuc, sifir.get("urunler") or [], sorgu, json.loads(ayar_oku()))
-        if sifir.get("urunler") else None,
+        "sifir": _sifir_karsilastir(sonuc, sifir, sorgu),
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
@@ -385,8 +435,7 @@ def ara(sorgu: str) -> str:
         except EngelHatasi as e:
             durum.append({"kaynak": "getmobil", "durum": "engel", "mesaj": str(e)})
     s0 = _sifir_cek(sorgu)
-    durum.append({"kaynak": "akakce", "durum": s0.get("durum"),
-                  "mesaj": s0.get("mesaj") or f"Sıfır fiyatlar okundu ({len(s0.get('urunler') or [])} ürün sayfası)."})
+    durum.append({"kaynak": "akakce", "durum": s0.get("durum"), "mesaj": s0.get("mesaj")})
     for ad in TARAYICI_SITELERI:
         durum.append({"kaynak": ad, "durum": "tarayici",
                       "mesaj": "Bot koruması var; aramayı uygulama içi tarayıcıda açın, açtığınız sayfalar okunur."})
@@ -489,6 +538,28 @@ def _sahibinden_sonraki(url: str, kart_sayisi: int, yeni: int, fiyat_alt: int = 
 DETAY_BUTCESI = 40        # bir taramada en çok ilan sayfası: olası birinci kalmayana kadar açılır, bu sert sınırdır (K-42, K-43)
 
 
+OKUNAMADI_DENEME = 2      # açıklaması iki açılışta da okunamayan ilan "okunamadı" sayılır (yayından kalkmış olabilir)
+
+
+def _okunamayanlar(s: Dict, sayilar: Dict[str, int]) -> List[str]:
+    """Olası birinciler içinde iki kez açılıp açıklaması okunamayanlar; olası listesinden çıkarılıp ayrı bildirilir."""
+    harita = {k["id"]: k for k in s["liste"]}
+    return [i for i in s.get("olasi_birinci_okunmadi") or []
+            if sayilar.get(harita[i].get("url") or "", 0) >= OKUNAMADI_DENEME]
+
+
+def _olasi_duzelt(s: Dict) -> Dict:
+    depo = _depo()
+    try:
+        sayilar = depo.ziyaret_sayilari()
+    finally:
+        depo.kapat()
+    okunamayan = set(_okunamayanlar(s, sayilar))
+    s["okunamayan"] = sorted(okunamayan)
+    s["olasi_birinci_okunmadi"] = [i for i in s.get("olasi_birinci_okunmadi") or [] if i not in okunamayan]
+    return s
+
+
 def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
     """Detayı okunmadan önerilemeyecek ilanlar (K-41, sınır hesabı):
     önce öneri, en iyi set ve en ucuz ilan; sonra detay okununca kendi grubunda birinci olabilecekler
@@ -497,9 +568,13 @@ def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
     try:
         ilanlar = depo.ilanlar()
         acilan = depo.son_ziyaretler(24)
+        sayilar = depo.ziyaret_sayilari()
     finally:
         depo.kapat()
     s = teklif.degerlendir(ilanlar, sorgu)
+    # Açılıp açıklaması okunamayan ilan (sayfa geç yüklendi, doğrulama araya girdi) bir kez daha denenir
+    aciklamali = {i["url"] for i in ilanlar if (i.get("aciklama") or "").strip() and i.get("url")}
+    acilan = {u for u in acilan if u in aciklamali or sayilar.get(u, 0) >= OKUNAMADI_DENEME}
     harcanan = tarama_istatistigi(sorgu).get("detay_istegi", 0)
     adet = max(0, min(adet, DETAY_BUTCESI - harcanan))
     if not adet:
@@ -597,7 +672,19 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
         if not sonraki and sorgu:
             detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
         if sorgu:
-            _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or (None if sonraki else "Liste sayfaları bitti"))
+            fiyatlar = _aday_fiyatlari(sorgu, hamlar)
+            sayfa_ozeti = {"siralama_istendi": "price_asc" in url, "aday": len(fiyatlar),
+                           "en_dusuk": min(fiyatlar) if fiyatlar else None, "en_yuksek": max(fiyatlar) if fiyatlar else None}
+            bitis = None
+            if not durma and not sonraki:
+                bitis = "Liste sayfaları bitti"
+                onceki = tarama_istatistigi(sorgu).get("sayfalar") or []
+                minler = [x["en_dusuk"] for x in onceki + [sayfa_ozeti] if x.get("en_dusuk")]
+                if len(minler) >= 2 and any(b < a * 0.97 for a, b in zip(minler, minler[1:])):
+                    # Artan sıralamada her sayfanın en ucuzu bir öncekinden ucuz olamaz
+                    bitis += ("; site fiyata göre sıralamayı uygulamadı (sayfaların en ucuz fiyatları artmıyor), "
+                              "bu yüzden erken durulamadı")
+            _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or bitis, sayfa=sayfa_ozeti)
     elif tur == "ilan":
         _istatistik_ekle(None, detay=1)
         # Detay okununca öneri değişmiş olabilir: yeni öneri ve olası birinciler de okunmadıysa sıraya girer
@@ -620,6 +707,23 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
 ERKEN_DURMA_KATSAYI = 1.15  # fiyata göre artan listede medyanın %15 üstüne geçilince sayfalama durur
 
 
+def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[float]:
+    """Sayfadaki, aranan ürünün gövde/tek ürün ilanlarının fiyatları. Aksesuar, II, kapora ya da kit fiyatı
+    "bu sayfa hâlâ ucuz" sanılıp erken durmayı engellemesin (K-43)."""
+    fiyatlar = []
+    for h in hamlar:
+        f = teklif.normalize_fiyat(h)
+        if not f or f < alt:
+            continue
+        neden = teklif.eleme_nedeni({"baslik": h.get("baslik") or "", "model": None}, sorgu)
+        if neden and neden != teklif.BELIRSIZ:
+            continue
+        if teklif.set_turu(h.get("baslik") or "") != "tek":
+            continue
+        fiyatlar.append(f)
+    return fiyatlar
+
+
 def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     """Branch-and-bound: okunmamış daha pahalı ilanlar detayla en iyi durumda bile birinciyi geçemiyorsa dur."""
     depo = _depo()
@@ -630,20 +734,7 @@ def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     st = s.get("istatistik")
     if not st or s["ilan_sayisi"] < 8 or not s.get("oneri"):
         return None
-    # Yalnızca aranan ürüne uyan ilanların fiyatı sayılır: sayfadaki aksesuar, II veya kapora fiyatı
-    # "bu sayfa hâlâ ucuz" sanılıp erken durmayı engellemesin (K-43).
-    alt = st["medyan"] * teklif.DUSUK_FIYAT_ORANI
-    sayfa = []
-    for h in sayfa_hamlari:
-        f = teklif.normalize_fiyat(h)
-        if not f or f < alt:
-            continue
-        neden = teklif.eleme_nedeni({"baslik": h.get("baslik") or "", "model": None}, sorgu)
-        if neden and neden != teklif.BELIRSIZ:
-            continue
-        if teklif.set_turu(h.get("baslik") or "") != "tek":
-            continue
-        sayfa.append(f)
+    sayfa = _aday_fiyatlari(sorgu, sayfa_hamlari, st["medyan"] * teklif.DUSUK_FIYAT_ORANI)
     if not sayfa:
         return None
     en_ucuz_bu_sayfa = min(sayfa)
@@ -661,7 +752,8 @@ def _istatistik_yolu() -> str:
     return os.path.join(os.path.dirname(_AYAR["db"]), "taramalar.json")
 
 
-def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma: str = None) -> None:
+def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma: str = None,
+                     sayfa: Dict = None) -> None:
     """K-39 ölçüm: arama başına istek sayısı, okunan ilan ve durma nedeni (dışa aktarıma eklenir)."""
     try:
         with open(_istatistik_yolu(), encoding="utf-8") as f:
@@ -687,6 +779,8 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
     a["okunan_ilan"] += ilan
     if durma:
         a["durma_nedeni"] = durma
+    if sayfa:
+        a.setdefault("sayfalar", []).append(sayfa)
     a["son"] = datetime.now().isoformat(timespec="seconds")
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
@@ -741,15 +835,16 @@ def disa_aktar(sorgu: str) -> str:
     veri = aktarim.disa_aktar(ilanlar, sorgu or "")
     from . import yeni_fiyat
     sifir = _sifir_oku(sorgu or "")
-    veri["sifir_karsilastirma"] = yeni_fiyat.karsilastir(teklif.degerlendir(ilanlar, sorgu or ""), sifir.get("urunler") or [],
-                                                        sorgu or "", json.loads(ayar_oku())) if sifir.get("urunler") else None
+    veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or ""), sifir, sorgu or "")
     veri["sifir_ham"] = sifir or None
     veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
     s = teklif.degerlendir(ilanlar, sorgu or "")
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
         # Durma nedeni tarama sırasında yazıldı; önerinin güncel puanını göster
         veri["tarama"]["durma_nedeni"] = re.sub(r"\(öneri \d+\)", f"(öneri {s['oneri']['puan']})", veri["tarama"]["durma_nedeni"])
+    s = _olasi_duzelt(s)
     veri["tarama"]["olasi_birinci_okunmadi"] = len(s.get("olasi_birinci_okunmadi") or [])
+    veri["tarama"]["okunamayan"] = len(s.get("okunamayan") or [])
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
     os.makedirs(dizin, exist_ok=True)
     ad = re.sub(r"[^\w-]+", "-", (sorgu or "tum-kayitlar").lower()).strip("-") or "tum-kayitlar"

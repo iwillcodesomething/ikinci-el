@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS ziyaretler (
     url TEXT PRIMARY KEY,
     zaman TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ziyaret_sayac (
+    url TEXT PRIMARY KEY,
+    sayi INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -104,6 +108,10 @@ class Depo:
         """Otomatik gezmede açılan sayfa (K-38: aynı sayfa 24 saat içinde yeniden açılmaz)."""
         with self.db:
             self.db.execute("INSERT OR REPLACE INTO ziyaretler VALUES (?,?)", (url, zaman or simdi()))
+            self.db.execute("INSERT INTO ziyaret_sayac VALUES (?,1) ON CONFLICT(url) DO UPDATE SET sayi=sayi+1", (url,))
+
+    def ziyaret_sayilari(self) -> Dict[str, int]:
+        return {r["url"]: r["sayi"] for r in self.db.execute("SELECT url, sayi FROM ziyaret_sayac")}
 
     def son_ziyaretler(self, saat: float = 24) -> set:
         from datetime import timedelta
