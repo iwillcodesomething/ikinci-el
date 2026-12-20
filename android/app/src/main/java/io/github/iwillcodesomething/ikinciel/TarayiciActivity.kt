@@ -324,6 +324,7 @@ class TarayiciActivity : Activity() {
         }
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val calisiyordu = otomatik
+        if (calisiyordu) Yedek.al(this) // okunan açıklamalar kaldır-kur sonrası da geri yüklenebilsin
         otomatik = false
         gecisBekliyor = false
         kuyruk.clear()

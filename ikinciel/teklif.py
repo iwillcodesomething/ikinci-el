@@ -310,7 +310,7 @@ def _nesil(metin: str) -> str:
     metin = re.sub(r"\b([a-z]+\d+[a-z]+?)(ii|iii|iv|[2-5])(?![\w])", degis, metin)
     # ayrık: "a7c 2" (arkasından rakam/mm/gb gelmezse), "a7c ii", "a7c mark ii"
     metin = re.sub(r"\b([a-z]+\d+[a-z]+)[\s\-]+" + _NESIL +
-                   r"(?![\w.,])(?!\s*(mm|gb|tb|adet|yil|ay|x\b))", degis, metin)
+                   r"(?![\w.,])(?!\s*(mm|gb|tb|adet|yil|ay|x\b|inc|inç|in\b|mp|\"|cm|kg|gun))", degis, metin)
     return metin
 
 
@@ -566,6 +566,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
     setler = grup_fiyat["kit"] + grup_fiyat["ek_lens"]
 
     kopyalar = supheli.kopya_haritasi(adaylar)
+    ilan_nolari = [int(m.group(1)) for i in adaylar for m in [re.search(r"-(\d{6,12})/detay", i.get("url") or "")] if m]
     kartlar = []
     for i in adaylar:
         maddeler = ozellik_puanlari(i)
@@ -615,7 +616,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         # şüphe: fiyat kuralı için aykırılık bilgisi
         i["aykiri"] = "dusuk" if (fark is not None and fark <= -0.35) else None
         i["indirim"] = -fark if fark is not None else None
-        sup = supheli.degerlendir(i, kopyalar)
+        sup = supheli.degerlendir(i, kopyalar, ilan_nolari)
         sup_bulgu = [b for b in sup["bulgular"] if b["kural"] != "aciklama"]
         sup_skor = min(100, sum(b["puan"] for b in sup_bulgu))
         if sup_skor:

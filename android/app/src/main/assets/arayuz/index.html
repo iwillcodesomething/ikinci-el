@@ -96,7 +96,7 @@ function kaynaklar(p){const d=p.kaynak_durumu||[],adet=p.sonuc.kaynaklar||{};con
 function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div class="kart bos">${kac(p.hata)}</div>`;return}
   if(p.tarayicida_ac){Motor.ac(p.tarayicida_ac);return}
   aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
-  if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.</div>`}
+  if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
     if(s.oneri&&s.oneri_dogrulanmadi)h+=`<div class="kart uyari">Bu ilanın açıklaması henüz okunmadı. Almadan önce "İlanı aç" ile açın; açıklama okunur ve puan güncellenir.</div>`;
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");

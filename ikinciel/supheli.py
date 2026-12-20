@@ -47,6 +47,28 @@ def kalip_kurallari(ilan: Dict) -> List[Dict]:
     return bulgular
 
 
+SABLON_PARCALARI = [r"\b\d{1,2}(?:[.,]\d)?\s*in[cç]\b", r"\b\d{2}\s*-\s*\d{2}\s*mp\b", r"\b(var|yok)\b",
+                    r"acele\s*edin|son\s*alan\s*kazan|toptan|s[iı]n[iı]rl[iı]\s*say[iı]da|son\s*\d\s*g[uü]n|f[iı]rsat\b"]
+
+
+def sablon_kurallari(ilan: Dict, ilan_nolari: Optional[List[int]] = None) -> List[Dict]:
+    """Başlığı sitenin özellik değerlerinden kurulmuş şablon ilan ("3 İnç Var Acele edin! 24 - 25 MP Fırsat") ve
+    benzerlerinden çok eski ilan numarası: sahte/tuzak ilan olabilir (K-43)."""
+    b = katla(ilan.get("baslik") or "")
+    eslesen = sum(1 for d in SABLON_PARCALARI if re.search(d, b))
+    bulgular = []
+    if eslesen >= 2:
+        bulgular.append({"kural": "sablon", "puan": 50,
+                         "gerekce": "Başlık özellik değerlerinden ve acele ettirici kalıplardan oluşuyor; şablon/sahte ilan olabilir."})
+    no = re.search(r"-(\d{6,12})/detay", ilan.get("url") or "")
+    if no and ilan_nolari and len(ilan_nolari) >= 8:
+        from statistics import median as _med
+        if int(no.group(1)) < 0.75 * _med(ilan_nolari):
+            bulgular.append({"kural": "sablon", "puan": 15 if not eslesen else 25,
+                             "gerekce": "İlan numarası benzerlerinden çok eski; yıllardır yayında duran ilan olabilir."})
+    return bulgular
+
+
 def celiski_kurallari(ilan: Dict) -> List[Dict]:
     baslik, aciklama = ilan.get("baslik") or "", ilan.get("aciklama") or ""
     if not aciklama:
@@ -107,8 +129,9 @@ def kopya_haritasi(ilanlar: List[Dict], fotolar: Optional[Dict[str, List[int]]] 
     return {iid: [max(b, key=lambda x: x["puan"])] for iid, b in harita.items()}
 
 
-def degerlendir(ilan: Dict, kopyalar: Optional[Dict[str, List[Dict]]] = None) -> Dict:
-    bulgular = fiyat_kurallari(ilan) + kalip_kurallari(ilan) + celiski_kurallari(ilan)
+def degerlendir(ilan: Dict, kopyalar: Optional[Dict[str, List[Dict]]] = None,
+                ilan_nolari: Optional[List[int]] = None) -> Dict:
+    bulgular = fiyat_kurallari(ilan) + kalip_kurallari(ilan) + celiski_kurallari(ilan) + sablon_kurallari(ilan, ilan_nolari)
     bulgular += (kopyalar or {}).get(ilan["id"], [])
     skor = min(100, sum(b["puan"] for b in bulgular))
     return {"skor": skor, "seviye": seviye(skor), "bulgular": bulgular}

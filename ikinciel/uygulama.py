@@ -397,7 +397,7 @@ def _sahibinden_sonraki(url: str, kart_sayisi: int, yeni: int, fiyat_alt: int = 
                       price_min=fiyat_alt if fiyat_alt and "price_min" not in q else None)
 
 
-DETAY_BUTCESI = 15        # arama başına en çok ilan sayfası (K-41)
+DETAY_BUTCESI = 40        # bir taramada en çok ilan sayfası: olası birinci kalmayana kadar açılır, bu sert sınırdır (K-42, K-43)
 
 
 def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
@@ -498,13 +498,15 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
             sonraki = None
         elif k.ad == "sahibinden":
             if sonraki:
-                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU, price_min=alt)
+                # Sitenin "sonraki" bağlantısı sıralama parametresini düşürebilir: fiyata göre artan sıra korunur (K-43)
+                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU, price_min=alt,
+                                     sorting="price_asc" if "price_asc" in url else None)
             else:
                 sonraki = _sahibinden_sonraki(url, len(hamlar), s["yeni"] + s["fiyat_degisti"], alt)
             if sonraki and sonraki in _ziyaretler():
                 sonraki = None
         if not sonraki and sorgu:
-            detaylar = _detay_sirasi(sorgu, host)
+            detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
         if sorgu:
             _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or (None if sonraki else "Liste sayfaları bitti"))
     elif tur == "ilan":
@@ -512,7 +514,8 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
         # Detay okununca öneri değişmiş olabilir: yeni öneri ve olası birinciler de okunmadıysa sıraya girer
         son = _son_sorgu()
         if son:
-            detaylar = _detay_sirasi(son, urlparse(url).netloc, adet=3)
+            # Tüm olası birinciler döner; uygulama kuyruğunda olanları atlar (yalnızca ilk 3'ü dönünce kuyruk büyümüyordu)
+            detaylar = _detay_sirasi(son, urlparse(url).netloc, adet=DETAY_BUTCESI)
     if tur == "liste":
         mesaj = f"Bu sayfadan {okunan} ilan okundu ({k.ad} toplam {toplam})."
     else:
@@ -538,8 +541,20 @@ def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     st = s.get("istatistik")
     if not st or s["ilan_sayisi"] < 8 or not s.get("oneri"):
         return None
-    sayfa = [teklif.normalize_fiyat(h) for h in sayfa_hamlari]
-    sayfa = [f for f in sayfa if f]
+    # Yalnızca aranan ürüne uyan ilanların fiyatı sayılır: sayfadaki aksesuar, II veya kapora fiyatı
+    # "bu sayfa hâlâ ucuz" sanılıp erken durmayı engellemesin (K-43).
+    alt = st["medyan"] * teklif.DUSUK_FIYAT_ORANI
+    sayfa = []
+    for h in sayfa_hamlari:
+        f = teklif.normalize_fiyat(h)
+        if not f or f < alt:
+            continue
+        neden = teklif.eleme_nedeni({"baslik": h.get("baslik") or "", "model": None}, sorgu)
+        if neden and neden != teklif.BELIRSIZ:
+            continue
+        if teklif.set_turu(h.get("baslik") or "") != "tek":
+            continue
+        sayfa.append(f)
     if not sayfa:
         return None
     en_ucuz_bu_sayfa = min(sayfa)
@@ -568,7 +583,16 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
     if not sorgu:
         return
     veri["son_sorgu"] = sorgu
-    a = veri["aramalar"].setdefault(sorgu, {"liste_istegi": 0, "detay_istegi": 0, "okunan_ilan": 0, "durma_nedeni": None})
+    a = veri["aramalar"].get(sorgu)
+    if a and a.get("son"):
+        # 2 saatten eski kayıt önceki taramaya aittir: sayaçlar (ve detay bütçesi) yeni tarama için sıfırlanır
+        try:
+            if (datetime.now() - datetime.fromisoformat(a["son"])).total_seconds() > 7200:
+                a = None
+        except ValueError:
+            a = None
+    if not a:
+        a = veri["aramalar"][sorgu] = {"liste_istegi": 0, "detay_istegi": 0, "okunan_ilan": 0, "durma_nedeni": None}
     a["liste_istegi"] += liste
     a["detay_istegi"] += detay
     a["okunan_ilan"] += ilan
@@ -643,6 +667,20 @@ def disa_aktar(sorgu: str) -> str:
     with open(yol_csv, "w", encoding="utf-8", newline="") as f:
         f.write(aktarim.csv_metni(veri))
     return _json({"dosyalar": [yol_json, yol_csv], "kayit": len(veri["kayitlar"]) + len(veri["diger_ilanlar"])})
+
+
+def yedek_metni() -> str:
+    """Tüm kayıtlı ilanların (açıklamalar dahil) yedeği; uygulama bunu İndirilenler/ikinci-el klasörüne yazar.
+    Geçici imzalı sürümde güncelleme için kaldır-kur gerekince okunmuş açıklamalar kaybolmasın (K-43)."""
+    from . import aktarim
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    if not ilanlar:
+        return ""
+    return json.dumps(aktarim.disa_aktar(ilanlar, ""), ensure_ascii=False)
 
 
 def ice_aktar(metin: str) -> str:
