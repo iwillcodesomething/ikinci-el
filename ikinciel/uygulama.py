@@ -556,6 +556,14 @@ def _olasi_duzelt(s: Dict) -> Dict:
         depo.kapat()
     okunamayan = set(_okunamayanlar(s, sayilar))
     s["okunamayan"] = sorted(okunamayan)
+    # K-46: öneri ancak sitedeki ilanların hepsi görüldüyse kesin sayılır
+    ist = tarama_istatistigi(s.get("sorgu") or "")
+    gorulen, toplam = len(ist.get("gorulen") or []), ist.get("site_toplam")
+    s["gorulen_ilan"], s["site_toplam"] = gorulen, toplam
+    if ist.get("sayfalama_hatasi") or (toplam and gorulen < 0.9 * toplam):
+        s["kesin_degil"] = (f"Sitede {toplam} ilan var, {gorulen} tanesi görüldü; " if toplam else "") + \
+            ("sayfalama çalışmadığı için kalanlar okunmadı. " if ist.get("sayfalama_hatasi") else "") + \
+            "Öneri görülen ilanlar arasında en iyisi; kesin değil."
     s["olasi_birinci_okunmadi"] = [i for i in s.get("olasi_birinci_okunmadi") or [] if i not in okunamayan]
     return s
 
@@ -656,8 +664,29 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
         if sonraki and urlparse(sonraki).netloc != host:
             sonraki = None
         durma = None
-        if k.ad == "sahibinden" and sorgu and "price_asc" in url:
+        # K-46: sayfalama doğrulaması. Önceki bir sayfayla büyük ölçüde aynı ilanları gösteren sayfa, sitenin sayfa
+        # parametresini uygulamadığını gösterir; "liste bitti" değil, sayfalama hatasıdır.
+        kimlikler = sorted({_ilan_no(h.get("url")) for h in hamlar if h.get("url")} - {None})
+        sayfalama_hatasi = False
+        if sorgu and kimlikler:
+            kumeler = tarama_istatistigi(sorgu).get("sayfa_kumeleri") or {}
+            if isinstance(kumeler, list):
+                kumeler = {}
+            bu = _sayfa_anahtari(url)
+            for adres, onceki in kumeler.items():
+                # Aynı sayfanın yeniden okunması (yükleme, kaydırma) tekrar sayılmaz; yalnızca başka bir sayfa adresi
+                if adres != bu and len(kimlikler) >= 5 and len(set(onceki) & set(kimlikler)) >= 0.8 * len(kimlikler):
+                    sayfalama_hatasi = True
+                    durma = ("Sayfalama çalışmadı: bu sayfa önceki bir sayfayla aynı ilanları gösterdi (site sayfa "
+                             "parametresini uygulamadı); kalan ilanlar için listede aşağı inip sonraki sayfayı siz açın")
+                    break
+        siralama_yok = bool(sorgu) and "price_asc" in url and _siralama_uygulanmadi(sorgu, hamlar)
+        if not durma and k.ad == "sahibinden" and sorgu and "price_asc" in url and not siralama_yok:
             durma = _erken_durma(sorgu, hamlar, k.ad)
+        if not durma and siralama_yok and \
+                len(tarama_istatistigi(sorgu).get("sayfalar") or []) + 1 >= SIRASIZ_SAYFA_SINIRI:
+            durma = (f"Site fiyata göre sıralamayı uygulamadı; erken durma kapalıydı ve {SIRASIZ_SAYFA_SINIRI} "
+                     "sayfa okundu (sınır)")
         if durma:
             sonraki = None
         elif k.ad == "sahibinden":
@@ -675,16 +704,18 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
             fiyatlar = _aday_fiyatlari(sorgu, hamlar)
             sayfa_ozeti = {"siralama_istendi": "price_asc" in url, "aday": len(fiyatlar),
                            "en_dusuk": min(fiyatlar) if fiyatlar else None, "en_yuksek": max(fiyatlar) if fiyatlar else None}
+            sayfa_ozeti["siralama_uygulandi"] = not siralama_yok if "price_asc" in url else None
             bitis = None
             if not durma and not sonraki:
                 bitis = "Liste sayfaları bitti"
-                onceki = tarama_istatistigi(sorgu).get("sayfalar") or []
-                minler = [x["en_dusuk"] for x in onceki + [sayfa_ozeti] if x.get("en_dusuk")]
-                if len(minler) >= 2 and any(b < a * 0.97 for a, b in zip(minler, minler[1:])):
-                    # Artan sıralamada her sayfanın en ucuzu bir öncekinden ucuz olamaz
-                    bitis += ("; site fiyata göre sıralamayı uygulamadı (sayfaların en ucuz fiyatları artmıyor), "
-                              "bu yüzden erken durulamadı")
-            _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or bitis, sayfa=sayfa_ozeti)
+                if siralama_yok:
+                    bitis += ("; site fiyata göre sıralamayı uygulamadı, bu yüzden erken durma kapalıydı ve "
+                              "bütün sayfalar okundu")
+            sayfa_ozeti["ilan"] = len(kimlikler)
+            sayfa_ozeti["adres"] = urlparse(url).path + ("?" + urlparse(url).query if urlparse(url).query else "")
+            _istatistik_ekle(sorgu, liste=1, ilan=okunan, durma=durma or bitis, sayfa=sayfa_ozeti,
+                             kimlikler=kimlikler, sayfa_anahtari=_sayfa_anahtari(url), sayfalama_hatasi=sayfalama_hatasi,
+                             site_toplam=_site_toplam(html), baglantilar=_sayfalama_baglantilari(html, url))
     elif tur == "ilan":
         _istatistik_ekle(None, detay=1)
         # Detay okununca öneri değişmiş olabilir: yeni öneri ve olası birinciler de okunmadıysa sıraya girer
@@ -707,10 +738,32 @@ def sayfa_oku(sayfa_html: str, url: str) -> str:
 ERKEN_DURMA_KATSAYI = 1.15  # fiyata göre artan listede medyanın %15 üstüne geçilince sayfalama durur
 
 
+SIRASIZ_SAYFA_SINIRI = 10   # sıralama uygulanmıyorsa erken durma kapanır; en çok bu kadar liste sayfası okunur
+
+
+def _siralama_uygulanmadi(sorgu: str, hamlar: List[Dict]) -> bool:
+    """Fiyata göre artan sıralama istendi ama site uygulamadı mı (K-46)?
+    Sayfa içinde: vitrin ilanları (ilk 3) dışındaki fiyatların çoğu artan sırada değilse.
+    Sayfalar arasında: bir sayfanın en ucuz adayı öncekinin en ucuzundan belirgin ucuzsa."""
+    fiyatlar = [teklif.normalize_fiyat(h) for h in hamlar[3:]]
+    fiyatlar = [f for f in fiyatlar if f]
+    if len(fiyatlar) >= 8:
+        artan = sum(1 for a, b in zip(fiyatlar, fiyatlar[1:]) if b >= a * 0.99)
+        if artan < 0.7 * (len(fiyatlar) - 1):
+            return True
+    bu = _aday_fiyatlari(sorgu, hamlar)
+    onceki = [x for x in tarama_istatistigi(sorgu).get("sayfalar") or [] if x.get("en_dusuk")]
+    if bu and onceki and any(x.get("siralama_uygulandi") is False for x in onceki):
+        return True
+    if bu and onceki and min(bu) < onceki[-1]["en_dusuk"] * 0.97:
+        return True
+    return False
+
+
 def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[float]:
     """Sayfadaki, aranan ürünün gövde/tek ürün ilanlarının fiyatları. Aksesuar, II, kapora ya da kit fiyatı
     "bu sayfa hâlâ ucuz" sanılıp erken durmayı engellemesin (K-43)."""
-    fiyatlar = []
+    adaylar = []
     for h in hamlar:
         f = teklif.normalize_fiyat(h)
         if not f or f < alt:
@@ -720,7 +773,20 @@ def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[floa
             continue
         if teklif.set_turu(h.get("baslik") or "") != "tek":
             continue
-        fiyatlar.append(f)
+        adaylar.append((f, teklif.kategori(h)))
+    # K-46: sayfanın baskın kategorisi dışındakiler (ör. monitör standı) ve medyanın %30'unun altı aday sayılmaz
+    sayac: Dict[str, int] = {}
+    for _, k in adaylar:
+        if k:
+            sayac[k] = sayac.get(k, 0) + 1
+    if sayac:
+        baskin = max(sayac, key=sayac.get)
+        if sayac[baskin] >= 0.6 * sum(sayac.values()):
+            adaylar = [(f, k) for f, k in adaylar if not k or k == baskin]
+    fiyatlar = sorted(f for f, _ in adaylar)
+    if len(fiyatlar) >= 5:
+        medyan = fiyatlar[len(fiyatlar) // 2]
+        fiyatlar = [f for f in fiyatlar if f >= 0.3 * medyan]
     return fiyatlar
 
 
@@ -752,8 +818,49 @@ def _istatistik_yolu() -> str:
     return os.path.join(os.path.dirname(_AYAR["db"]), "taramalar.json")
 
 
+def _ilan_no(url):
+    """İlan numarası (sahibinden adresinin sonundaki sayı) ya da adresin kendisi."""
+    if not url:
+        return None
+    m = re.search(r"-(\d{6,12})(?:/detay)?/?$", urlparse(url).path)
+    return m.group(1) if m else urlparse(url).path
+
+
+def _sayfa_anahtari(url: str) -> str:
+    """Bir liste sayfasının kimliği: yol + sıralı sorgu parametreleri (sayfa/sıralama dahil)."""
+    p = urlparse(url)
+    return p.path + "?" + "&".join(sorted(p.query.split("&"))) if p.query else p.path
+
+
+def _site_toplam(html: str):
+    """Sitenin gösterdiği toplam ilan sayısı: mobilde "83 ilan", masaüstünde "aramanızda 83 ilan bulundu"."""
+    for desen in (r"aramanızda\s*(?:<[^>]+>\s*)*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan",
+                  r">\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan\s*(?:bulundu\s*)?<"):
+        m = re.search(desen, html, re.I)
+        if m:
+            return int(m.group(1).replace(".", ""))
+    return None
+
+
+def _sayfalama_baglantilari(html: str, url: str) -> List[str]:
+    """Tanı için: sayfadaki sayfalama/sıralama bağlantıları (yalnızca yol ve sorgu; kişisel veri yok)."""
+    sonuc = []
+    for href in re.findall(r'href="([^"#]+)"', html):
+        h = _html.unescape(href)
+        if re.search(r"paging|page=|sayfa=|offset|sorting|siralama", h, re.I):
+            p = urlparse(h)
+            yol = p.path + ("?" + p.query if p.query else "")
+            if yol not in sonuc:
+                sonuc.append(yol)
+        if len(sonuc) >= 12:
+            break
+    return sonuc
+
+
 def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma: str = None,
-                     sayfa: Dict = None) -> None:
+                     sayfa: Dict = None, kimlikler: List[str] = None, sayfa_anahtari: str = None,
+                     sayfalama_hatasi: bool = False,
+                     site_toplam: int = None, baglantilar: List[str] = None) -> None:
     """K-39 ölçüm: arama başına istek sayısı, okunan ilan ve durma nedeni (dışa aktarıma eklenir)."""
     try:
         with open(_istatistik_yolu(), encoding="utf-8") as f:
@@ -774,13 +881,33 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
             a = None
     if not a:
         a = veri["aramalar"][sorgu] = {"liste_istegi": 0, "detay_istegi": 0, "okunan_ilan": 0, "durma_nedeni": None}
+    son_sayfa = (a.get("sayfalar") or [{}])[-1]
+    if sayfa and sayfa.get("adres") and son_sayfa.get("adres") == sayfa.get("adres"):
+        liste = 0                      # aynı sayfa yeniden okundu (yeni istek yok)
     a["liste_istegi"] += liste
     a["detay_istegi"] += detay
     a["okunan_ilan"] += ilan
     if durma:
         a["durma_nedeni"] = durma
     if sayfa:
-        a.setdefault("sayfalar", []).append(sayfa)
+        sayfalar = a.setdefault("sayfalar", [])
+        if sayfalar and sayfa.get("adres") and sayfalar[-1].get("adres") == sayfa.get("adres"):
+            sayfalar[-1] = sayfa          # aynı sayfanın yeniden okunması: özet güncellenir, yeni sayfa sayılmaz
+        else:
+            sayfalar.append(sayfa)
+    if kimlikler:
+        kumeler = a.get("sayfa_kumeleri")
+        if not isinstance(kumeler, dict):
+            kumeler = a["sayfa_kumeleri"] = {}
+        anahtar = sayfa_anahtari or str(len(kumeler))
+        kumeler[anahtar] = sorted(set(kumeler.get(anahtar) or []) | set(kimlikler))
+        a["gorulen"] = sorted(set(a.get("gorulen") or []) | set(kimlikler))
+    if sayfalama_hatasi:
+        a["sayfalama_hatasi"] = True
+    if site_toplam:
+        a["site_toplam"] = max(site_toplam, a.get("site_toplam") or 0)
+    if baglantilar and not a.get("sayfalama_baglantilari"):
+        a["sayfalama_baglantilari"] = baglantilar
     a["son"] = datetime.now().isoformat(timespec="seconds")
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
@@ -845,6 +972,10 @@ def disa_aktar(sorgu: str) -> str:
     s = _olasi_duzelt(s)
     veri["tarama"]["olasi_birinci_okunmadi"] = len(s.get("olasi_birinci_okunmadi") or [])
     veri["tarama"]["okunamayan"] = len(s.get("okunamayan") or [])
+    veri["tarama"]["gorulen_ilan"] = s.get("gorulen_ilan")
+    veri["tarama"]["kesin_degil"] = s.get("kesin_degil")
+    veri["tarama"].pop("sayfa_kumeleri", None)
+    veri["tarama"]["gorulen"] = len(veri["tarama"].get("gorulen") or [])
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "disa")
     os.makedirs(dizin, exist_ok=True)
     ad = re.sub(r"[^\w-]+", "-", (sorgu or "tum-kayitlar").lower()).strip("-") or "tum-kayitlar"

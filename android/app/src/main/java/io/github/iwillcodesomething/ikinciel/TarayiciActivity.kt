@@ -111,6 +111,14 @@ class TarayiciActivity : Activity() {
                 }
             }
         }
+        // K-46: elle gezerken listede aşağı kaydırınca (mobil sitede ilanlar kaydırdıkça yüklenir) kaydırma
+        // bittikten 1,5 sn sonra ekrandaki sayfa yeniden okunur. Yeni istek atılmaz; kaydırmayı uygulama yapmaz.
+        web.setOnScrollChangeListener { _, _, y, _, eskiY ->
+            if (!otomatik && y != eskiY) {
+                zamanlayici.removeCallbacks(okuma)
+                zamanlayici.postDelayed(okuma, 1500L)
+            }
+        }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
 

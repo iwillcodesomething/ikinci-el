@@ -112,7 +112,8 @@ function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div clas
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
     if(s.oneri&&(s.okunamayan||[]).length)h+=`<div class="kart kucuk">${s.okunamayan.length} ilan iki kez açıldı ama açıklaması okunamadı (yayından kalkmış ya da sayfa yüklenmemiş olabilir); kesinlik hesabına katılmadı.</div>`;
-    if(s.oneri){const n=(s.olasi_birinci_okunmadi||[]).length;h+=n?`<div class="kart uyari">${n} ilanın açıklaması henüz okunmadı ve okununca öneriyi geçebilir. sahibinden'de Otomatik gez bunları açar; öneri o zaman kesinleşir.</div>`:`<div class="kart kucuk">Öneri kesin: açıklaması okunmamış ilanların hiçbiri okununca bile öneriyi geçemez.</div>`}
+    if(s.oneri&&s.kesin_degil)h+=`<div class="kart uyari">${kac(s.kesin_degil)}</div>`;
+    if(s.oneri&&!s.kesin_degil){const n=(s.olasi_birinci_okunmadi||[]).length;h+=n?`<div class="kart uyari">${n} ilanın açıklaması henüz okunmadı ve okununca öneriyi geçebilir. sahibinden'de Otomatik gez bunları açar; öneri o zaman kesinleşir.</div>`:`<div class="kart kucuk">Öneri kesin: açıklaması okunmamış ilanların hiçbiri okununca bile öneriyi geçemez.</div>`}
     if(s.oneri&&s.oneri_dogrulanmadi)h+=`<div class="kart uyari">Bu ilanın açıklaması henüz okunmadı. Almadan önce "İlanı aç" ile açın; açıklama okunur ve puan güncellenir.</div>`;
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
