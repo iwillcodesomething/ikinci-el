@@ -30,8 +30,10 @@ class GuvenTest(unittest.TestCase):
         self.assertEqual(supheli.baglam_hazirla([ilan("a", 30000, magaza), ilan("b", 36000, magaza)])["aciklama_kopya"], {})
 
     def test_yeniden_acilan(self):
-        il = [ilan("a", 30000, ilk_gorulme="2026-12-01T10:00:00", son_gorulme="2026-12-05T10:00:00"),
-              ilan("b", 30200, ilk_gorulme="2026-12-10T10:00:00", son_gorulme="2026-12-20T10:00:00")]
+        metin = "Tertemiz kullanılmış makine, kutusu faturası ve tüm aksesuarları mevcuttur, takas yapılmaz lütfen"
+        il = [ilan("a", 30000, metin, ilk_gorulme="2026-12-01T10:00:00", son_gorulme="2026-12-05T10:00:00"),
+              ilan("b", 30200, metin, ilk_gorulme="2026-12-10T10:00:00", son_gorulme="2026-12-20T10:00:00"),
+              ilan("c", 30000, "", ilk_gorulme="2026-12-10T10:00:00", son_gorulme="2026-12-20T10:00:00")]
         self.assertEqual(supheli.baglam_hazirla(il)["yeniden"], {"b"})
 
     def test_yeni_ve_cok_ucuz(self):

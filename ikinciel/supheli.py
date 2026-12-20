@@ -186,7 +186,10 @@ def baglam_hazirla(ilanlar: List[Dict]) -> Dict:
             for b in grup:
                 if a is b or not a.get("son_gorulme") or not b.get("ilk_gorulme"):
                     continue
-                if abs(a["fiyat"] - b["fiyat"]) <= 0.02 * a["fiyat"] and a["son_gorulme"] < b["ilk_gorulme"]:
+                # Aynı başlık tek başına yetmez ("Sony A7 III Body" çok yaygın): açıklama da aynı olmalı
+                iz = _aciklama_izi(a.get("aciklama") or "")
+                if iz and iz == _aciklama_izi(b.get("aciklama") or "") and \
+                        abs(a["fiyat"] - b["fiyat"]) <= 0.02 * a["fiyat"] and a["son_gorulme"] < b["ilk_gorulme"]:
                     yeniden.add(b["id"])
     return {"aciklama_kopya": kopya, "yeniden": yeniden}
 
@@ -195,7 +198,7 @@ def guven_kurallari(ilan: Dict, baglam: Optional[Dict]) -> List[Dict]:
     from .pazarlik import ilan_yasi
     bulgular = []
     metin = _a(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
-    yas = ilan_yasi(ilan, metin)
+    yas = ilan_yasi(ilan, metin, ilk_gorulme_de=False)  # yalnızca sitenin ilan tarihi: yeni depoda her ilan "yeni" olurdu
     if yas is not None and yas <= 2 and ilan.get("aykiri") == "dusuk" and (ilan.get("indirim") or 0) >= 0.25:
         bulgular.append({"kural": "guven", "puan": 15, "gerekce": f"{yas} günlük ilan ve piyasanın çok altında."})
     if baglam:
