@@ -481,9 +481,15 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
+    # Açıklaması okunmamış olası birinciler (K-56): sonuç ekranında "Adayları aç" ile otomatik gezme bunlardan başlar
+    olasi = set(sonuc.get("olasi_birinci_okunmadi") or [])
+    adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
+                     key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
     return {
         "sorgu": sorgu,
         "sonuc": sonuc,
+        "ilk_aday": adaylar[0]["url"] if adaylar else None,
+        "aday_sayisi": len(adaylar),
         "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu), sifir_k, denetim.oku(_dizin())),
         "sifir": sifir_k,
         "sifir_zaman": sifir.get("zaman"),

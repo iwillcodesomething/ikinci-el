@@ -36,6 +36,7 @@ import org.json.JSONObject
 class TarayiciActivity : Activity() {
     companion object {
         const val ADRES = "adres"
+        const val OTOMATIK_SOR = "otomatik_sor"
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
@@ -59,6 +60,7 @@ class TarayiciActivity : Activity() {
     private val okuma = Runnable { oku() }
     private lateinit var otoDugme: Button
     private var otomatik = false
+    private var ilkteSor = false
     private var otomatikAralik = 6000L
     private var otomatikSinir = 40
     private var gecisBekliyor = false
@@ -96,6 +98,11 @@ class TarayiciActivity : Activity() {
                 }
 
                 override fun onPageFinished(v: WebView, adres: String?) {
+                    if (ilkteSor && !otomatik) {
+                        // Sonuç ekranındaki "Adayları aç": sayfa yüklenince otomatik gezme sorulur (K-56)
+                        ilkteSor = false
+                        otomatikSor()
+                    }
                     this@TarayiciActivity.title = v.title ?: adres
                     if (sayfaBaslangic > 0) {
                         sonYuklemeMs = android.os.SystemClock.uptimeMillis() - sayfaBaslangic
@@ -175,6 +182,7 @@ class TarayiciActivity : Activity() {
         }
         setContentView(kok)
 
+        ilkteSor = durumPaketi == null && intent.getBooleanExtra(OTOMATIK_SOR, false)
         if (durumPaketi != null) web.restoreState(durumPaketi)
         else web.loadUrl(intent.getStringExtra(ADRES) ?: "https://www.letgo.com/")
     }

@@ -162,10 +162,11 @@ class AnaActivity : Activity() {
         }
     }
 
-    fun gez(adres: String) {
+    fun gez(adres: String, otomatikSor: Boolean = false) {
         val u = Uri.parse(adres)
         if (u.scheme != "http" && u.scheme != "https") return
-        startActivity(Intent(this, TarayiciActivity::class.java).putExtra(TarayiciActivity.ADRES, adres))
+        startActivity(Intent(this, TarayiciActivity::class.java).putExtra(TarayiciActivity.ADRES, adres)
+            .putExtra(TarayiciActivity.OTOMATIK_SOR, otomatikSor))
     }
 
     private fun paylasimGonder(metin: String) {
@@ -216,6 +217,12 @@ class AnaActivity : Activity() {
         @JavascriptInterface
         fun ac(adres: String) {
             act.runOnUiThread { act.gez(adres) }
+        }
+
+        /** Açıklaması okunmamış olası birincileri açar: tarayıcı ilk adayda açılır ve otomatik gezme sorulur (K-56). */
+        @JavascriptInterface
+        fun adaylariAc(adres: String) {
+            act.runOnUiThread { act.gez(adres, otomatikSor = true) }
         }
     }
 }

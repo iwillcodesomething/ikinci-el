@@ -138,6 +138,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
     if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
     if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;
+    if(p.ilk_aday&&p.aday_sayisi)h+=`<div class="kart"><b>${p.aday_sayisi} adayın açıklaması okunmadı.</b><div class="kucuk">Öneri, bunlar okunmadan kesinleşmez. Garanti, deklanşör ve hasar bilgisi açıklamada yazar.</div><p><button onclick="adaylariAc(${kac(JSON.stringify(p.ilk_aday))})">Adayları aç (otomatik gez)</button></p></div>`;
     h+=denetimKart(p.denetim);
     if(s.en_iyi_kayitsiz)h+=ilanKart(s.en_iyi_kayitsiz,"Yurt dışı / kayıtsız arasında en iyi (kayıtlılarla ayrı kıyaslandı)");
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
@@ -150,6 +151,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
   sonAramalar()}
 function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele göre</b><div class="kucuk">Farklı ürünler birbiriyle kıyaslanmaz. Bir modele dokunun; o modelin en iyi teklifi çıkar.</div><ul class="maddeler">${m.map(x=>{const e=x.en_iyi,a=x.en_guclu_aday;return `<li class="model" data-q="${kac(x.ad)}"><span class="genis"><b>${kac(x.ad)}</b> · ${x.adet} ilan${x.combo_adet?` (${x.combo_adet} combo/paket)`:""}${x.medyan?` · medyan ${tl(x.medyan)}`:""}</span><span class="kucuk">${e?`En iyi: ${tl(e.fiyat)} (${e.puan} puan)`:a?`En güçlü aday: ${tl(a.fiyat)}${a.aciklama_var?"":", açıklaması okunmadı"}`:""}</span></li>`}).join("")}</ul></div>`}
+function adaylariAc(u){if(window.Motor&&Motor.adaylariAc)Motor.adaylariAc(u);else if(window.Motor)Motor.ac(u)}
 async function modelSec(q){yukleniyor(true);goster(await cagir("sonuc",q))}
 async function ara(q){if(!q.trim())return;yukleniyor(true);$("#sonuc").innerHTML="";goster(await cagir("ara",q.trim()))}
 async function sonAramalar(){const l=await cagir("son_aramalar");$("#son").innerHTML=(Array.isArray(l)?l:[]).map(s=>`<span class="cip" data-q="${kac(s)}">${kac(s)}</span>`).join("")}

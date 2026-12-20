@@ -33,7 +33,9 @@ class AktarimTest(unittest.TestCase):
         self.assertIn("iPhone 13 128GB", tum)
         with open(yol_csv, encoding="utf-8-sig") as f:
             satirlar = list(csv.reader(f, delimiter=";"))
-        self.assertIn("artilar", satirlar[0])
+        self.assertEqual(satirlar[0][:2], ["ozet", "uygulama_surumu"])  # K-56: başta tarama özeti
+        baslik = next(r for r in satirlar if r and r[0] == "sira")
+        self.assertIn("artilar", baslik)
         self.assertTrue(any("Garantisi var" in "".join(s) for s in satirlar))
         # kaldır-kur sonrası: boş depoya içe aktar
         uygulama.baslat(tempfile.mkdtemp())

@@ -59,9 +59,47 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str, kriterler: Dict = None) -> Dict:
     }
 
 
+def ozet_satirlari(veri: Dict) -> List[List]:
+    """Tek dosyadan taramayı değerlendirmek için özet (K-56): sürüm, istekler, okunmamış aday, sıfır karşılaştırma,
+    öz denetim. CSV'nin başına yazılır; JSON'da aynı bilgiler ayrı alanlarda durur."""
+    t = veri.get("tarama") or {}
+    teshis = veri.get("teshis") or {}
+    oneri = next((k for k in veri.get("kayitlar") or [] if k.get("oneri")), None)
+    sk = veri.get("sifir_karsilastirma") or {}
+    en_iyi = sk.get("en_iyi") or {}
+    satirlar = [
+        ["ozet", "uygulama_surumu", teshis.get("uygulama_surumu") or veri.get("uygulama_surumu")],
+        ["ozet", "motor_surumu", (veri.get("motor") or {}).get("motor_surumu")],
+        ["ozet", "tarih", veri.get("tarih")],
+        ["ozet", "sorgu", veri.get("sorgu")],
+        ["ozet", "kategori", veri.get("kategori")],
+        ["ozet", "liste_sayfasi_istegi", t.get("liste_istegi")],
+        ["ozet", "ilan_sayfasi_istegi", t.get("detay_istegi")],
+        ["ozet", "gorulen_ilan", t.get("gorulen_ilan") if t.get("gorulen_ilan") is not None else t.get("gorulen")],
+        ["ozet", "sitedeki_ilan", t.get("site_toplam")],
+        ["ozet", "aciklamasi_okunan_ilan", sum(1 for k in veri.get("kayitlar") or [] if k.get("aciklama_okundu"))],
+        ["ozet", "okunmamis_olasi_birinci", t.get("olasi_birinci_okunmadi")],
+        ["ozet", "iki_kez_acilip_okunamayan", t.get("okunamayan")],
+        ["ozet", "durma_nedeni", t.get("durma_nedeni")],
+        ["ozet", "oneri", f"{oneri['ilan'].get('baslik')} · {oneri['ilan'].get('fiyat')} TL · {oneri.get('puan')} puan · "
+                          f"açıklama {'okundu' if oneri.get('aciklama_okundu') else 'okunmadı'}" if oneri else None],
+        ["ozet", "sifir_en_iyi", f"{en_iyi.get('satici') or ''}: peşin {en_iyi.get('toplam_pesin')} TL, en iyi ödeme "
+                                f"{en_iyi.get('en_iyi_odeme') or ''}, bugünkü değer {en_iyi.get('etkin_maliyet')} TL"
+                                if en_iyi else (sk.get("neden") or None)],
+        ["ozet", "sifir_karar", sk.get("ozet") or sk.get("karar")],
+        ["ozet", "kriterler", " · ".join(veri.get("kriter_ozeti") or [])],
+    ]
+    for d in veri.get("denetim") or []:
+        satirlar.append(["denetim", d.get("seviye"), d.get("metin")])
+    return satirlar
+
+
 def csv_metni(veri: Dict) -> str:
     cikti = io.StringIO()
     w = csv.writer(cikti, delimiter=";")
+    for satir in ozet_satirlari(veri):
+        w.writerow(satir)
+    w.writerow([])
     w.writerow(["sira", "kaynak", "baslik", "fiyat_tl", "puan", "oneri", "grup", "aciklama_okundu", "elenme_nedeni", "fiyat_farki_yuzde",
                 "persentil", "supheli", "model", "hafiza_gb", "durum", "artilar", "eksiler", "notlar",
                 "aciklama", "url", "motor_surumu"])
