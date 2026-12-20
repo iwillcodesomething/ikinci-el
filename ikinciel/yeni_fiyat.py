@@ -180,6 +180,28 @@ def _grup_ve_uygun(ad: str, sorgu: str) -> Optional[str]:
     return teklif.set_turu(ad) if set_var else "tek"
 
 
+# Akakçe ürün adresinin ilk parçası kategoridir ("/cep-telefonu/en-ucuz-...", "/sarj-kablosu/..."). Aksesuar
+# kategorisindeki ürün ("iPhone 17 Pro Max ... Şarj Kablosu") sıfır cihaz sayılmaz (K-50).
+AKAKCE_KATEGORI = {"telefon": r"cep-telefonu", "tablet": r"tablet", "dizustu": r"laptop|notebook|dizustu",
+                   "fotograf": r"fotograf-makinesi|aynasiz|dslr|video-kamera|aksiyon-kamera",
+                   "konsol": r"oyun-konsol|konsol", "saat": r"akilli-saat|akilli-bileklik|saat"}
+AKSESUAR_KATEGORI = re.compile(r"kablo|kilif|koruyucu|sarj|adaptor|powerbank|aksesuar|batarya|tripod|canta|stand|"
+                               r"kordon|kayis|lens-kapag|filtre|hafiza-karti|bellek|kulaklik|yedek-parca")
+
+
+def kategori_uygun(url: str, sorgu: str) -> bool:
+    from urllib.parse import urlparse
+    from . import kategori
+    yol = (urlparse(url or "").path or "").strip("/").split("/")
+    if len(yol) < 2:
+        return True  # kategori bilinmiyor
+    k = yol[0]
+    if AKSESUAR_KATEGORI.search(k):
+        return False
+    beklenen = AKAKCE_KATEGORI.get(kategori.kategori_bul(sorgu))
+    return not beklenen or bool(re.search(beklenen, k))
+
+
 def yapilandirma_uyar(ad: str, oneri: Optional[Dict], sorgu: str) -> bool:
     """Sıfır ürün önerinin yapılandırmasıyla (hafıza, tablette bağlantı, dizüstünde işlemci/RAM) çelişmiyor mu?
     Ürün adında yazmayan alan çelişki sayılmaz (K-48)."""
@@ -222,7 +244,7 @@ def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional
     adaylar = []
     atlanan = []
     for u in urunler:
-        if _grup_ve_uygun(u.get("ad") or "", sorgu) != hedef_grup:
+        if _grup_ve_uygun(u.get("ad") or "", sorgu) != hedef_grup or not kategori_uygun(u.get("url"), sorgu):
             continue
         if not yapilandirma_uyar(u.get("ad") or "", oneri, sorgu):
             atlanan.append(u.get("ad"))

@@ -35,7 +35,7 @@ class A7CRegresyonTest(unittest.TestCase):
 
     def test_aksesuarlar_elenir(self):
         self.assertTrue(self.elenen["NB A7C 17-32 inç 2Lİ MONİTÖR AYAĞI (SIFIR)"].startswith("Farklı kategori"))
-        self.assertTrue(self.elenen["Sony A7C SmallRig 3081B Cage"].startswith("Farklı kategori"))
+        self.assertTrue(self.elenen["Sony A7C SmallRig 3081B Cage"].startswith(("Farklı kategori", "Aksesuar")))
         self.assertGreater(self.sonuc["istatistik"]["alt_sinir"], 0)
 
     def test_lensli_set_ayri_kiyaslanir_ve_oneri_govde(self):

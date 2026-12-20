@@ -256,9 +256,25 @@ def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
                 for ad, s in TARAYICI_SITELERI.items()}
     # Yerel fiyat hafızası yeterliyse aksesuarlar sahibinden'in kendi fiyat filtresiyle baştan dışlanır (K-39)
     alt = _fiyat_alt_siniri(sorgu) if _AYAR["db"] else None
+    if not alt and _AYAR["db"]:
+        alt = _sifir_alt_siniri(sorgu)
     if alt and "sahibinden" in adresler:
         adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_min=alt)
     return adresler
+
+
+def _sifir_alt_siniri(sorgu: str):
+    """İlk taramada yerel fiyat hafızası yokken alt sınır: Akakçe'deki doğrulanmış en ucuz sıfır ürünün %25'i.
+    Fiyata göre artan listede ilk sayfaları dolduran kılıf ve kablolar baştan dışlanır (K-50)."""
+    from . import yeni_fiyat
+    fiyatlar = [t.get("toplam_pesin") or t.get("fiyat") for u in (_sifir_oku(sorgu).get("urunler") or [])
+                if u.get("grup") == "tek" and yeni_fiyat.kategori_uygun(u.get("url"), sorgu)
+                and yeni_fiyat._grup_ve_uygun(u.get("ad") or "", sorgu) == "tek"
+                for t in (u.get("teklifler") or [])]
+    fiyatlar = [f for f in fiyatlar if f]
+    if not fiyatlar:
+        return None
+    return int(min(fiyatlar) * 0.25 // 100 * 100) or None
 
 
 def _ayar_yolu() -> str:
@@ -336,7 +352,8 @@ def _sifir_cek(sorgu: str) -> Dict:
                                                   u["ad"], hedef, sorgu), u["en_dusuk"])):
             slug = re.sub(r"^en-ucuz-|-fiyati,\d+\.html$", "", u["url"].rsplit("/", 1)[-1]).replace("-", " ")
             grup = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
-            if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup:
+            if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup and \
+                    yeni_fiyat.kategori_uygun(u["url"], sorgu):
                 g.setdefault(grup, []).append(u)
         return g
 
@@ -833,6 +850,9 @@ def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[floa
         if neden and neden != teklif.BELIRSIZ:
             continue
         if teklif.set_turu(h.get("baslik") or "") != "tek":
+            continue
+        from . import kategori as _kat
+        if _kat.kategori_bul(sorgu) != "genel" and _kat.aksesuar_yolu_mu(teklif.kategori(h)):
             continue
         adaylar.append((f, teklif.kategori(h)))
     # K-46: sayfanın baskın kategorisi dışındakiler (ör. monitör standı) ve medyanın %30'unun altı aday sayılmaz

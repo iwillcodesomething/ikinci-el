@@ -91,8 +91,10 @@ MODEL_DESENLERI = [
      lambda m: "galaxy tab " + kucuk(m.group(1)) + m.group(2) + {"plus": "+", "+": "+"}.get(kucuk(m.group(3) or ""), (" " + kucuk(m.group(3))) if m.group(3) else "")),
     ("apple", re.compile(r"ipad\s*(pro|air|mini)?\s*(\d{1,2}(?:[.,]\d)?)?", re.I),
      lambda m: "ipad" + (" " + kucuk(m.group(1)) if m.group(1) else "") + (" " + m.group(2).replace(",", ".") if m.group(2) else "")),
-    ("apple", re.compile(r"iphone\s*(\d{1,2}|x[rs]?|se)\s*(pro\s*max|pro|plus|mini|max|e)?", re.I),
-     lambda m: "iphone " + kucuk(m.group(1)) + (" " + re.sub(r"\s+", " ", kucuk(m.group(2))) if m.group(2) else "")),
+    # "17 promax", "17PROMAX", "17 pro max", "17 pm" aynı modeldir (K-50)
+    ("apple", re.compile(r"iphone\s*(\d{1,2}|x[rs]?|se)\s*(pro\s*max|promax|pro\s*mx|pmx|pm|pro|plus|mini|max|e)?(?![a-z])", re.I),
+     lambda m: "iphone " + kucuk(m.group(1)) + (" " + IPHONE_SURUM.get(re.sub(r"\s+", "", kucuk(m.group(2))),
+                                                                       kucuk(m.group(2))) if m.group(2) else "")),
     ("samsung", re.compile(r"(?:galaxy\s*)?\b(s|a|m|note)\s?(\d{1,3})\s*(ultra|\+|plus|fe|edge)?(?![\w])", re.I),
      lambda m: "galaxy " + kucuk(m.group(1)) + m.group(2) + {"plus": "+", "+": "+"}.get(kucuk(m.group(3) or ""), (" " + kucuk(m.group(3))) if m.group(3) else "")),
     ("samsung", re.compile(r"(?:galaxy\s*)?z\s*(fold|flip)\s*(\d)", re.I),
@@ -115,7 +117,11 @@ def marka_bul(metin: str) -> Optional[str]:
     return None
 
 
+IPHONE_SURUM = {"promax": "pro max", "pm": "pro max", "pmx": "pro max", "promx": "pro max", "pro": "pro", "plus": "plus", "mini": "mini", "max": "max", "e": "e"}
+
+
 def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
+    baslik = katla(baslik or "")  # "ıphone", "İPHONE" de tanınsın
     marka = marka or marka_bul(baslik)
     for m_marka, desen, bicim in MODEL_DESENLERI:
         if marka and m_marka != marka:

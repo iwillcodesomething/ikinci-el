@@ -133,3 +133,12 @@ Her karar: numara, tarih, karar, gerekçe.
   - "Muadil ekran/pil" parça değişimidir; ürün taklidi (+25 şüphe) sayılmıyor.
   - Akakçe'de "<ürün> body" yedek araması yalnızca fotoğraf makinesinde yapılıyor (telefon/dizüstünde boşa istek).
   - Kabul listesi: `docs/KABUL.md`. Her madde bir teste ya da telefon denemesine bağlı.
+- **K-50 (2026-12-20) İlk telefon taraması (iPhone 17 Pro Max, 1.4.1 ile) düzeltmeleri.**
+  - Model yazımları: "17 promax", "17PROMAX", "17 pm", "17 pmx", "ıphone" aynı model ("iphone 17 pro max"). Eski kayıtların modeli puanlamada yeniden hesaplanır. Başlıkta "iphone" yazmasa da ("RAPTIC KILIFLI TERTEMİZ 17 PRO MAX") model kodu yetiyor.
+  - Kayıt durumu (telefon, hücresel tablet): "Alındığı Yer Yurt dışı", "YD", "Y.D", "yurt dışı", "pasaport", "süre bitik", "kayıtsız", "kullanıma açık", "ABD'den" → kayıtsız; "Alındığı Yer Yurt içi", "Apple Türkiye", "TR cihaz", "IMEI/e-Devlet kayıtlı", "harcı ödendi" → kayıtlı (harcı ödenmiş yurt dışı cihaz kayıtlıdır). Kayıtsızlar "yurt dışı / kayıtsız" grubunda kendi aralarında kıyaslanır, önerilmez ve olası birinci sayılmaz. Telefonda öneri açıklaması okunmuş ilandan seçilir; okunmamış daha yüksek puanlılar olası birinci kalır ve önce açılır.
+  - Garanti: "İthalatçı garantili" artık "Resmi (Türkiye)" sayılmıyor (+5, eskiden +8). Araya kelime giren ekran değişimi ("EKRANI APPLE'DAN SERVİSTEN DEĞİŞMİŞTİR") yakalanıyor (yetkili serviste −8, değilse −14). "Kasada ufak darbeler var" deformasyon sayılıyor. Kategoriye özel hasar varken "kusursuz" artısı verilmiyor.
+  - Aksesuar: Türkçe ekleriyle tanınıyor ("kılıfı", "kablosu", "adaptörü", "standı"); "kılıflı", "+ Orijinal MagSafe Kılıf", "büyük batarya" ürünün kendisi. sahibinden ilan adresindeki kategori aksesuar/yedek parça ise ilan elenir ve sayfa fiyat özetine girmez.
+  - Akakçe: ürün adresinin kategorisi aranan ürünle uyuşmalı (telefonda "cep-telefonu"); kablo, kılıf, şarj, aksesuar kategorileri sıfır ürün sayılmaz.
+  - İlk tarama: yerel fiyat hafızası yokken sahibinden aramasına Akakçe'deki doğrulanmış en ucuz sıfır ürünün %25'i alt fiyat olarak eklenir; fiyata göre artan listenin ilk sayfalarını dolduran kılıf ve kablolar hiç açılmaz.
+  - Liste istekleri: 1.4.1 aynı sayfanın her yeniden okunmasını yeni istek sayıyordu (66 "liste isteği"); 1.4.2'den beri sayılmıyor. 40'tan fazla olası birinci varsa denetim kartı bunun birkaç taramada kesinleşeceğini söylüyor.
+  - Regresyon: `tests/fixtures/iphone17promax_disa_aktarim.json`, `tests/test_iphone_regresyon.py`.

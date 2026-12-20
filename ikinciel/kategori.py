@@ -75,6 +75,32 @@ def baglanti_bul(metin: str) -> Optional[str]:
     return None
 
 
+# Telefonda kayıt durumu (K-50): yurt dışı / pasaport kaydı / süresi biten cihaz Türkiye'de kayıtlı cihazla
+# kıyaslanmaz (kayıt harcı ya da hattın kapanması fiyatı başka bir ürün yapar).
+KAYITLI = re.compile(
+    r"alindigi yer\s*:?\s*yurt ?ici|(imei|e-?devlet|btk)\s*(kayitli|kaydi (var|yapil\w*)|kayit\w*\s*yapil\w*)|"
+    r"kayitli (cihaz|telefon|imei)|(kayit|kayit ucreti|kayit harci|harc\w*)\s*(odendi|odenmis|yatirildi|yapildi)|"
+    r"kaydi yapildi|kayit yaptirildi|apple turkiye|turkiye garanti\w*|\b(tr|turkiye)\s*(cihaz\w*|urun\w*|model\w*)\b|"
+    r"\btr\b(?=\s*(\n|$))")
+KAYITSIZ = re.compile(
+    r"alindigi yer\s*:?\s*yurt ?disi|\by\.?\s?d\b|yurt ?disi\w*|kullanima acik|pasaport\w*|kayitsiz|kayit disi|"
+    r"(imei|e-?devlet)\s*kaydi\s*(yok|yapilmadi)|kaydi yok|"
+    r"sure(si)?\s*(bitik|bitti|doldu|dolmus|dolacak)|\d+\s*gun\s*(sonra|icinde)\s*(acik|kapan\w*)|kapanacak|"
+    r"\b(abd|amerika|dubai|almanya|ingiltere|japonya|hong ?kong)\s*('?dan|'?den|cihaz\w*|model\w*|versiyon\w*)")
+
+
+def kayit_bul(metin: str) -> Optional[str]:
+    """'kayitli', 'kayitsiz' ya da None (yazmıyor). Kayıt harcı ödenmiş yurt dışı cihaz kayıtlıdır."""
+    k = _k(metin)
+    kayitli = KAYITLI.search(k)
+    kayitsiz = _ilk(KAYITSIZ.pattern, k)
+    if kayitli and (not kayitsiz or re.search(r"harc|kayit (ucreti|harci)|imei kayitli|e-?devlet kayitli|kaydi yapil", k)):
+        return "kayitli"
+    if kayitsiz:
+        return "kayitsiz"
+    return None
+
+
 def cip_bul(metin: str) -> Optional[str]:
     """Dizüstü işlemcisi: 'm2', 'm3 pro', 'i7-12', 'ryzen7-6', 'ultra7'."""
     k = _k(metin)
@@ -119,6 +145,8 @@ def yapilandirma(ilan: Dict, kat: str) -> Dict:
     y = {"hafiza": ilan.get("hafiza_gb")}
     if kat == "tablet":
         y["baglanti"] = baglanti_bul(ilan.get("baslik") or "") or baglanti_bul(ilan.get("aciklama") or "")
+    if kat == "telefon" or (kat == "tablet" and y.get("baglanti") == "hucresel"):
+        y["kayit"] = kayit_bul(metin)
     if kat == "dizustu":
         y["cip"] = cip_bul(ilan.get("baslik") or "") or cip_bul(ilan.get("aciklama") or "")
         y["ram"] = ram_bul(ilan.get("baslik") or "") or ram_bul(ilan.get("aciklama") or "")
@@ -150,6 +178,8 @@ def seviye_adi(alanlar: Tuple[str, ...], y: Dict) -> str:
             parcalar.append(f"{v} GB RAM")
         elif a == "baglanti":
             parcalar.append("hücresel" if v == "hucresel" else "Wi-Fi")
+        elif a == "kayit":
+            parcalar.append("kayıtlı" if v == "kayitli" else "kayıtsız/yurt dışı")
         elif a == "cip":
             parcalar.append(str(v).upper() if str(v).startswith("m") else str(v))
         else:
@@ -224,6 +254,12 @@ def ozel_puanlar(metin: str, kat: str) -> List[Dict]:
             ekle(2, "iCloud/hesap kilidi yok deniyor", "ozellik")
         if _ilk(r"(face ?id|touch ?id|parmak izi)\s*(yok|calismiyor|arizali|gitti|gitmis|devre disi|bozuk)", metin):
             ekle(-20, "Face ID / parmak izi çalışmıyor", "hasar")
+        if _ilk(r"ekran\w*\s+([\w']+\s+){1,3}(degis(ti|mis|tir|tirildi)\w*)", metin) and \
+                not re.search(r"ekrani?\s*degis", metin):
+            # "EKRANI APPLE'DAN SERVİSTEN DEĞİŞMİŞTİR": araya kelime giren ekran değişimi
+            ekle(-14 if not re.search(r"apple|yetkili servis|orijinal", metin) else -8,
+                 "Ekranı değişmiş" + (" (yetkili serviste, orijinal parça)" if re.search(r"apple|yetkili servis|orijinal", metin)
+                                      else " (orijinal ekran olmayabilir)"), "hasar")
         if _ilk(r"(bilinmeyen|orijinal olmayan|orjinal olmayan)\s*(parca|ekran|pil|batarya)|parca gecmisi", metin):
             ekle(-10, "Bilinmeyen/orijinal olmayan parça uyarısı", "hasar")
         if re.search(r"true ?tone\s*(yok|calismiyor|kapali|gitti)", metin):
@@ -277,3 +313,12 @@ KURALLAR = {
 
 def kural_acik(kural: str, kat: str) -> bool:
     return kat in KURALLAR.get(kural, {kat})
+DOGRULANMIS_ONERI = {"telefon", "tablet"}  # öneri açıklaması okunmuş ilandan seçilir (K-50)
+# sahibinden ilan adresindeki kategori yolu aksesuar/parça ise ilan cihazın kendisi değildir (K-50):
+# "cep-telefonu-aksesuar-aksesuar", "cep-telefonu-aksesuar-yedek-parca", "fotograf-kamera-aksesuarlar".
+# Cihazın kendi yolu ("cep-telefonu-aksesuar-cep-telefonu") ortada "aksesuar" içerebilir; yalnızca son parça bakılır.
+AKSESUAR_YOLU = re.compile(r"aksesuar(lar|lari)?$|yedek-parca$|kilif\w*$|kablo\w*$|sarj\w*$|ekran-koruyucu\w*$")
+
+
+def aksesuar_yolu_mu(kategori_yolu: Optional[str]) -> bool:
+    return bool(kategori_yolu) and bool(AKSESUAR_YOLU.search(kategori_yolu))
