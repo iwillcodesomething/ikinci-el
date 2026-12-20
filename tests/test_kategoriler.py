@@ -36,7 +36,7 @@ class KategoriBulmaTest(unittest.TestCase):
             "macbook air m2": "dizustu", "thinkpad t14": "dizustu", "asus rog strix": "dizustu",
             "A7C": "fotograf", "canon r6": "fotograf", "nikon z6 ii": "fotograf", "fujifilm x-t4": "fotograf",
             "ps5": "konsol", "nintendo switch oled": "konsol", "galaxy watch 6": "saat",
-            "airpods pro 2": "genel", "dyson v15": "genel",
+            "airpods pro 2": "kulaklik", "dyson v15": "ev_aleti", "eski bir tablo": "genel",
         }
         for sorgu, kat in beklenen.items():
             self.assertEqual(kategori.kategori_bul(sorgu), kat, sorgu)

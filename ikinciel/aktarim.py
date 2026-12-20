@@ -20,8 +20,8 @@ def _ham(ilan: Dict) -> Dict:
     return {a: ilan.get(a) for a in ALANLAR}
 
 
-def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
-    s = teklif.degerlendir(ilanlar, sorgu)
+def disa_aktar(ilanlar: List[Dict], sorgu: str, kriterler: Dict = None) -> Dict:
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=kriterler)
     harita = {i["id"]: i for i in ilanlar}
     kayitlar, kullanilan = [], set()
     for k in s["liste"]:
@@ -50,6 +50,8 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
         "tarih": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sorgu": sorgu,
         "kategori": s.get("kategori"),
+        "kriterler": kriterler or {},
+        "kriter_ozeti": s.get("kriterler") or [],
         "istatistik": s["istatistik"],
         "kayitlar": kayitlar,
         # Yedek: bu aramaya girmeyen diğer kayıtlı ilanlar (içe aktarınca hepsi geri gelir)
@@ -95,7 +97,7 @@ def ilanlari_cikar(veri: Dict) -> List[Dict]:
 def yeniden_puanla(veri: Dict) -> Dict:
     """Dışa aktarılan dosyayı güncel motorla yeniden puanlar; eski/yeni puan farklarını döner."""
     ilanlar = ilanlari_cikar(veri)
-    yeni = teklif.degerlendir(ilanlar, veri.get("sorgu", ""))
+    yeni = teklif.degerlendir(ilanlar, veri.get("sorgu", ""), kriterler=veri.get("kriterler") or None)
     eski = {k["ilan"]["id"]: k.get("puan") for k in veri.get("kayitlar", [])}
     farklar = []
     for k in yeni["liste"]:

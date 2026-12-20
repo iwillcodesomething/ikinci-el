@@ -44,6 +44,9 @@ details summary{cursor:pointer;color:var(--ikincil);font-size:14px;list-style:no
 textarea{width:100%;min-height:110px;border:1px solid var(--cizgi);border-radius:12px;background:var(--yuzey);color:var(--yazi);font:inherit;padding:10px}
 .bos{text-align:center;padding:26px 10px;color:var(--ikincil)}.yukleniyor{display:none;margin:12px auto;width:28px;height:28px;border:3px solid var(--yuzey2);border-top-color:var(--vurgu);border-radius:50%;animation:don 1s linear infinite}
 @keyframes don{to{transform:rotate(360deg)}}.vurgulu{outline:3px solid var(--uyari)}
+.kr{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--cizgi)}
+.kr select,.kr input{font:inherit;padding:5px 6px;border-radius:8px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--yazi);max-width:52%}
+.kr .ad{flex:1}.kr .ad small{display:block;color:var(--ikincil)}
 a{color:var(--vurgu)}
 </style>
 </head>
@@ -52,6 +55,7 @@ a{color:var(--vurgu)}
   <h1>İkinci <span>El</span></h1>
   <form class="arama" id="form"><input id="q" placeholder="Ne arıyorsunuz? ör. Galaxy Tab S10+" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>
   <div class="cipler" id="son"></div>
+  <details class="kart" id="kriterPanel" style="display:none"><summary>Benim için önemli <span class="kucuk">(isteğe bağlı)</span></summary><div id="kriterler"></div></details>
   <div class="yukleniyor" id="yuk"></div>
   <div id="sonuc"></div>
   <details class="kart" id="yapistir"><summary>İlan metni yapıştırarak ekle</summary>
@@ -110,13 +114,30 @@ function sifirKart(p){const z=p.sifir;if(!z)return"";if(!z.en_iyi)return z.neden
 function denetimKart(d){if(!d||!d.length)return"";const r={uyari:"var(--uyari)",tamam:"var(--arti)",bilgi:"var(--ikincil,#888)"};
   const isaret={uyari:"!",tamam:"✓",bilgi:"i"};const uyari=d.some(x=>x.seviye==="uyari");
   return `<div class="kart ${uyari?"uyari":""}"><div class="etiket">Tarama denetimi</div><ul class="maddeler">${d.map(x=>`<li><span class="p" style="color:${r[x.seviye]||"inherit"}">${isaret[x.seviye]||"·"}</span><span>${kac(x.metin)}${x.ne_yapmali?`<br><span class="kucuk">${kac(x.ne_yapmali)}</span>`:""}</span></li>`).join("")}</ul></div>`}
+const KR_ADI={kabul_etmem:"Kabul etmem",varsayilan:"Varsayılan",onemli_degil:"Önemli değil",kabul_ederim:"Kabul ederim"};
+async function kriterYukle(q){const t=await cagir("kriter_tanimlari",q);if(t.hata||!t.tanimlar){$("#kriterPanel").style.display="none";return}
+  const s=t.secimler||{};$("#kriterPanel").style.display="block";
+  $("#kriterler").innerHTML=`<p class="kucuk">${kac(t.kategori_adi)} için. Seçmezseniz olağan puanlama kullanılır. "Kabul etmem" o ilanları eler, "Önemli değil" o eksiyi yok sayar.</p>`+
+  t.tanimlar.map(d=>{const v=s[d.id];let g;
+    if(d.tur==="uc_durum")g=`<select data-k="${d.id}">${["varsayilan",...d.secenekler.filter(x=>x!=="varsayilan")].map(o=>`<option value="${o}" ${(v||"varsayilan")===o?"selected":""}>${KR_ADI[o]||o}</option>`).join("")}</select>`;
+    else if(d.tur==="sayi")g=`<input data-k="${d.id}" type="number" inputmode="numeric" placeholder="${kac(d.birim)}" value="${v??""}">`;
+    else g=`<input data-k="${d.id}" placeholder="${kac(d.ipucu||"")}" value="${kac(v??"")}">`;
+    return `<div class="kr"><div class="ad">${kac(d.ad)}${d.aciklama?`<small>${kac(d.aciklama)}</small>`:""}</div>${g}</div>`}).join("")+
+  `<p style="text-align:right;margin:10px 0 0"><button class="ikincil" onclick="kriterSifirla()">Hepsini kaldır</button></p>`;
+  $("#kriterler").querySelectorAll("[data-k]").forEach(e=>e.onchange=kriterKaydet)}
+async function kriterKaydet(){if(!aktif)return;const o={};$("#kriterler").querySelectorAll("[data-k]").forEach(e=>{if(e.value!==""&&e.value!=="varsayilan")o[e.dataset.k]=e.value});
+  yukleniyor(true);goster(await cagir("kriter_kaydet",aktif,JSON.stringify(o)),true)}
+async function kriterSifirla(){if(!aktif)return;yukleniyor(true);goster(await cagir("kriter_kaydet",aktif,"{}"));}
 async function oranKaydet(){const v=parseFloat($("#oran").value);if(isNaN(v))return;await cagir("ayar_kaydet",JSON.stringify({aylik_oran:v/100}));if(aktif)goster(await cagir("sonuc",aktif))}
-function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div class="kart bos">${kac(p.hata)}</div>`;return}
+function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div class="kart bos">${kac(p.hata)}</div>`;return}
   if(p.tarayicida_ac){Motor.ac(p.tarayicida_ac);return}
-  aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
+  const yeniSorgu=aktif!==p.sorgu;aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
+  if(!kriterden)kriterYukle(p.sorgu);
+  if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
     h+=denetimKart(p.denetim);
+    if(s.en_iyi_kayitsiz)h+=ilanKart(s.en_iyi_kayitsiz,"Yurt dışı / kayıtsız arasında en iyi (kayıtlılarla ayrı kıyaslandı)");
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
     h+=sifirKart(p);

@@ -256,9 +256,58 @@ def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
                 for ad, s in TARAYICI_SITELERI.items()}
     # Yerel fiyat hafızası yeterliyse aksesuarlar sahibinden'in kendi fiyat filtresiyle baştan dışlanır (K-39)
     alt = _fiyat_alt_siniri(sorgu) if _AYAR["db"] else None
+    if not alt and _AYAR["db"]:
+        alt = _sifir_alt_siniri(sorgu)
     if alt and "sahibinden" in adresler:
         adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_min=alt)
+    if _AYAR["db"] and "sahibinden" in adresler:
+        from . import kriter
+        ust = kriter.fiyat_ust_siniri(_kriterler(sorgu))
+        if ust:
+            # Bütçe girildiyse daha pahalı sayfalar hiç açılmaz (daha az istek, K-52)
+            adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_max=ust)
     return adresler
+
+
+def _kriterler(sorgu: str) -> Dict:
+    """Bu ürün türü için kaydedilmiş "Benim için önemli" seçimleri (K-52)."""
+    from . import kategori, kriter
+    if not _AYAR["db"]:
+        return {}
+    return kriter.oku(_dizin(), kategori.kategori_bul(sorgu or ""))
+
+
+def kriter_tanimlari(sorgu: str) -> str:
+    """Arayüz paneli için: bu ürün türündeki kriterler ve kayıtlı seçimler."""
+    from . import kategori, kriter
+    kat = kategori.kategori_bul(sorgu or "")
+    return _json({"kategori": kat, "kategori_adi": kategori.KATEGORI_ADI[kat], "tanimlar": kriter.tanimlar(kat),
+                  "secimler": kriter.oku(_dizin(), kat)})
+
+
+def kriter_kaydet(sorgu: str, metin: str) -> str:
+    """Seçimleri kaydeder ve istek atmadan yeniden puanlar."""
+    from . import kategori, kriter
+    try:
+        gelen = json.loads(metin or "{}")
+    except ValueError:
+        return _json({"hata": "Geçersiz kriter"})
+    kriter.kaydet(_dizin(), kategori.kategori_bul(sorgu or ""), gelen if isinstance(gelen, dict) else {})
+    return _json(_sonuc_paketi(sorgu, []))
+
+
+def _sifir_alt_siniri(sorgu: str):
+    """İlk taramada yerel fiyat hafızası yokken alt sınır: Akakçe'deki doğrulanmış en ucuz sıfır ürünün %25'i.
+    Fiyata göre artan listede ilk sayfaları dolduran kılıf ve kablolar baştan dışlanır (K-50)."""
+    from . import yeni_fiyat
+    fiyatlar = [t.get("toplam_pesin") or t.get("fiyat") for u in (_sifir_oku(sorgu).get("urunler") or [])
+                if u.get("grup") == "tek" and yeni_fiyat.kategori_uygun(u.get("url"), sorgu)
+                and yeni_fiyat._grup_ve_uygun(u.get("ad") or "", sorgu) == "tek"
+                for t in (u.get("teklifler") or [])]
+    fiyatlar = [f for f in fiyatlar if f]
+    if not fiyatlar:
+        return None
+    return int(min(fiyatlar) * 0.25 // 100 * 100) or None
 
 
 def _ayar_yolu() -> str:
@@ -322,7 +371,7 @@ def _sifir_cek(sorgu: str) -> Dict:
     try:
         depo = _depo()
         try:
-            hedef = (teklif.degerlendir(depo.ilanlar(), sorgu).get("oneri") or None)
+            hedef = (teklif.degerlendir(depo.ilanlar(), sorgu, kriterler=_kriterler(sorgu)).get("oneri") or None)
         finally:
             depo.kapat()
     except Exception:
@@ -336,7 +385,8 @@ def _sifir_cek(sorgu: str) -> Dict:
                                                   u["ad"], hedef, sorgu), u["en_dusuk"])):
             slug = re.sub(r"^en-ucuz-|-fiyati,\d+\.html$", "", u["url"].rsplit("/", 1)[-1]).replace("-", " ")
             grup = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
-            if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup:
+            if grup in ("tek", "kit") and yeni_fiyat._grup_ve_uygun(slug, sorgu) == grup and \
+                    yeni_fiyat.kategori_uygun(u["url"], sorgu):
                 g.setdefault(grup, []).append(u)
         return g
 
@@ -417,7 +467,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     finally:
         depo.kapat()
     from . import denetim
-    sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu))
+    sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
     return {
@@ -536,12 +586,25 @@ def _sorgu_url(url: str) -> str:
     return (q.get("query_text") or q.get("q") or [""])[0]
 
 
-def _url_param(url: str, **degerler) -> str:
+def _url_param(url: str, _ezme: bool = True, **degerler) -> str:
+    """Adrese parametre koyar. Tekrarlanan parametreler (ör. iki şehir filtresi: address_city=34&address_city=6)
+    korunur; 1.5.1'de dict'e çevrilince biri düşüyor, filtre taramanın ortasında değişiyordu (K-51).
+    _ezme=False: adreste zaten olan parametreye dokunulmaz."""
     from urllib.parse import parse_qsl, urlencode, urlparse as _up, urlunparse
     p = _up(url)
-    q = dict(parse_qsl(p.query))
-    q.update({k: str(v) for k, v in degerler.items() if v is not None})
+    q = parse_qsl(p.query, keep_blank_values=True)
+    mevcut = {k for k, _ in q}
+    for k, v in degerler.items():
+        if v is None or (not _ezme and k in mevcut):
+            continue
+        q = [(a, b) for a, b in q if a != k] + [(k, str(v))]
     return urlunparse(p._replace(query=urlencode(q)))
+
+
+def _url_param_deger(url: str, ad: str):
+    from urllib.parse import parse_qs, urlparse as _up
+    v = parse_qs(_up(url).query).get(ad)
+    return v[0] if v else None
 
 
 def _sahibinden_sonraki(url: str, kart_sayisi: int, yeni: int, fiyat_alt: int = None) -> str:
@@ -600,7 +663,7 @@ def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
         sayilar = depo.ziyaret_sayilari()
     finally:
         depo.kapat()
-    s = teklif.degerlendir(ilanlar, sorgu)
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
     # Açılıp açıklaması okunamayan ilan (sayfa geç yüklendi, doğrulama araya girdi) bir kez daha denenir
     aciklamali = {i["url"] for i in ilanlar if (i.get("aciklama") or "").strip() and i.get("url")}
     acilan = {u for u in acilan if u in aciklamali or sayilar.get(u, 0) >= OKUNAMADI_DENEME}
@@ -738,8 +801,13 @@ def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
         elif k.ad == "sahibinden":
             if sonraki:
                 # Sitenin "sonraki" bağlantısı sıralama parametresini düşürebilir: fiyata göre artan sıra korunur (K-43)
-                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU, price_min=alt,
+                # Fiyat alt sınırı taramanın ortasında değişmez: bulunulan sayfadaki değer korunur (değişirse
+                # pagingOffset başka bir listeye uygulanır, ilan atlanır ya da tekrarlanır; K-51)
+                alt_bu = _url_param_deger(url, "price_min")
+                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU,
                                      sorting="price_asc" if "price_asc" in url else None)
+                sonraki = _url_param(sonraki, price_min=alt_bu) if alt_bu else _url_param(sonraki, _ezme=False,
+                                                                                         price_min=alt)
             else:
                 # Sayfada yeni ilan olmaması bitiş sayılmaz (aynı gün ikinci taramada ilanlar zaten kayıtlı);
                 # bitiş: sayfa dolu değilse ya da sayfalama hatası (K-49)
@@ -754,7 +822,8 @@ def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
             detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
         site_toplam = _site_toplam(html)
         if sorgu and site_toplam is None:
-            denetim.ayristirma_uyarisi(_dizin(), "liste", url, "Sitenin toplam ilan sayısı okunamadı", html)
+            denetim.ayristirma_uyarisi(_dizin(), "liste", url, "Sitenin toplam ilan sayısı okunamadı", html,
+                                       ipucu=_toplam_ipucu(html))
         if len(kimlikler) < 0.8 * len(hamlar):
             denetim.ayristirma_uyarisi(_dizin(), "liste", url,
                                        f"{len(hamlar)} ilan kartından {len(kimlikler)} tanesinin ilan numarası okundu", html)
@@ -834,6 +903,9 @@ def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[floa
             continue
         if teklif.set_turu(h.get("baslik") or "") != "tek":
             continue
+        from . import kategori as _kat
+        if _kat.kategori_bul(sorgu) != "genel" and _kat.aksesuar_yolu_mu(teklif.kategori(h)):
+            continue
         adaylar.append((f, teklif.kategori(h)))
     # K-46: sayfanın baskın kategorisi dışındakiler (ör. monitör standı) ve medyanın %30'unun altı aday sayılmaz
     sayac: Dict[str, int] = {}
@@ -855,7 +927,7 @@ def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     """Branch-and-bound: okunmamış daha pahalı ilanlar detayla en iyi durumda bile birinciyi geçemiyorsa dur."""
     depo = _depo()
     try:
-        s = teklif.degerlendir(depo.ilanlar(), sorgu)
+        s = teklif.degerlendir(depo.ilanlar(), sorgu, kriterler=_kriterler(sorgu))
     finally:
         depo.kapat()
     st = s.get("istatistik")
@@ -897,12 +969,28 @@ def _sayfa_anahtari(url: str) -> str:
 
 def _site_toplam(html: str):
     """Sitenin gösterdiği toplam ilan sayısı: mobilde "83 ilan", masaüstünde "aramanızda 83 ilan bulundu"."""
-    for desen in (r"aramanızda\s*(?:<[^>]+>\s*)*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan",
-                  r">\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan\s*(?:bulundu\s*)?<"):
+    sayi = r"(\d{1,3}(?:\.\d{3})+|\d+)"
+    etiket = r"\s*(?:<[^>]+>\s*)*"
+    for desen in (r"aramanızda" + etiket + sayi + etiket + r"ilan",
+                  sayi + etiket + r"ilan" + etiket + r"bulundu",
+                  r"için" + etiket + sayi + etiket + r"(?:ilan|sonuç)",
+                  r"(?:search-header-title|with-classified-count)[^>]*>" + r"[^<]{0,80}?" + etiket + r"\(?" + sayi + etiket +
+                  r"(?:ilan|sonuç)",
+                  r">\s*" + sayi + r"\s*ilan\s*(?:bulundu\s*)?<"):
         m = re.search(desen, html, re.I)
         if m:
             return int(m.group(1).replace(".", ""))
     return None
+
+
+def _toplam_ipucu(html: str) -> str:
+    """Toplam ilan sayısı okunamadıysa teşhis için başlık alanının düz metni (kişisel veri içermez)."""
+    for ad in ("search-header-title", "with-classified-count", "result-text", "search-result-count", "aramanızda"):
+        i = html.find(ad)
+        if i >= 0:
+            parca = re.sub(r"<[^>]+>", " ", html[i:i + 1200])
+            return re.sub(r"\s+", " ", parca)[:300]
+    return ""
 
 
 def _sayfalama_baglantilari(html: str, url: str) -> List[str]:
@@ -1051,13 +1139,15 @@ def disa_aktar(sorgu: str) -> str:
         depo.kapat()
     if not ilanlar:
         return _json({"hata": "Dışa aktarılacak kayıt yok."})
-    veri = aktarim.disa_aktar(ilanlar, sorgu or "")
+    kr = _kriterler(sorgu or "")
+    veri = aktarim.disa_aktar(ilanlar, sorgu or "", kriterler=kr)
     from . import yeni_fiyat
     sifir = _sifir_oku(sorgu or "")
-    veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or ""), sifir, sorgu or "")
+    veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr), sifir,
+                                                     sorgu or "")
     veri["sifir_ham"] = sifir or None
     veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
-    s = teklif.degerlendir(ilanlar, sorgu or "")
+    s = teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr)
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
         # Durma nedeni tarama sırasında yazıldı; önerinin güncel puanını göster
         veri["tarama"]["durma_nedeni"] = re.sub(r"\(öneri \d+\)", f"(öneri {s['oneri']['puan']})", veri["tarama"]["durma_nedeni"])

@@ -31,9 +31,9 @@ android {
             create("sabit") {
                 storeFile = file(imzaDosyasi)
                 // Sondaki satır sonu/boşluk (kopyala-yapıştırdan) parolayı bozmasın
-                storePassword = System.getenv("IMZA_PAROLASI")?.trim()
-                keyAlias = System.getenv("IMZA_TAKMA_ADI")?.trim()
-                keyPassword = System.getenv("IMZA_PAROLASI")?.trim()
+                storePassword = (System.getenv("IMZA_PAROLA_SECILEN") ?: System.getenv("IMZA_PAROLASI"))?.trim()
+                keyAlias = (System.getenv("IMZA_AD_SECILEN") ?: System.getenv("IMZA_TAKMA_ADI"))?.trim()
+                keyPassword = (System.getenv("IMZA_PAROLA_SECILEN") ?: System.getenv("IMZA_PAROLASI"))?.trim()
             }
         }
     }

@@ -71,7 +71,7 @@ def sinif_ipuclari(html: str, en_cok: int = 25) -> List[str]:
     return [f"{a}×{n}" for a, n in sorted(gorulen.items(), key=lambda x: -x[1])[:en_cok]]
 
 
-def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str) -> None:
+def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str, ipucu: str = "") -> None:
     """Ayrıştırılamayan ya da eksik ayrıştırılan sayfa: neden, yol, class ipuçları ve kısa temiz parça."""
     from urllib.parse import urlparse
     v = oku(dizin)
@@ -80,6 +80,8 @@ def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str) ->
     kayit = {"zaman": datetime.now().isoformat(timespec="seconds"), "tur": tur, "neden": neden,
              "adres": p.netloc + p.path + ("?" + p.query if p.query else ""),
              "html_boyu": len(html or ""), "siniflar": sinif_ipuclari(html), "parca": temiz_parca(html)}
+    if ipucu:
+        kayit["ipucu"] = maskele(ipucu)[:300]
     # aynı nedenle aynı yol tekrar yazılmaz
     liste[:] = [x for x in liste if not (x.get("adres") == kayit["adres"] and x.get("neden") == neden)]
     liste.append(kayit)
@@ -139,18 +141,27 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     olasi = len(s.get("olasi_birinci_okunmadi") or [])
     if olasi:
         ekle("uyari", f"{olasi} ilanın açıklaması okunmadı ve okununca öneriyi geçebilir.",
-             "sahibinden'de Otomatik gez bunları açar ya da ilanları kendiniz açın.", "olasi_birinci")
+             "sahibinden'de Otomatik gez bunları açar ya da ilanları kendiniz açın." +
+             (f" Her taramada en çok 40 ilan açılır; {olasi} adayı kesinleştirmek birkaç tarama sürer "
+              "(açılan ilan bir daha açılmaz, en güçlü adaylar önce açılır)." if olasi > 40 else ""), "olasi_birinci")
     okunamayan = len(s.get("okunamayan") or [])
     if okunamayan:
         ekle("bilgi", f"{okunamayan} ilan iki kez açıldı ama açıklaması okunamadı (yayından kalkmış ya da sayfa "
              "yüklenmemiş olabilir); kesinlik hesabına katılmadı.", None, "okunamayan")
-    if s.get("oneri_dogrulanmadi"):
+    if s.get("oneri_dogrulanmadi") and s.get("kategori") not in ("telefon", "tablet"):
         ekle("uyari", "Önerilen ilanın açıklaması henüz okunmadı.", "\"İlanı aç\" ile açın; hasar ve garanti okunur.",
              "oneri_okunmadi")
     n = sum(1 for k in s["liste"] if not k.get("model_belirsiz") and k.get("grup") == "tek")
     if n < 8:
         ekle("bilgi", f"Yalnızca {n} uygun ilan var; ortalama fiyat az ilana dayanıyor.",
              "Daha çok sayfa açın ya da aramayı genişletin.", "az_ilan")
+    kayitsiz = sum(1 for k in s["liste"] if k.get("grup") == "kayitsiz")
+    if kayitsiz:
+        ekle("bilgi", f"{kayitsiz} ilan yurt dışı / kayıtsız (pasaport kaydı, süresi biten ya da YD) olduğu için ayrı "
+             "tutuldu; Türkiye'de kayıtlı cihazlarla kıyaslanmadı ve önerilmedi.", None, "kayitsiz")
+    if s.get("kategori") in ("telefon", "tablet") and s.get("oneri") and not s["oneri"].get("aciklama_var"):
+        ekle("uyari", "Açıklaması okunmuş, Türkiye'de kayıtlı bir ilan henüz yok; öneri doğrulanmadı.",
+             "Otomatik gez en iyi adayları açar; kayıt durumu açıklamada okununca öneri kesinleşir.", "dogrulanmis_yok")
     belirsiz = sum(1 for k in s["liste"] if k.get("model_belirsiz"))
     if belirsiz >= 5:
         ekle("bilgi", f"{belirsiz} ilanın başlığında model yazmıyor; açıklaması okunmadan öneriye girmiyor.", None,

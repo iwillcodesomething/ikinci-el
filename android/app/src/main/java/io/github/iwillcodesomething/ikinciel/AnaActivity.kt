@@ -71,7 +71,12 @@ class AnaActivity : Activity() {
         }
     }
 
-    /** Python'un yazdığı JSON + CSV dosyalarını paylaş menüsüyle gönderir. */
+    private var bekleyenDosyalar: List<File> = emptyList()
+
+    /**
+     * Dışa aktarım (K-51): Python JSON + CSV dosyalarını yazar, sonra "hangi klasöre?" diye Android'in klasör
+     * seçicisi açılır (paylaş menüsü değil). Son seçilen klasör hatırlanır ve seçici orada açılır.
+     */
     fun disaAktar(sorgu: String) {
         Motor.calistir(this, "disa_aktar", sorgu) { sonuc ->
             val j = JSONObject(sonuc)
@@ -80,16 +85,51 @@ class AnaActivity : Activity() {
                 return@calistir
             }
             val dosyalar = j.getJSONArray("dosyalar")
-            val uriler = ArrayList<Uri>()
-            for (i in 0 until dosyalar.length()) uriler.add(DosyaSaglayici.uri(packageName, File(dosyalar.getString(i))))
-            val gonder = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "*/*"
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriler)
-                putExtra(Intent.EXTRA_SUBJECT, "İkinci El sonuçları: $sorgu")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            bekleyenDosyalar = (0 until dosyalar.length()).map { File(dosyalar.getString(it)) }
+            val secici = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                sonKlasor()?.let { putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, it) }
             }
-            startActivity(Intent.createChooser(gonder, "Sonucu dışa aktar"))
+            try {
+                startActivityForResult(secici, KLASOR_SEC)
+            } catch (e: Exception) {
+                bilgi("Klasör seçici açılamadı: ${e.message}")
+            }
         }
+    }
+
+    private fun ayar() = getSharedPreferences("disa_aktarim", MODE_PRIVATE)
+
+    private fun sonKlasor(): Uri? = ayar().getString("klasor", null)?.let { Uri.parse(it) }?.takeIf { u ->
+        contentResolver.persistedUriPermissions.any { it.uri == u && it.isWritePermission }
+    }
+
+    private fun klasoreYaz(agac: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(agac,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (e: Exception) { /* izin kalıcı olmasa da bu kez yazılır */ }
+        ayar().edit().putString("klasor", agac.toString()).apply()
+        val kok = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+            agac, android.provider.DocumentsContract.getTreeDocumentId(agac))
+        var yazilan = 0
+        for (f in bekleyenDosyalar) {
+            val tur = if (f.name.endsWith(".csv")) "text/csv" else "application/json"
+            try {
+                val hedef = android.provider.DocumentsContract.createDocument(contentResolver, kok, tur, f.name) ?: continue
+                contentResolver.openOutputStream(hedef, "wt")?.use { cikis -> f.inputStream().use { it.copyTo(cikis) } }
+                yazilan++
+            } catch (e: Exception) {
+                bilgi("${f.name} yazılamadı: ${e.message}")
+            }
+        }
+        val klasorAdi = android.provider.DocumentsContract.getTreeDocumentId(agac).substringAfter(':').ifBlank { "seçilen klasör" }
+        if (yazilan > 0) bilgi("$yazilan dosya kaydedildi: $klasorAdi")
+        bekleyenDosyalar = emptyList()
+    }
+
+    private fun bilgi(m: String) {
+        web.evaluateJavascript("window.bilgi(${JSONObject.quote(m)})", null)
     }
 
     /** Daha önce dışa aktarılan JSON'u seçtirip içe aktarır (kaldır-kur sonrası yedekten dönüş). */
@@ -104,6 +144,11 @@ class AnaActivity : Activity() {
     @Deprecated("Basit dosya seçimi")
     override fun onActivityResult(istek: Int, sonucKodu: Int, veri: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(istek, sonucKodu, veri)
+        if (istek == KLASOR_SEC) {
+            val agac = veri?.data
+            if (sonucKodu == RESULT_OK && agac != null) klasoreYaz(agac) else bilgi("Dışa aktarım iptal edildi.")
+            return
+        }
         if (istek != ICE_AKTAR || sonucKodu != RESULT_OK) return
         val uri = veri?.data ?: return
         val metin = try {
@@ -139,11 +184,13 @@ class AnaActivity : Activity() {
 
     companion object {
         private const val ICE_AKTAR = 42
+        private const val KLASOR_SEC = 43
     }
 
     /** Arayüzden çağrılabilen işlevler; yalnızca bu listedekiler. */
     class Kopru(private val act: AnaActivity) {
-        private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet")
+        private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
+            "kriter_tanimlari", "kriter_kaydet")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
