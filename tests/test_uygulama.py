@@ -104,7 +104,7 @@ class YeniArayuzTest(unittest.TestCase):
             cek.return_value.getir.side_effect = uygulama.EngelHatasi("ağ yok")
             p = json.loads(uygulama.ara("galaxy tab s10+"))
         self.assertEqual(p["sonuc"]["oneri"]["fiyat"], 32500)
-        self.assertIn("getmobil.com/satin-al/tablet/samsung/galaxy-tab-s10-plus", cek.return_value.getir.call_args[0][0])
+        self.assertIn("getmobil.com/satin-al/tablet/samsung/galaxy-tab-s10-plus", cek.return_value.getir.call_args_list[0][0][0])
         self.assertIn("sahibinden.com/arama?query_text=galaxy+tab+s10%2B", p["tarayici"]["sahibinden"])
         self.assertIn("letgo.com/items/q-galaxy-tab-s10-plus", p["tarayici"]["letgo"])
         self.assertEqual(json.loads(uygulama.son_aramalar())[0], "galaxy tab s10+")

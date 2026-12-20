@@ -93,14 +93,29 @@ function kaynaklar(p){const d=p.kaynak_durumu||[],adet=p.sonuc.kaynaklar||{};con
     const btn=p.tarayici&&p.tarayici[ad]?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(p.tarayici[ad]))})">${ad}'de aç</button>`:"";
     sat.push(`<div class="kaynak"><div class="genis"><b>${ad}</b> <span class="kucuk">· ${n} ilan</span><div class="kucuk">${kac(x.mesaj||(ad==="getmobil"?"":"Uygulama içi tarayıcıda açın; açtığınız sayfalar okunur."))}</div></div>${btn}</div>`)}
   return `<div class="kart"><div class="kucuk" style="margin-bottom:8px">Kaynaklar</div><div class="kaynaklar">${sat.join("")}</div></div>`}
+function sifirKart(p){const z=p.sifir;if(!z)return"";const e=z.en_iyi;
+  const plan=x=>x.planlar&&x.planlar.length?x.planlar.map(pl=>pl.bilinen?`${pl.ay} taksit${pl.vade_farki?` (vade farkı %${(pl.vade_farki*100).toFixed(1)})`:" (vade farksız)"} → bugünkü değer ${tl(pl.bugunku_deger)}`:`${pl.ay} taksit (vade farkı yazmıyor)`).join("<br>"):"Taksit bilgisi yok";
+  const karar=z.karar==="sifir"?`<span class="rozet ok">Sıfır al</span>`:z.karar==="ikinci_el"?`<span class="rozet">İkinci el al</span>`:"";
+  return `<div class="kart"><div class="etiket">Sıfırla karşılaştırma (Akakçe${p.sifir_zaman?", "+kac(p.sifir_zaman.replace("T"," ").slice(0,16)):""})</div>
+  <div class="satir"><div class="genis"><p class="bas">${kac(e.urun||"")}</p><div class="kucuk">${kac(e.satici)} · peşin ${tl(e.toplam_pesin)}${e.kargo?" (kargo dahil)":""}</div>
+  <div style="margin-top:6px"><span class="fiyat">${tl(e.etkin_maliyet)}</span> <span class="kucuk">bugünkü değerle, ${kac(e.en_iyi_odeme)}</span> ${karar}</div></div></div>
+  ${z.ozet?`<p style="margin:10px 0 0">${kac(z.ozet)}</p>`:""}
+  <details><summary>Taksitler ve diğer teklifler (${z.teklif_sayisi})</summary><p class="kucuk">${plan(e)}</p>
+  <ul class="maddeler">${(z.ilk_teklifler||[]).map(t=>`<li><span class="genis">${kac(t.satici)} · ${tl(t.toplam_pesin)}</span><span class="kucuk">${tl(t.etkin_maliyet)} (${kac(t.en_iyi_odeme)})</span></li>`).join("")}</ul>
+  <p class="kucuk">Varsayımlar: aylık fırsat maliyeti %<input id="oran" type="number" step="0.5" min="0" max="20" value="${(z.varsayimlar.aylik_oran*100).toFixed(1)}" style="width:4.5em">,
+  eksik her garanti ayı yeni fiyatın %${(z.varsayimlar.garanti_ay_degeri*100).toFixed(1)}'i, sıfır marjı %${(z.varsayimlar.sifir_marji*100).toFixed(0)}.
+  <button class="ikincil" onclick="oranKaydet()">Kaydet</button></p></details></div>`}
+async function oranKaydet(){const v=parseFloat($("#oran").value);if(isNaN(v))return;await cagir("ayar_kaydet",JSON.stringify({aylik_oran:v/100}));if(aktif)goster(await cagir("sonuc",aktif))}
 function goster(p){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=`<div class="kart bos">${kac(p.hata)}</div>`;return}
   if(p.tarayicida_ac){Motor.ac(p.tarayicida_ac);return}
   aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
   if(!s.liste.length){h+=`<div class="kart bos">Henüz uygun ilan yok.<br>Yukarıdan sahibinden veya letgo'yu açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, her taramadan sonra İndirilenler/ikinci-el klasörüne yazılan yedeği alttaki "Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
+    if(s.oneri){const n=(s.olasi_birinci_okunmadi||[]).length;h+=n?`<div class="kart uyari">${n} ilanın açıklaması henüz okunmadı ve okununca öneriyi geçebilir. sahibinden'de Otomatik gez bunları açar; öneri o zaman kesinleşir.</div>`:`<div class="kart kucuk">Öneri kesin: açıklaması okunmamış ilanların hiçbiri okununca bile öneriyi geçemez.</div>`}
     if(s.oneri&&s.oneri_dogrulanmadi)h+=`<div class="kart uyari">Bu ilanın açıklaması henüz okunmadı. Almadan önce "İlanı aç" ile açın; açıklama okunur ve puan güncellenir.</div>`;
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
+    h+=sifirKart(p);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar: önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}

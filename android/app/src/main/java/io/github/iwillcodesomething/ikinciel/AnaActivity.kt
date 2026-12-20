@@ -143,7 +143,7 @@ class AnaActivity : Activity() {
 
     /** Arayüzden çağrılabilen işlevler; yalnızca bu listedekiler. */
     class Kopru(private val act: AnaActivity) {
-        private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil")
+        private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {

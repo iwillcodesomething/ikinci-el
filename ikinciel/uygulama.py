@@ -261,15 +261,101 @@ def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
     return adresler
 
 
+def _ayar_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "ayarlar.json")
+
+
+def ayar_oku() -> str:
+    from . import yeni_fiyat
+    try:
+        with open(_ayar_yolu(), encoding="utf-8") as f:
+            kayitli = json.load(f)
+    except (OSError, ValueError):
+        kayitli = {}
+    return _json(dict(yeni_fiyat.VARSAYILAN_AYAR, **{k: v for k, v in kayitli.items() if k in yeni_fiyat.VARSAYILAN_AYAR}))
+
+
+def ayar_kaydet(metin: str) -> str:
+    """Karşılaştırma varsayımları (aylık oran, garanti ayı değeri, sıfır marjı); yalnızca bilinen anahtarlar, makul aralıkta."""
+    from . import yeni_fiyat
+    try:
+        gelen = json.loads(metin or "{}")
+    except ValueError:
+        return _json({"hata": "Geçersiz ayar"})
+    sinirlar = {"aylik_oran": (0, 0.2), "garanti_ay_degeri": (0, 0.02), "sifir_marji": (0, 0.3)}
+    mevcut = json.loads(ayar_oku())
+    for k, (alt, ust) in sinirlar.items():
+        if k in gelen:
+            try:
+                mevcut[k] = min(ust, max(alt, float(gelen[k])))
+            except (TypeError, ValueError):
+                pass
+    with open(_ayar_yolu(), "w", encoding="utf-8") as f:
+        json.dump(mevcut, f)
+    return _json({"mesaj": "Varsayımlar kaydedildi.", "ayar": mevcut})
+
+
+def _sifir_yolu(sorgu: str) -> str:
+    ad = re.sub(r"[^\w-]+", "-", (sorgu or "").lower()).strip("-") or "bos"
+    dizin = os.path.join(os.path.dirname(_AYAR["db"]), "sifir")
+    os.makedirs(dizin, exist_ok=True)
+    return os.path.join(dizin, f"{ad}.json")
+
+
+def _sifir_cek(sorgu: str) -> Dict:
+    """Akakçe'den yeni ürün fiyatları (K-44): arama sayfası + eşleşen en ucuz gövde ve kit ürün sayfası.
+    Kibar çekici: robots.txt, 5 sn, 6 saat önbellek. Engel/ağ hatasında sessizce boş döner."""
+    from . import yeni_fiyat
+    cek = Cekici(onbellek_dizini=_AYAR["onbellek"])
+    try:
+        arama = yeni_fiyat.arama_ayristir(cek.getir(yeni_fiyat.akakce_arama_url(sorgu)))
+    except Exception as e:  # engel, ağ hatası: sıfır katmanı olmadan devam
+        return {"durum": "hata", "mesaj": f"Akakçe okunamadı: {str(e)[:120]}", "urunler": []}
+    secilen = {}
+    for u in sorted(arama, key=lambda u: u["en_dusuk"]):
+        g = yeni_fiyat._grup_ve_uygun(u["ad"], sorgu)
+        if g in ("tek", "kit") and g not in secilen:
+            secilen[g] = u
+    urunler = []
+    for g, u in secilen.items():
+        try:
+            d = yeni_fiyat.urun_ayristir(cek.getir(u["url"]), u["url"])
+            d["ad"] = d.get("ad") or u["ad"]
+        except Exception:
+            d = {"ad": u["ad"], "url": u["url"], "teklifler": [
+                {"satici": "Akakçe en düşük", "fiyat": u["en_dusuk"], "kargo": 0.0, "toplam_pesin": u["en_dusuk"],
+                 "metinler": [], "taksitler": []}]}
+        urunler.append(d)
+    veri = {"durum": "tamam", "zaman": datetime.now().isoformat(timespec="seconds"), "urunler": urunler,
+            "arama_urun_sayisi": len(arama)}
+    with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+    return veri
+
+
+def _sifir_oku(sorgu: str) -> Dict:
+    try:
+        with open(_sifir_yolu(sorgu), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
+    from . import yeni_fiyat
     depo = _depo()
     try:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
+    sonuc = teklif.degerlendir(ilanlar, sorgu)
+    sifir = _sifir_oku(sorgu)
     return {
         "sorgu": sorgu,
-        "sonuc": teklif.degerlendir(ilanlar, sorgu),
+        "sonuc": sonuc,
+        "sifir": yeni_fiyat.karsilastir(sonuc, sifir.get("urunler") or [], sorgu, json.loads(ayar_oku()))
+        if sifir.get("urunler") else None,
+        "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
@@ -298,6 +384,9 @@ def ara(sorgu: str) -> str:
                           "mesaj": f"{s['yeni'] + s['fiyat_degisti'] + s['ayni']} ilan okundu."})
         except EngelHatasi as e:
             durum.append({"kaynak": "getmobil", "durum": "engel", "mesaj": str(e)})
+    s0 = _sifir_cek(sorgu)
+    durum.append({"kaynak": "akakce", "durum": s0.get("durum"),
+                  "mesaj": s0.get("mesaj") or f"Sıfır fiyatlar okundu ({len(s0.get('urunler') or [])} ürün sayfası)."})
     for ad in TARAYICI_SITELERI:
         durum.append({"kaynak": ad, "durum": "tarayici",
                       "mesaj": "Bot koruması var; aramayı uygulama içi tarayıcıda açın, açtığınız sayfalar okunur."})
@@ -650,6 +739,11 @@ def disa_aktar(sorgu: str) -> str:
     if not ilanlar:
         return _json({"hata": "Dışa aktarılacak kayıt yok."})
     veri = aktarim.disa_aktar(ilanlar, sorgu or "")
+    from . import yeni_fiyat
+    sifir = _sifir_oku(sorgu or "")
+    veri["sifir_karsilastirma"] = yeni_fiyat.karsilastir(teklif.degerlendir(ilanlar, sorgu or ""), sifir.get("urunler") or [],
+                                                        sorgu or "", json.loads(ayar_oku())) if sifir.get("urunler") else None
+    veri["sifir_ham"] = sifir or None
     veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
     s = teklif.degerlendir(ilanlar, sorgu or "")
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
