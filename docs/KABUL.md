@@ -31,7 +31,7 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Madde | Test | Telefon |
 |---|---|---|
 | Doğrulama/403/429 görülünce otomatik gezme durur; 30 dk → 8 saat bekleme | — (Kotlin) | evet |
-| Saatte en çok 60 sayfa; yavaş yanıtta aralık iki katına çıkar | — (Kotlin) | evet |
+| Saatlik sınır (60 sayfa) isteğe bağlı, varsayılan kapalı; yavaş yanıtta aralık iki katına çıkar | — (Kotlin) | evet |
 | Detay yalnızca olası birinciler için, taramada en çok 40 | test_uygulama | hayır |
 | Akakçe: robots.txt, 5 sn, önbellek, en çok 4 istek; "body" araması yalnızca fotoğraf makinesinde | test_yeni_fiyat | hayır |
 
