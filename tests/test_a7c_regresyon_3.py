@@ -29,10 +29,10 @@ class A7CUcuncuTest(unittest.TestCase):
         self.assertEqual(durum_bul("SONY A7C II BODY SIFIR KAPALI KUTU"), "sifir")
 
     def test_shutter_dik_egri(self):
-        self.assertIn("Shutter sayısı yüksek (99.080)", self.metinler("Sony A7C Body Aynasız Fotoğraf Makinesi (837)"))
+        self.assertTrue(any(x.startswith("Shutter sayısı yüksek (99.080") for x in self.metinler("Sony A7C Body Aynasız Fotoğraf Makinesi (837)")))
         m = [x for x in self.liste["Sony A7C Body Aynasız Fotoğraf Makinesi (837)"]["maddeler"] if x["tur"] == "shutter"][0]
-        self.assertEqual(m["puan"], -8)
-        self.assertEqual(teklif._shutter("shutter 60k")[0], -4)
+        self.assertEqual(m["puan"], -17)  # ömrün %50'si (K-55)
+        self.assertEqual(teklif._shutter("a7c shutter 60k")[0], -8)
 
     def test_garanti_suresi_ve_ekstralar(self):
         m = self.metinler("Sony A7C =1 Yıl Garantili + Ekstralı =")

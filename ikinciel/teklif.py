@@ -15,7 +15,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 6  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 7  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -201,7 +201,6 @@ def _pil(metin: str) -> Optional[Tuple[int, str]]:
     return (-8, f"Pil sağlığı düşük (%{n})")
 
 
-SHUTTER_EGRISI = [(5000, 5), (15000, 3), (30000, 1), (50000, 0), (75000, -4), (100000, -8), (150000, -12)]  # üstü −16
 
 
 def _sayi(metin: str, carpan: Optional[str]) -> int:
@@ -222,17 +221,46 @@ def _shutter(metin: str) -> Optional[Tuple[int, str]]:
     n = _sayi(m.group(1), m.group(2))
     if not 100 <= n <= 1_000_000:
         return None
-    for sinir, puan in SHUTTER_EGRISI:
-        if n <= sinir:
-            break
-    else:
-        puan = -16
+    omur = shutter_omru(metin)
+    oran = n / omur
+    # K-55: deklanşör, kalan ömre göre değer. Ömrün %15'i (200 bin ömürde 30 bin) nötr; her %1 fazla kullanım
+    # yarım puan (≈ medyanın %0,5'i) düşürür: 75.600 çekim (ömrün %38'i) ≈ −11, 13.900 (%7) ≈ +4.
+    puan = max(SHUTTER_EN_AZ, min(SHUTTER_EN_COK, round((SHUTTER_NOTR - oran) * 50)))
     etiket = f"{n:,}".replace(",", ".")
-    if puan > 0:
-        return (puan, f"Shutter sayısı düşük ({etiket})")
-    if puan == 0:
-        return (0, f"Shutter sayısı orta ({etiket})")
-    return (puan, f"Shutter sayısı yüksek ({etiket})")
+    ek = f"; tahmini ömrün %{yuzde_iyelik(round(oran * 100))}"
+    if oran <= SHUTTER_NOTR:
+        return (puan, f"Shutter sayısı düşük ({etiket}{ek})")
+    if oran <= 0.25:
+        return (puan, f"Shutter sayısı orta ({etiket}{ek})")
+    return (puan, f"Shutter sayısı yüksek ({etiket}{ek})")
+
+
+# Üreticilerin verdiği yaklaşık deklanşör ömrü (çekim). Bilinmeyen modelde 150 bin.
+SHUTTER_OMURLERI = [
+    (r"\b(a7\s?(c|iii|iv|r\w*|s\w*)|a7c\s?ii|a9\w*|a1\b|zv-?e1\b|eos r[356]\w*|r5|r6|z ?[67]\w*|z8|z9|"
+     r"x-?t[345]|x-?h\d|gfx\w*|s5\w*|gh[56]|5d\w*|6d\w*|d8\d0|d7[5-9]0)", 200_000),
+    (r"\b(a6[0-7]\d0|zv-?e10|r10|r50|r100|rp\b|z50|zfc|z30|x-?s10|x-?t[23]0|x-?e\d|90d|80d|d7[0-9]00|d500)", 150_000),
+    (r"\b(\d{3,4}d\b|d3\d{3}|d5\d{3}|m50|m6\b|a5\d{3}|a3\d{3})", 100_000),
+]
+SHUTTER_NOTR = 0.15
+SHUTTER_EN_COK, SHUTTER_EN_AZ = 5, -20
+
+
+def yuzde_iyelik(n: int) -> str:
+    """'%7'si', '%30'u', '%38'i': sayının Türkçe okunuşuna göre iyelik eki."""
+    birler = {1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9: "u"}
+    onlar = {1: "u", 2: "si", 3: "u", 4: "ı", 5: "si", 6: "ı", 7: "i", 8: "i", 9: "ı"}
+    if n % 100 == 0:
+        return f"{n}'ü" if n else "0'ı"
+    ek = birler[n % 10] if n % 10 else onlar[(n // 10) % 10]
+    return f"{n}'{ek}"
+
+
+def shutter_omru(metin: str) -> int:
+    for desen, omur in SHUTTER_OMURLERI:
+        if re.search(desen, metin):
+            return omur
+    return 150_000
 
 
 def _yas(metin: str) -> Optional[Tuple[int, str]]:
@@ -857,6 +885,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 kiyas, kiyas_adi = None, None
         fark = None
         if kiyas:
+            for m in maddeler:
+                if m["tur"] == "shutter" and m["puan"] and m["metin"].endswith(")"):
+                    # Puan ≈ medyanın yüzdesi: TL karşılığı da yazılır (K-55)
+                    tl = round(abs(m["puan"]) / 100 * kiyas / 100) * 100
+                    m["metin"] = m["metin"][:-1] + f"; ≈ {tl_bicim(tl)} {'değer kaybı' if m['puan'] < 0 else 'artı değer'})"
             fark = (i["fiyat"] - kiyas) / kiyas
             p = round(max(-25, min(30, -fark * 100)))
             yon = "altında" if fark < 0 else "üstünde"
@@ -1082,7 +1115,8 @@ def agirliklar() -> Dict:
         "ekstralar": {ad: puan for _, puan, ad in EKSTRALAR} | {"en_cok": 6},
         "pil": {"90_ve_ustu": 4, "85_89": 1, "80_84": -2, "80_alti": -8},
         "aciklama_yok": -2,
-        "shutter": {f"{sinir}_ve_alti": puan for sinir, puan in SHUTTER_EGRISI} | {"ustu": -16},
+        "shutter": {"yontem": "kalan ömür: (0,15 − çekim/ömür) × 50 puan", "notr_oran": SHUTTER_NOTR,
+                    "en_cok": SHUTTER_EN_COK, "en_az": SHUTTER_EN_AZ, "varsayilan_omur": 150_000},
         "urun_yasi": {"6_ay_ve_alti": 3, "12_ay_ve_alti": 1},
         "dusuk_fiyat_orani": DUSUK_FIYAT_ORANI,
         "lensli_set_ayri_kiyas": True,

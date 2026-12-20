@@ -31,7 +31,7 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Madde | Test | Telefon |
 |---|---|---|
 | Doğrulama/403/429 görülünce otomatik gezme durur; 30 dk → 8 saat bekleme | — (Kotlin) | evet |
-| Saatte en çok 60 sayfa; yavaş yanıtta aralık iki katına çıkar | — (Kotlin) | evet |
+| Saatlik sınır (60 sayfa) isteğe bağlı, varsayılan kapalı; yavaş yanıtta aralık iki katına çıkar | — (Kotlin) | evet |
 | Detay yalnızca olası birinciler için, taramada en çok 40 | test_uygulama | hayır |
 | Akakçe: robots.txt, 5 sn, önbellek, en çok 4 istek; "body" araması yalnızca fotoğraf makinesinde | test_yeni_fiyat | hayır |
 
@@ -92,3 +92,6 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Başka bir aramanın depodaki ilanları "model belirsiz" diye listeye karışmaz | test_tur_aramasi | hayır |
 | Öz denetim: öneri parça başlıklı ya da kendi grubunun yarı fiyatından ucuzsa uyarır | test_tur_aramasi | hayır |
 | 12 kategoride tür araması (bilgisayar, süpürge, kahve/çamaşır makinesi, kulaklık, TV, bebek arabası, koltuk, bisiklet, saat, fotoğraf makinesi, konsol) | test_tur_aramasi | hayır |
+| Deklanşör kalan ömre göre puanlanır, TL karşılığı yazar (75.600 çekim ≈ −11, 13.900 ≈ +4) | test_a7c_regresyon_7 | hayır |
+| CSV'nin başında tarama özeti (sürüm, istekler, okunan açıklama, okunmamış aday, sıfır fiyat, öz denetim) | test_a7c_regresyon_7, test_aktarim | hayır |
+| Okunmamış aday varsa "Adayları aç" düğmesi otomatik gezmeyi en güçlü adaydan başlatır | test_a7c_regresyon_7 | evet |

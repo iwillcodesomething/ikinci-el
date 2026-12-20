@@ -36,6 +36,7 @@ import org.json.JSONObject
 class TarayiciActivity : Activity() {
     companion object {
         const val ADRES = "adres"
+        const val OTOMATIK_SOR = "otomatik_sor"
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
@@ -43,7 +44,8 @@ class TarayiciActivity : Activity() {
             Triple("Orta: 6 sn aralık, 50 sayfa", 6000L, 50),
             Triple("Hızlı: 4 sn aralık, 80 sayfa (engel riski daha yüksek)", 4000L, 80),
         )
-        private const val SAATLIK_BUTCE = 60          // site başına bir saatte otomatik açılan en çok sayfa
+        private const val SAATLIK_BUTCE = 60          // saatlik sınır açıksa: site başına bir saatte en çok sayfa
+        private const val SAATLIK_SINIR_ACIK = "saatlik_sinir_acik" // varsayılan kapalı (K-57)
         private const val YAVAS_YANIT_MS = 8000L       // bundan yavaş yanıt: site yavaşlatıyor, aralık iki katına
         private const val EN_UZUN_ARALIK = 30000L
         private const val ILK_BEKLEME_DK = 30L         // engelden sonra ilk bekleme; her yeni engelde iki katı
@@ -59,6 +61,7 @@ class TarayiciActivity : Activity() {
     private val okuma = Runnable { oku() }
     private lateinit var otoDugme: Button
     private var otomatik = false
+    private var ilkteSor = false
     private var otomatikAralik = 6000L
     private var otomatikSinir = 40
     private var gecisBekliyor = false
@@ -96,6 +99,11 @@ class TarayiciActivity : Activity() {
                 }
 
                 override fun onPageFinished(v: WebView, adres: String?) {
+                    if (ilkteSor && !otomatik) {
+                        // Sonuç ekranındaki "Adayları aç": sayfa yüklenince otomatik gezme sorulur (K-56)
+                        ilkteSor = false
+                        otomatikSor()
+                    }
                     this@TarayiciActivity.title = v.title ?: adres
                     if (sayfaBaslangic > 0) {
                         sonYuklemeMs = android.os.SystemClock.uptimeMillis() - sayfaBaslangic
@@ -175,6 +183,7 @@ class TarayiciActivity : Activity() {
         }
         setContentView(kok)
 
+        ilkteSor = durumPaketi == null && intent.getBooleanExtra(OTOMATIK_SOR, false)
         if (durumPaketi != null) web.restoreState(durumPaketi)
         else web.loadUrl(intent.getStringExtra(ADRES) ?: "https://www.letgo.com/")
     }
@@ -296,13 +305,22 @@ class TarayiciActivity : Activity() {
     private fun riskSor(secim: Int) {
         val (ad, aralik, sinir) = HIZLAR[secim]
         val hizli = aralik < 6000L
+        // Saatlik sınır isteğe bağlı, varsayılan kapalı (K-57). Doğrulama/403/429'da geri çekilme her zaman açık.
+        val saatlik = android.widget.CheckBox(this).apply {
+            text = "Saatlik sınır: site başına saatte en çok $SAATLIK_BUTCE sayfa. Açmak engel riskini azaltır."
+            isChecked = ayar.getBoolean(SAATLIK_SINIR_ACIK, false)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+        }
+        val kutu = LinearLayout(this).apply { setPadding(dp(20), 0, dp(20), 0); addView(saatlik) }
         AlertDialog.Builder(this)
             .setTitle(if (hizli) "Engel riski artar" else "Otomatik gezme")
+            .setView(kutu)
             .setMessage("$ad\n\nUygulama önce sonuç sayfalarını (50'lik, fiyata göre artan) açar, sonra yalnızca en iyi adayların ilan sayfasını okur. Site yavaşlatırsa ya da doğrulama gösterirse durur ve bir süre yeniden başlamaz. " +
                 "Uygulamadan çıksanız da bildirimle arka planda sürer; bildirimden durdurabilirsiniz. Doğrulama veya giriş sayfası çıkarsa durur, doğrulamayı siz geçersiniz.\n\n" +
                 (if (hizli) "Hızlı gezme sitenin sizi bot sanıp engelleme olasılığını artırır. " else "") +
                 "Site otomatik erişimi kural dışı sayabilir ve hesabınızı kısıtlayabilir; bu risk sizdedir. Yine de açılsın mı?")
             .setPositiveButton("Aç") { _, _ ->
+                ayar.edit().putBoolean(SAATLIK_SINIR_ACIK, saatlik.isChecked).apply()
                 otomatikAralik = aralik
                 otomatikSinir = sinir
                 otomatikBaslat()
@@ -392,7 +410,7 @@ class TarayiciActivity : Activity() {
             durdur("Tarama bitti. ${durum.text}"); return
         }
         val zamanlar = saatlikZamanlar()
-        if (zamanlar.size >= SAATLIK_BUTCE) {
+        if (ayar.getBoolean(SAATLIK_SINIR_ACIK, false) && zamanlar.size >= SAATLIK_BUTCE) {
             // Saatlik bütçe doldu: istek atmadan bekler, süre dolunca kaldığı yerden devam eder
             kuyruk.addFirst(h)
             val bekleMs = 3_600_000L - (System.currentTimeMillis() - zamanlar.min()) + 1000L

@@ -204,7 +204,7 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
     p = _pil(kart["maddeler"])
     if kriterler.get("pil_min") and p is not None and p < kriterler["pil_min"]:
         return f"Kriteriniz: pil sağlığı en az %{int(kriterler['pil_min'])}"
-    s = _sayi_madde(kart["maddeler"], r"Shutter sayısı \w+ \(([\d.]+)\)")
+    s = _sayi_madde(kart["maddeler"], r"Shutter sayısı \w+ \(([\d.]+)")
     if kriterler.get("shutter_max") and s is not None and s > kriterler["shutter_max"]:
         return f"Kriteriniz: deklanşör en çok {int(kriterler['shutter_max']):,}".replace(",", ".")
     d = _sayi_madde(kart["maddeler"], r"Pil şarj döngüsü (\d+)")

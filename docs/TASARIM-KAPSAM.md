@@ -17,7 +17,7 @@
 2. **Önce liste.** Liste sayfaları sırayla okunur. Sonraki sayfa bağlantısı yoksa sayfalama `pagingOffset` ile ilerletilir. Yeni ilan çıkmayan sayfada durulur.
 3. **Erken durma (sınır hesabı).** Bir sayfanın en ucuz ilanı medyanın %15 üstündeyse, o fiyattaki bir ilanın ulaşabileceği en yüksek puan hesaplanır: fiyat puanı + 30 detay artısı. Bu puan mevcut önerinin altındaysa sonraki sayfalar okunmaz. Artan sıralamada sonraki sayfalar daha pahalı olduğu için onlar da birinci olamaz.
 4. **Detay yalnızca adaylara.** Listeler bitince açıklaması okunmamış en iyi 10 uygun aday açılır. 24 saat içinde açılmış sayfa yeniden açılmaz.
-5. **Geri çekilme.** Ayrıntılar K-38'de: yavaş yanıt, 403/429 ve doğrulama sayfasında tepki; artan bekleme; saatlik 60 sayfa bütçesi.
+5. **Geri çekilme.** Ayrıntılar K-38'de: yavaş yanıt, 403/429 ve doğrulama sayfasında tepki; artan bekleme; saatlik 60 sayfa sınırı isteğe bağlı, varsayılan kapalı (K-57).
 6. **Ölçüm.** Dışa aktarımdaki `tarama` alanı liste/detay istek sayısını, okunan ilan sayısını ve durma nedenini yazar.
 
 ## A7C üzerinde karşılaştırma (tahmin)
