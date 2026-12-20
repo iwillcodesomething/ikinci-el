@@ -181,7 +181,7 @@ def aksesuar_mi(baslik_katli: str) -> bool:
     if AKSESUAR_EK.search(once[-30:]) or re.search(r"^\s*(\w+\s+){0,2}(hediye|dahil|ile birlikte|verilecek)", sonra):
         return False
     return True
-VARYANTLAR = ("ultra", "fe", "lite", "mini", "pro", "max", "plus", "+", "air", "edge")
+VARYANTLAR = ("ultra", "fe", "lite", "mini", "pro", "max", "plus", "+", "air", "edge", "ti", "super", "xt", "xtx")
 
 
 def _pil(metin: str) -> Optional[Tuple[int, str]]:
@@ -371,7 +371,7 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     if not _sorgu_kelimeleri(sorgu or ""):
         # Boş sorgu (tüm kayıtların dışa aktarımı, yedek): model eleme yapılmaz (eskiden IndexError veriyordu, K-49)
         return "Aksesuar veya parça ilanı" if aksesuar_mi(baslik) else None
-    if aksesuar_mi(baslik):
+    if aksesuar_mi(baslik) and not aksesuar_mi(_katla(sorgu)):
         return "Aksesuar veya parça ilanı"
     sorgu_model = model_bul(sorgu, marka_bul(sorgu))
     if sorgu_model:
@@ -387,6 +387,10 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
                 return "Aranan model başlıkta yok"
     else:
         q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
+        beden = kat_mod.sorgu_yapilandirmasi(sorgu, kat_mod.kategori_bul(sorgu)).get("beden")
+        if beden:
+            # Sorgudaki numara/beden model kelimesi değil; aşağıda yapılandırma olarak denetlenir (K-53)
+            q = [w for w in q if w != str(beden).lower().replace(".", "")] or q
         b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
         eksik = [w for w in q if not re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)]
         # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)

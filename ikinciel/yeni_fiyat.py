@@ -184,7 +184,13 @@ def _grup_ve_uygun(ad: str, sorgu: str) -> Optional[str]:
 # kategorisindeki ürün ("iPhone 17 Pro Max ... Şarj Kablosu") sıfır cihaz sayılmaz (K-50).
 AKAKCE_KATEGORI = {"telefon": r"cep-telefonu", "tablet": r"tablet", "dizustu": r"laptop|notebook|dizustu",
                    "fotograf": r"fotograf-makinesi|aynasiz|dslr|video-kamera|aksiyon-kamera",
-                   "konsol": r"oyun-konsol|konsol", "saat": r"akilli-saat|akilli-bileklik|saat"}
+                   "konsol": r"oyun-konsol|konsol", "saat": r"akilli-saat|akilli-bileklik|saat",
+                   "ekran_karti": r"ekran-karti", "islemci": r"islemci", "masaustu": r"masaustu|bilgisayar|all-in-one|mini-pc",
+                   "lens": r"objektif|lens", "kulaklik": r"kulaklik|hoparlor|soundbar|ses-sistemi",
+                   "tv": r"televizyon|tv", "monitor": r"monitor",
+                   "ev_aleti": r"supurge|kahve|fritoz|airfryer|mutfak|blender|utu|sac|beyaz-esya|klima|buzdolabi|camasir|bulasik",
+                   "bisiklet": r"bisiklet|scooter", "koleksiyon": r"lego|oyuncak|figur|koleksiyon",
+                   "giyim": r"ayakkabi|sneaker|giyim|mont|ceket|canta|bot|terlik"}
 AKSESUAR_KATEGORI = re.compile(r"kablo|kilif|koruyucu|sarj|adaptor|powerbank|aksesuar|batarya|tripod|canta|stand|"
                                r"kordon|kayis|lens-kapag|filtre|hafiza-karti|bellek|kulaklik|yedek-parca")
 
@@ -196,10 +202,12 @@ def kategori_uygun(url: str, sorgu: str) -> bool:
     if len(yol) < 2:
         return True  # kategori bilinmiyor
     k = yol[0]
+    beklenen = AKAKCE_KATEGORI.get(kategori.kategori_bul(sorgu))
+    if beklenen and re.search(beklenen, k):
+        return True
     if AKSESUAR_KATEGORI.search(k):
         return False
-    beklenen = AKAKCE_KATEGORI.get(kategori.kategori_bul(sorgu))
-    return not beklenen or bool(re.search(beklenen, k))
+    return not beklenen
 
 
 def yapilandirma_uyar(ad: str, oneri: Optional[Dict], sorgu: str) -> bool:

@@ -35,14 +35,20 @@ UC_DURUMLU = [
     ("kutusuz", "Kutusuz", None, "Kutusu olmayan ilan", r"^Kutusu yok"),
     ("garantisiz", "Garantisi yok / bitmiş", None, "Garantisi biten ya da olmayan", r"^Garantisi yok"),
     ("takas", "Takas da isteyen ilan", None, "Takas teklifine açık ilanlar", r"^Takas"),
+    ("mining", "Madencilikte kullanılmış", {"ekran_karti"}, "Kripto madenciliğinde çalışmış kart", r"^Madencilikte"),
+    ("kaza", "Kaza geçirmiş", {"bisiklet"}, "Kaza/devrilme geçmişi", r"^Kaza"),
+    ("leke", "Leke / yırtık", {"mobilya", "giyim"}, "Leke, yırtık, aşınma", r"^Leke|^Yırtık"),
+    ("eksik_parca", "Eksik parça / aparat", {"ev_aleti", "koleksiyon"}, "Eksik başlık, aparat, parça",
+     r"^Eksik parça"),
     ("supheli_orta", "Orta derece şüpheli ilan", None, "Havale, kapora, platform dışı iletişim", None),
 ]
 SAYISAL = [
     ("butce", "Bütçe (en çok TL)", None, "TL"),
-    ("pil_min", "Pil sağlığı en az (%)", {"telefon", "tablet", "dizustu", "saat"}, "%"),
+    ("pil_min", "Pil sağlığı en az (%)", {"telefon", "tablet", "dizustu", "saat", "kulaklik", "bisiklet"}, "%"),
     ("shutter_max", "Deklanşör sayısı en çok", {"fotograf"}, "çekim"),
     ("dongu_max", "Pil döngüsü en çok", {"dizustu"}, "döngü"),
     ("hafiza_min", "Depolama en az (GB)", {"telefon", "tablet", "dizustu", "konsol"}, "GB"),
+    ("km_max", "Kilometre en çok", {"bisiklet"}, "km"),
 ]
 METIN = [
     ("sehir", "Şehir (elden teslim için)", None, "ör. İstanbul, Ankara"),
@@ -195,6 +201,9 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
     d = _sayi_madde(kart["maddeler"], r"Pil şarj döngüsü (\d+)")
     if kriterler.get("dongu_max") and d is not None and d > kriterler["dongu_max"]:
         return f"Kriteriniz: pil döngüsü en çok {int(kriterler['dongu_max'])}"
+    km = _sayi_madde(kart["maddeler"], r"^(\d+) km kullanılmış")
+    if kriterler.get("km_max") and km is not None and km > kriterler["km_max"]:
+        return f"Kriteriniz: en çok {int(kriterler['km_max'])} km"
     if kriterler.get("sehir"):
         sehirler = [_katla(x).strip() for x in re.split(r"[,/;]| ve ", kriterler["sehir"]) if x.strip()]
         konum = _katla(ilan.get("konum") or "")
