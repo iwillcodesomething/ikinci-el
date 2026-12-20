@@ -111,3 +111,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Sıfır fiyat geçmişi ve sıfır–ikinci el farkı; yeni nesil notu (aksesuarlar sayılmaz); çok modelli kafes ayıklanır | test_y7_sifir_nesil | hayır |
 | Widget özeti: boşken uyarı, izlenen arama önce, son bakılan yedek, marka araması yazılmaz | test_y8_widget | evet (widget görünümü) |
 | Ayarlar sayfası verisi; fiyat eğilimi kayıtları silinir, ilanlar kalır; karşılama bir kez | test_y9_ayarlar | evet (sayfa ve karşılama) |
+| 10.000 ilanda puanlama (O(n²) geri dönüşü yakalanır), önbellek sonucu değiştirmez; günlük bakım eski önbellek ve ziyaretleri siler | test_y10_performans | hayır |
