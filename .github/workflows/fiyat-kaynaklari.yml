@@ -17,6 +17,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: python araclar/fiyat_kaynaklari.py
+        env:
+          ORNEK_YAZDIR: "1"
       - uses: actions/upload-artifact@v4
         with:
           name: fiyat-ornekleri

@@ -59,6 +59,14 @@ def main():
                     f.write(urun_html)
                 with open(f"ornekler/{ad}_arama.html", "w", encoding="utf-8") as f:
                     f.write(html)
+                if os.environ.get("ORNEK_YAZDIR"):
+                    # İş günlüğünden okunabilsin diye sıkıştırılmış örnek (artefakt indirilemeyen ortamlar için)
+                    import base64
+                    import gzip
+                    for tur, icerik in (("urun", urun_html), ("arama", html)):
+                        b = base64.b64encode(gzip.compress(icerik.encode())).decode()
+                        for i in range(0, len(b), 3000):
+                            print(f"ORNEK|{ad}|{tur}|{i // 3000}|{b[i:i + 3000]}")
         except EngelHatasi as e:
             s["engel"] = str(e)[:200]
         except Exception as e:  # ağ hatası vb.
