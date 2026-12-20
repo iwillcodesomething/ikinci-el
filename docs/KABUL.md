@@ -100,3 +100,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Akakçe'de ikinci el ortancasının %40'ından ucuz sıfır teklif elenir, "Sıfır al" kararı vermez | test_sony_regresyon_8 | hayır |
 | Ara'ya yeniden basınca CSV özetindeki istek ve ilan sayıları kaybolmaz; arama büyük/küçük harfe duyarsız | test_sony_regresyon_8 | evet |
 | Sabit hat ve 0850 numaraları maskelenir | test_sony_regresyon_8 | hayır |
+| Arama geçmişinden tek arama ya da tümü silinir; kayıtlı ilanlar kalır | test_arama_gecmisi | evet |

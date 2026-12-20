@@ -28,6 +28,8 @@ class AnaActivity : Activity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // confirm()/alert() WebChromeClient olmadan gösterilmez, confirm hep "hayır" döner (K-60)
+            webChromeClient = android.webkit.WebChromeClient()
             addJavascriptInterface(Kopru(this@AnaActivity), "Motor")
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, istek: WebResourceRequest): Boolean {
@@ -191,7 +193,8 @@ class AnaActivity : Activity() {
     /** Arayüzden çağrılabilen işlevler; yalnızca bu listedekiler. */
     class Kopru(private val act: AnaActivity) {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
-            "kriter_tanimlari", "kriter_kaydet")
+            "kriter_tanimlari", "kriter_kaydet",
+            "aramayi_sil", "arama_gecmisini_temizle")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
