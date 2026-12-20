@@ -529,6 +529,32 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     }
 
 
+# ---------------- Ayarlar sayfası (V9, K-69) ----------------
+def ayarlar_ozeti() -> str:
+    depo = _depo()
+    try:
+        ilan = depo.db.execute("SELECT COUNT(*) FROM ilanlar").fetchone()[0]
+        aciklamali = depo.db.execute("SELECT COUNT(*) FROM ilanlar WHERE aciklama IS NOT NULL AND aciklama != ''").fetchone()[0]
+        favori = depo.db.execute("SELECT COUNT(*) FROM favoriler").fetchone()[0]
+        ozet = depo.db.execute("SELECT COUNT(*) FROM fiyat_ozeti").fetchone()[0]
+    finally:
+        depo.kapat()
+    return _json({"ayar": json.loads(ayar_oku()), "izlemeler": _izleme_listesi(_izleme_oku()),
+                  "kayit": {"ilan": ilan, "aciklamali": aciklamali, "favori": favori, "fiyat_ozeti": ozet,
+                            "arama": len(json.loads(son_aramalar()))}})
+
+
+def fiyat_hafizasini_sil() -> str:
+    """Fiyat özetleri (eğilim) ve sıfır fiyat geçmişi silinir; ilanlar ve ilanların kendi fiyat geçmişi kalır."""
+    depo = _depo()
+    try:
+        with depo.db:
+            depo.db.execute("DELETE FROM fiyat_ozeti")
+    finally:
+        depo.kapat()
+    return _json({"mesaj": "Fiyat eğilimi kayıtları silindi."})
+
+
 # ---------------- Ana ekran widget'ı (V8, K-68) ----------------
 def _widget_yolu() -> str:
     return os.path.join(os.path.dirname(_AYAR["db"]), "widget.json")
