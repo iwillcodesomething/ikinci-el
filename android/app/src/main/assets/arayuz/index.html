@@ -88,6 +88,9 @@ function teklifSatir(k,acik){const t=k.teklif_araligi;if(!t)return"";
   const bas=t.durum==="oner"?`<b>Önerilen teklif:</b> ${tl(t.alt)} – ${tl(t.ust)} <span class="kucuk">(%${t.indirim}'e kadar indirim)</span>`:`<b>Teklif:</b> <span class="kucuk">${kac(t.metin)}</span>`;
   const neden=`<span class="kucuk">${(t.gerekce||[]).map(kac).join(" · ")}</span>`;
   return acik?`<div style="margin-top:8px">${bas}<br>${neden}</div>`:`<details><summary>Pazarlık: ${t.durum==="oner"?tl(t.alt)+" – "+tl(t.ust):"payı yok"}</summary>${neden}</details>`}
+function guvenSatir(k){const g=k.guven;if(!g)return"";const c=g.seviye==="iyi"?"ok":g.seviye==="dikkat"?"kt":"uy";
+  const ad={iyi:"iyi",orta:"orta",dikkat:"dikkat"}[g.seviye]||g.seviye;
+  return `<div class="kucuk" style="margin-top:6px"><span class="rozet ${c}">Güven: ${ad}</span> ${kac([...(g.artilar||[]),...(g.nedenler||[])].join(" · "))}</div>`}
 function supRozet(k){return k.supheli==="yüksek"?`<span class="rozet kt">şüpheli</span>`:k.supheli==="orta"?`<span class="rozet uy">dikkat</span>`:""}
 function yapi(y){if(!y)return"";const p=[];if(y.cip)p.push(String(y.cip).toUpperCase());if(y.ram)p.push(y.ram+" GB RAM");if(y.hafiza)p.push(y.hafiza>=1024?(y.hafiza/1024)+" TB":y.hafiza+" GB");
   if(y.baglanti)p.push(y.baglanti==="hucresel"?"hücresel":"Wi-Fi");if(y.ekran)p.push(y.ekran+" inç");if(y.gpu)p.push(String(y.gpu).toUpperCase());return p.length?" · "+kac(p.join(", ")):""}
@@ -95,7 +98,7 @@ function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-$
   ${etiket?`<div class="etiket">${etiket}</div>`:""}
   <div class="satir"><div class="genis"><p class="bas">${kac(k.baslik)}</p>
   <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.grup&&k.grup!=="tek"?" · "+kac(k.grup_adi):""}${k.model_belirsiz?" · model doğrulanmadı":""}${yapi(k.yapilandirma)}</div>
-  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${favRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
+  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${favRozet(k)}${supRozet(k)}</div>${guvenSatir(k)}</div>${halka(k.puan)}</div>
   ${sinif==="oneri"?teklifSatir(k,true)+maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`+teklifSatir(k,false)}
   <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${k.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button>`:""}<button class="ikincil" data-fav="${kac(k.id)}">${k.favori?"★ Favoride":"☆ Favoriye ekle"}</button></p></div>`}
 function favRozet(k){const d=k.favori_dusus;return d?`<span class="rozet ok">favoriden beri %${d.yuzde} düştü</span>`:""}

@@ -860,6 +860,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     setler = grup_fiyat["kit"] + grup_fiyat["ek_lens"]
 
     kopyalar = supheli.kopya_haritasi(adaylar)
+    guven_baglami = supheli.baglam_hazirla(adaylar)
     ilan_nolari = [int(m.group(1)) for i in adaylar for m in [re.search(r"-(\d{6,12})/detay", i.get("url") or "")] if m]
     kartlar = []
     for i in adaylar:
@@ -947,7 +948,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         # şüphe: fiyat kuralı için aykırılık bilgisi
         i["aykiri"] = "dusuk" if (fark is not None and fark <= -0.35) else None
         i["indirim"] = -fark if fark is not None else None
-        sup = supheli.degerlendir(i, kopyalar, ilan_nolari)
+        sup = supheli.degerlendir(i, kopyalar, ilan_nolari, guven_baglami)
         sup_bulgu = [b for b in sup["bulgular"] if b["kural"] != "aciklama"]
         sup_skor = min(100, sum(b["puan"] for b in sup_bulgu))
         if sup_skor:
@@ -975,6 +976,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
             "kiyas": round(kiyas) if kiyas else None,
             "fiyat_dususu": egilim_mod.ilan_dususu(i.get("fiyat_gecmisi") or []),
+            "guven": sup["guven"],
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
