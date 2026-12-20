@@ -91,6 +91,7 @@ def ozet_satirlari(veri: Dict) -> List[List]:
                                 if en_iyi else (sk.get("neden") or None)],
         ["ozet", "sifir_karar", sk.get("ozet") or sk.get("karar")],
         ["ozet", "kriterler", " · ".join(veri.get("kriter_ozeti") or [])],
+        ["ozet", "fiyat_egilimi", (veri.get("fiyat_egilimi") or {}).get("metin")],
     ]
     for d in veri.get("denetim") or []:
         satirlar.append(["denetim", d.get("seviye"), d.get("metin")])

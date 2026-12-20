@@ -495,6 +495,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         depo.kapat()
     from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
+    egilim = _egilim_guncelle(sorgu, sonuc)
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
     # Açıklaması okunmamış olası birinciler (K-56): sonuç ekranında "Adayları aç" ile otomatik gezme bunlardan başlar
@@ -508,10 +509,29 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "aday_sayisi": len(adaylar),
         "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu, onceki=True), sifir_k, denetim.oku(_dizin())),
         "sifir": sifir_k,
+        "egilim": egilim,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
+
+
+def _egilim_guncelle(sorgu: str, sonuc: Dict, bugun=None) -> Dict:
+    """Bugünün fiyat özetini yazar ve eğilimi döner (V1, K-61). Marka/tür aramasında (farklı ürünler) yazılmaz."""
+    from . import egilim as eg
+    from datetime import date
+    if sonuc.get("marka_sorgusu") or not sorgu:
+        return {"durum": "yok", "metin": "", "gunler": []}
+    bugun = bugun or date.today()
+    anahtar = _ist_anahtari(sorgu)
+    depo = _depo()
+    try:
+        oz = eg.gunluk_ozet(sonuc)
+        if oz and oz["medyan"]:
+            depo.ozet_yaz(anahtar, bugun.isoformat(), oz["medyan"], oz["en_dusuk"], oz["adet"], oz["oneri"])
+        return eg.hesapla(depo.ozetler(anahtar), bugun)
+    finally:
+        depo.kapat()
 
 
 def ara(sorgu: str) -> str:
@@ -1215,6 +1235,12 @@ def disa_aktar(sorgu: str) -> str:
     veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr), sifir,
                                                      sorgu or "")
     veri["sifir_ham"] = sifir or None
+    from . import egilim as eg
+    _d = _depo()
+    try:
+        veri["fiyat_egilimi"] = eg.hesapla(_d.ozetler(_ist_anahtari(sorgu or ""))) if sorgu else None
+    finally:
+        _d.kapat()
     veri["tarama"] = dict(tarama_istatistigi(sorgu or "", onceki=True))
     s = teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr)
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
@@ -1258,14 +1284,21 @@ def yedek_metni() -> str:
         depo.kapat()
     if not ilanlar:
         return ""
-    return json.dumps(aktarim.disa_aktar(ilanlar, ""), ensure_ascii=False)
+    veri = aktarim.disa_aktar(ilanlar, "")
+    depo = _depo()
+    try:
+        veri["yerel"] = depo.yedek_ek()  # fiyat geçmişi ve fiyat özetleri (V1, K-61)
+    finally:
+        depo.kapat()
+    return json.dumps(veri, ensure_ascii=False)
 
 
 def ice_aktar(metin: str) -> str:
     """Daha önce dışa aktarılan JSON'daki tüm ilanları geri yükler (kaldır-kur sonrası yedekten dönüş)."""
     from . import aktarim
     try:
-        ilanlar = aktarim.ilanlari_cikar(json.loads(metin))
+        veri = json.loads(metin)
+        ilanlar = aktarim.ilanlari_cikar(veri)
     except (ValueError, TypeError) as e:
         return _json({"hata": f"İçe aktarılamadı: {e}"})
     depo = _depo()
@@ -1273,6 +1306,8 @@ def ice_aktar(metin: str) -> str:
         sayac = {"yeni": 0, "fiyat_degisti": 0, "ayni": 0}
         for i in ilanlar:
             sayac[depo.kaydet(i)] += 1
+        if isinstance(veri, dict) and isinstance(veri.get("yerel"), dict):
+            depo.yedek_ek_yukle(veri["yerel"])
     finally:
         depo.kapat()
     return _json({"mesaj": f"{len(ilanlar)} ilan içe aktarıldı ({sayac['yeni']} yeni)."})

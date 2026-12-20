@@ -10,7 +10,7 @@ import re
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import kategori as kat_mod, supheli, tur as tur_mod
+from . import egilim as egilim_mod, kategori as kat_mod, supheli, tur as tur_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
@@ -352,6 +352,11 @@ def ozellik_puanlari(ilan: Dict, kat: str = "genel") -> List[Dict]:
     for desen, gerekce in NOTLAR:
         if re.search(desen, metin):
             maddeler.append({"puan": 0, "metin": gerekce, "tur": "not"})
+    dusus = egilim_mod.ilan_dususu(ilan.get("fiyat_gecmisi") or [])
+    if dusus:
+        # Puan değiştirmez (fiyat zaten kıyasta); pazarlık payı ve izleme için bilgi (V1, K-61)
+        maddeler.append({"puan": 0, "metin": f"Fiyatı düşürülmüş: {tl_bicim(dusus['ilk'])} → {tl_bicim(dusus['son'])} "
+                                            f"({dusus['kez']} kez, ilk kayıt {dusus['ilk_zaman']})", "tur": "gecmis"})
     if not (ilan.get("aciklama") or "").strip():
         maddeler.append({"puan": -2, "metin": "Açıklama okunmadı; durum bilinmiyor (ilanı açarsanız okunur)", "tur": "bilgi"})
     return maddeler
@@ -969,6 +974,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "yapilandirma": {a: v for a, v in i["yapilandirma"].items() if v},
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
             "kiyas": round(kiyas) if kiyas else None,
+            "fiyat_dususu": egilim_mod.ilan_dususu(i.get("fiyat_gecmisi") or []),
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda

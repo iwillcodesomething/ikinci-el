@@ -47,6 +47,15 @@ CREATE TABLE IF NOT EXISTS ziyaret_sayac (
     url TEXT PRIMARY KEY,
     sayi INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fiyat_ozeti (
+    anahtar TEXT NOT NULL,
+    gun TEXT NOT NULL,
+    medyan REAL,
+    en_dusuk REAL,
+    adet INTEGER,
+    oneri REAL,
+    PRIMARY KEY (anahtar, gun)
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -133,14 +142,52 @@ class Depo:
     def kapat(self) -> None:
         self.db.close()
 
+    def gecmisler(self) -> Dict[str, List[Dict]]:
+        """Fiyatı en az bir kez değişmiş ilanların fiyat geçmişi (eskiden yeniye)."""
+        g: Dict[str, List[Dict]] = {}
+        for r in self.db.execute("SELECT ilan_id, fiyat, zaman FROM fiyat_gecmisi ORDER BY zaman"):
+            g.setdefault(r["ilan_id"], []).append({"fiyat": r["fiyat"], "zaman": r["zaman"]})
+        return {k: v for k, v in g.items() if len(v) > 1}
+
+    # --- Fiyat hafızası (V1, K-61): arama başına günlük özet ---
+    def ozet_yaz(self, anahtar: str, gun: str, medyan, en_dusuk, adet: int, oneri) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO fiyat_ozeti VALUES (?,?,?,?,?,?)",
+                            (anahtar, gun, medyan, en_dusuk, adet, oneri))
+
+    def ozetler(self, anahtar: str) -> List[Dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT gun, medyan, en_dusuk, adet, oneri FROM fiyat_ozeti WHERE anahtar=? ORDER BY gun", (anahtar,))]
+
+    def yedek_ek(self) -> Dict:
+        """İlanların dışında yedeğe giren yerel bilgiler (fiyat geçmişi, fiyat özetleri)."""
+        return {
+            "fiyat_gecmisi": [dict(r) for r in self.db.execute("SELECT ilan_id, fiyat, zaman FROM fiyat_gecmisi")],
+            "fiyat_ozeti": [dict(r) for r in self.db.execute("SELECT * FROM fiyat_ozeti")],
+        }
+
+    def yedek_ek_yukle(self, ek: Dict) -> None:
+        with self.db:
+            for r in ek.get("fiyat_gecmisi") or []:
+                var = self.db.execute("SELECT 1 FROM fiyat_gecmisi WHERE ilan_id=? AND zaman=?",
+                                      (r["ilan_id"], r["zaman"])).fetchone()
+                if not var and self.db.execute("SELECT 1 FROM ilanlar WHERE id=?", (r["ilan_id"],)).fetchone():
+                    self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (r["ilan_id"], r["fiyat"], r["zaman"]))
+            for r in ek.get("fiyat_ozeti") or []:
+                self.db.execute("INSERT OR IGNORE INTO fiyat_ozeti VALUES (?,?,?,?,?,?)",
+                                (r["anahtar"], r["gun"], r.get("medyan"), r.get("en_dusuk"), r.get("adet"), r.get("oneri")))
+
     def ilanlar(self) -> List[Dict]:
         sonuc = []
+        gecmisler = self.gecmisler()
         for r in self.db.execute("SELECT * FROM ilanlar"):
             d = dict(r)
             d["gorseller"] = json.loads(d["gorseller"] or "[]")
             if d.get("aciklama"):
                 # Eski sürümlerde maskelenmeden kaydedilmiş sabit hat numaraları da gizlenir (K-59)
                 d["aciklama"] = maskele(d["aciklama"])
+            if d["id"] in gecmisler:
+                d["fiyat_gecmisi"] = gecmisler[d["id"]]
             sonuc.append(d)
         return sonuc
 

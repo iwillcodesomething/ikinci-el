@@ -78,6 +78,12 @@ function halka(p){return `<div class="halka" style="--p:${p};--renk:${puanRengi(
 function maddeler(ms,sinir){let l=[...ms].sort((a,b)=>Math.abs(b.puan)-Math.abs(a.puan));if(sinir)l=l.filter(m=>m.puan).slice(0,sinir);
   return `<ul class="maddeler">${l.map(m=>`<li><span class="p ${m.puan>0?"a":m.puan<0?"e":"n"}">${m.puan>0?"+":m.puan<0?"−":"·"}${m.puan?Math.abs(m.puan):""}</span><span>${kac(m.metin)}</span></li>`).join("")}</ul>`}
 function farkRozet(k){if(k.fiyat_farki==null)return"";const f=k.fiyat_farki;return `<span class="rozet ${f<=-3?"ok":f>=5?"kt":""}">${f<0?"%"+(-f)+" ucuz":f>0?"%"+f+" pahalı":"ortalama"}</span>`}
+function dususRozet(k){const d=k.fiyat_dususu;return d?`<span class="rozet ok" title="${kac(tl(d.ilk)+" → "+tl(d.son))}">↓ %${d.yuzde} indirildi</span>`:""}
+function egilimKart(e){if(!e||!e.metin)return"";const y=e.yon==="dusuyor"?"ok":e.yon==="artiyor"?"kt":"";
+  const g=e.gunler||[];let cizgi="";if(g.length>=2){const v=g.map(x=>x.medyan),mn=Math.min(...v),mx=Math.max(...v),W=120,H=28;
+    const pts=v.map((x,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(mx>mn?H-(x-mn)/(mx-mn)*H:H/2).toFixed(1)}`).join(" ");
+    cizgi=`<svg width="${W}" height="${H}" viewBox="-2 -2 ${W+4} ${H+4}" style="flex:none"><polyline points="${pts}" fill="none" stroke="var(--vurgu)" stroke-width="2"/></svg>`}
+  return `<div class="kart"><div class="satir"><div class="genis"><div class="etiket">Fiyat eğilimi${e.yon?` <span class="rozet ${y}">${e.yon==="dusuyor"?"düşüyor":e.yon==="artiyor"?"artıyor":"sabit"}</span>`:""}</div><div class="kucuk">${kac(e.metin)}</div></div>${cizgi}</div></div>`}
 function supRozet(k){return k.supheli==="yüksek"?`<span class="rozet kt">şüpheli</span>`:k.supheli==="orta"?`<span class="rozet uy">dikkat</span>`:""}
 function yapi(y){if(!y)return"";const p=[];if(y.cip)p.push(String(y.cip).toUpperCase());if(y.ram)p.push(y.ram+" GB RAM");if(y.hafiza)p.push(y.hafiza>=1024?(y.hafiza/1024)+" TB":y.hafiza+" GB");
   if(y.baglanti)p.push(y.baglanti==="hucresel"?"hücresel":"Wi-Fi");if(y.ekran)p.push(y.ekran+" inç");if(y.gpu)p.push(String(y.gpu).toUpperCase());return p.length?" · "+kac(p.join(", ")):""}
@@ -85,7 +91,7 @@ function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-$
   ${etiket?`<div class="etiket">${etiket}</div>`:""}
   <div class="satir"><div class="genis"><p class="bas">${kac(k.baslik)}</p>
   <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.grup&&k.grup!=="tek"?" · "+kac(k.grup_adi):""}${k.model_belirsiz?" · model doğrulanmadı":""}${yapi(k.yapilandirma)}</div>
-  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
+  <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
   ${sinif==="oneri"?maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`}
   ${k.url?`<p style="margin:10px 0 0"><button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button></p>`:""}</div>`}
 function dagilim(s){const st=s.istatistik;if(!st||s.liste.length<3)return"";const mn=st.en_dusuk,mx=st.en_yuksek,w=v=>mx>mn?((v-mn)/(mx-mn)*100):50;
@@ -144,6 +150,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     if(s.en_ucuz)h+=ilanKart(s.en_ucuz,"En ucuz kusursuz ilan");
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
     h+=sifirKart(p);
+    h+=egilimKart(p.egilim);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar (${kac(s.kategori_adi||"")}): ${s.kategori==="fotograf"||s.kategori==="genel"?"önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)":"önce öneri, sonra puana göre; fiyat aynı yapılandırmadaki ilanlarla kıyaslanır"}</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}

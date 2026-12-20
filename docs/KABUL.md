@@ -101,3 +101,5 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Ara'ya yeniden basınca CSV özetindeki istek ve ilan sayıları kaybolmaz; arama büyük/küçük harfe duyarsız | test_sony_regresyon_8 | evet |
 | Sabit hat ve 0850 numaraları maskelenir | test_sony_regresyon_8 | hayır |
 | Arama geçmişinden tek arama ya da tümü silinir; kayıtlı ilanlar kalır | test_arama_gecmisi | evet |
+| Günlük fiyat özeti saklanır; 7/30 günlük medyan eğilimi gösterilir, az ilanlı gün sayılmaz | test_y1_egilim | evet |
+| Fiyatı düşürülmüş ilan kartında düşüş görünür; yedek fiyat geçmişini taşır | test_y1_egilim | evet |
