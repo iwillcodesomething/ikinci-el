@@ -52,7 +52,13 @@ def main():
             s["urun_adresleri"] = urunler
             if urunler:
                 s["urun_robots_izin"] = c.robots_izin(urunler[0])
-                s["urun"] = yapi(c.getir(urunler[0]))
+                urun_html = c.getir(urunler[0])
+                s["urun"] = yapi(urun_html)
+                os.makedirs("ornekler", exist_ok=True)
+                with open(f"ornekler/{ad}_urun.html", "w", encoding="utf-8") as f:
+                    f.write(urun_html)
+                with open(f"ornekler/{ad}_arama.html", "w", encoding="utf-8") as f:
+                    f.write(html)
         except EngelHatasi as e:
             s["engel"] = str(e)[:200]
         except Exception as e:  # ağ hatası vb.

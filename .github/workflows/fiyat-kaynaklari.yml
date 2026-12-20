@@ -17,3 +17,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python araclar/fiyat_kaynaklari.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiyat-ornekleri
+          path: ornekler/
