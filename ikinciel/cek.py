@@ -36,6 +36,14 @@ class EngelHatasi(Exception):
     """Kaynak bu çalıştırmada kullanılamaz; kullanıcı girdisine geçilmeli."""
 
 
+class AgHatasi(EngelHatasi):
+    """Siteye hiç bağlanılamadı (ağ yok, DNS, zaman aşımı veya ortam engeli)."""
+
+
+AG_MESAJI = ("{host} adresine bağlanılamadı ({neden}). Bu ortamda internet erişimi olmayabilir. "
+             "Sayfayı tarayıcıdan kaydedip 'ekle' ile verin veya ilan metnini yapıştırın.")
+
+
 def _urllib_get(url: str) -> Tuple[int, str, bytes]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": "tr-TR,tr;q=0.9"})
     try:
@@ -93,8 +101,8 @@ class Cekici:
             self._bekle(p.netloc)
             try:
                 durum, _, govde = self.http_get(kok + "/robots.txt")
-            except Exception:
-                durum, govde = 599, b""
+            except Exception as e:
+                raise AgHatasi(AG_MESAJI.format(host=p.netloc, neden=type(e).__name__)) from e
             if durum >= 500 or durum in (401, 403):
                 rp = Robots(hepsi_yasak=True)  # emin olunamıyorsa çekme
             elif durum >= 400:
@@ -120,7 +128,10 @@ class Cekici:
         if not self.robots_izin(url):
             raise EngelHatasi(f"robots.txt bu adrese izin vermiyor: {url}")
         self._bekle(urlparse(url).netloc)
-        durum, son_url, govde_b = self.http_get(url)
+        try:
+            durum, son_url, govde_b = self.http_get(url)
+        except Exception as e:
+            raise AgHatasi(AG_MESAJI.format(host=urlparse(url).netloc, neden=type(e).__name__)) from e
         govde = govde_b.decode("utf-8", "replace")
         if durum in ENGEL_DURUM_KODLARI:
             raise EngelHatasi(f"Site isteği reddetti (HTTP {durum}). Sayfayı tarayıcıdan kaydedip 'ekle' ile verin.")

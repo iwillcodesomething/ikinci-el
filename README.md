@@ -29,20 +29,20 @@ Skill her durumda robots.txt'e uyar, dürüst bir User-Agent kullanır, CAPTCHA 
 
 1. [Releases](https://github.com/iwillcodesomething/ikinci-el/releases/latest) sayfasından `ikinci-el-skill-<sürüm>.zip` dosyasını indirin.
 2. Claude'da Settings → Capabilities → Skills bölümünden zip'i yükleyin; ya da zip'i açıp `ikinci-el` klasörünü skill klasörünüze (ör. `~/.claude/skills/`) kopyalayın.
-3. Komutları `ikinci-el` klasörünün içinde çalıştırın. Python 3.10+ yeterli, ek paket gerekmez (fotoğraf karşılaştırması için isteğe bağlı: `pip install pillow`).
+3. Komutları `ikinci-el` klasörünün içinde `python3 -m ikinciel ...` ile ya da her yerden `python3 <klasör>/calistir.py ...` ile çalıştırın. Python 3.10+ yeterli, ek paket gerekmez (fotoğraf karşılaştırması için isteğe bağlı: `pip install pillow`).
 
 ## Kullanım
 
 ```
-python -m ikinciel kaynaklar
-python -m ikinciel ara "galaxy s25+ 256gb" --kaynak letgo,dolap
-python -m ikinciel ara --url "https://www.letgo.com/..."      # tarayıcıdaki arama adresi
-python -m ikinciel ekle kayitli-sayfa.html --kaynak sahibinden
-pbpaste | python -m ikinciel ekle --metin --kaynak arabam     # yapıştırılan metin, ilanlar '---' ile ayrılır
-python -m ikinciel rapor "galaxy s25+ 256gb"                  # --json ile makine okunur çıktı
-python -m ikinciel incele ilan.html                            # "bu ilan değer mi?" + şüphe işaretleri
-python -m ikinciel foto <ilan_id> foto1.jpg foto2.jpg          # kopya foto tespiti için (Pillow gerekir)
-python -m ikinciel --eklenti-dizini ornekler kaynak-test sayfa.html --kaynak ornekpazar   # eklenti / kaynak sağlığı
+python3 -m ikinciel kaynaklar
+python3 -m ikinciel ara "galaxy s25+ 256gb" --kaynak letgo,dolap
+python3 -m ikinciel ara --url "https://www.letgo.com/..."      # tarayıcıdaki arama adresi
+python3 -m ikinciel ekle kayitli-sayfa.html --kaynak sahibinden
+pbpaste | python3 -m ikinciel ekle --metin --kaynak arabam     # yapıştırılan metin, ilanlar '---' ile ayrılır
+python3 -m ikinciel rapor "galaxy s25+ 256gb"                  # --json ile makine okunur çıktı
+python3 -m ikinciel incele ilan.html                            # "bu ilan değer mi?" + şüphe işaretleri
+python3 -m ikinciel foto <ilan_id> foto1.jpg foto2.jpg          # kopya foto tespiti için (Pillow gerekir)
+python3 -m ikinciel --eklenti-dizini ornekler kaynak-test sayfa.html --kaynak ornekpazar   # eklenti / kaynak sağlığı
 ```
 
 Testler: `python -m unittest discover -s tests -t .`
@@ -50,6 +50,13 @@ Testler: `python -m unittest discover -s tests -t .`
 Claude skill olarak kullanmak için repoyu skill klasörüne kopyalayın; Claude `SKILL.md` dosyasını okuyarak komutları çalıştırır.
 
 Yeni site eklemek için kod değiştirmeye gerek yok; tek dosyalık eklenti yeterli: [docs/EKLENTI.md](docs/EKLENTI.md).
+
+## Sorun giderme
+
+- **`ENGEL: ... bağlanılamadı`**: bu ortamda internet yok ya da site bağlantıyı kabul etmiyor. İlan metnini `ekle --metin` ile verin.
+- **`ENGEL: ... robots.txt` veya `CAPTCHA`**: site otomatik isteği reddetti; skill bunu aşmaz. Sayfayı tarayıcıdan kaydedip (Ctrl+S, "yalnızca HTML") `ekle sayfa.html` ile verin.
+- **`Eşleşen ilan yok`**: önce `ara` veya `ekle` ile ilan toplayın; sorgudaki kelimeler ilan başlığında geçmeli.
+- **`python` bulunamadı**: `python3` kullanın.
 
 ## Belgeler
 

@@ -12,7 +12,7 @@ KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
 from ikinciel import __version__  # noqa: E402
 
-DOSYALAR = ["SKILL.md", "README.md", "LICENSE"]
+DOSYALAR = ["SKILL.md", "README.md", "LICENSE", "calistir.py"]
 DIZINLER = ["ikinciel", "docs", "ornekler"]
 
 

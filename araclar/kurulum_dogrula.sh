@@ -27,5 +27,6 @@ python -m ikinciel rapor "galaxy s25+ 256gb" --json | python -c "import json,sys
 printf 'Galaxy S25+ 256GB\n18.500 TL\nKapora gönderin, kargo ile yollarım\n' > ilan.txt
 kontrol "Şüphe" python -m ikinciel incele --kaynak letgo --metin < ilan.txt
 kontrol "ornekpazar" python -m ikinciel --eklenti-dizini ornekler kaynaklar
+(cd "$CALISMA" && kontrol "Medyan" python ikinci-el/calistir.py rapor "galaxy s25+ 256gb")
 test -f "$EV/.ikinciel/ilanlar.db"
 echo "KURULUM DOĞRULANDI: $(basename "$ZIP")"
