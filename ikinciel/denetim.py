@@ -71,7 +71,7 @@ def sinif_ipuclari(html: str, en_cok: int = 25) -> List[str]:
     return [f"{a}×{n}" for a, n in sorted(gorulen.items(), key=lambda x: -x[1])[:en_cok]]
 
 
-def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str) -> None:
+def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str, ipucu: str = "") -> None:
     """Ayrıştırılamayan ya da eksik ayrıştırılan sayfa: neden, yol, class ipuçları ve kısa temiz parça."""
     from urllib.parse import urlparse
     v = oku(dizin)
@@ -80,6 +80,8 @@ def ayristirma_uyarisi(dizin: str, tur: str, url: str, neden: str, html: str) ->
     kayit = {"zaman": datetime.now().isoformat(timespec="seconds"), "tur": tur, "neden": neden,
              "adres": p.netloc + p.path + ("?" + p.query if p.query else ""),
              "html_boyu": len(html or ""), "siniflar": sinif_ipuclari(html), "parca": temiz_parca(html)}
+    if ipucu:
+        kayit["ipucu"] = maskele(ipucu)[:300]
     # aynı nedenle aynı yol tekrar yazılmaz
     liste[:] = [x for x in liste if not (x.get("adres") == kayit["adres"] and x.get("neden") == neden)]
     liste.append(kayit)

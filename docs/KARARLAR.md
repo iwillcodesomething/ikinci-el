@@ -142,3 +142,8 @@ Her karar: numara, tarih, karar, gerekçe.
   - İlk tarama: yerel fiyat hafızası yokken sahibinden aramasına Akakçe'deki doğrulanmış en ucuz sıfır ürünün %25'i alt fiyat olarak eklenir; fiyata göre artan listenin ilk sayfalarını dolduran kılıf ve kablolar hiç açılmaz.
   - Liste istekleri: 1.4.1 aynı sayfanın her yeniden okunmasını yeni istek sayıyordu (66 "liste isteği"); 1.4.2'den beri sayılmıyor. 40'tan fazla olası birinci varsa denetim kartı bunun birkaç taramada kesinleşeceğini söylüyor.
   - Regresyon: `tests/fixtures/iphone17promax_disa_aktarim.json`, `tests/test_iphone_regresyon.py`.
+- **K-51 (2026-12-20) İkinci iPhone taraması (1.5.1) ve dışa aktarım klasörü.**
+  - Sayfalama çalıştı (20 sayfa, artan fiyat, hiçbir ilan iki sayfada yok). Ama sonraki sayfa adresi kurulurken parametreler sözlüğe çevriliyordu: tekrarlanan şehir filtresi (address_city=34&address_city=6) teke düştü ve fiyat alt sınırı her sayfada yeniden hesaplanıp değişti (40.300 → 15.100 …). İkisi de sayfaların başka listelere uygulanmasına, ilan atlanmasına yol açar. Artık parametre sırası ve tekrarları korunuyor; alt sınır taramanın ortasında değişmiyor.
+  - Sitenin toplam ilan sayısı bu sayfa düzeninde okunamadı; desenler genişletildi ve okunamazsa başlık alanının düz metni teşhise yazılıyor.
+  - Dışa aktar artık paylaş menüsü değil, Android'in klasör seçicisini açıyor; JSON ve CSV seçilen klasöre yazılıyor, son klasör hatırlanıyor. Otomatik yedek değişmedi.
+  - Önizleme APK'ları her derlemede farklı geçici anahtarla imzalanıyordu; bu yüzden yeni sürüm eskisinin üzerine kurulamıyordu (1.5.2 telefona bu yüzden geçmedi). İş akışı gizli anahtarı birkaç parola/takma ad yazımıyla deniyor ve gizli değer yazmadan teşhis basıyor (dosya boyutu, türü, uzunluklar).

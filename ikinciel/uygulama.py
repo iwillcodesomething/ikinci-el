@@ -553,12 +553,25 @@ def _sorgu_url(url: str) -> str:
     return (q.get("query_text") or q.get("q") or [""])[0]
 
 
-def _url_param(url: str, **degerler) -> str:
+def _url_param(url: str, _ezme: bool = True, **degerler) -> str:
+    """Adrese parametre koyar. Tekrarlanan parametreler (ör. iki şehir filtresi: address_city=34&address_city=6)
+    korunur; 1.5.1'de dict'e çevrilince biri düşüyor, filtre taramanın ortasında değişiyordu (K-51).
+    _ezme=False: adreste zaten olan parametreye dokunulmaz."""
     from urllib.parse import parse_qsl, urlencode, urlparse as _up, urlunparse
     p = _up(url)
-    q = dict(parse_qsl(p.query))
-    q.update({k: str(v) for k, v in degerler.items() if v is not None})
+    q = parse_qsl(p.query, keep_blank_values=True)
+    mevcut = {k for k, _ in q}
+    for k, v in degerler.items():
+        if v is None or (not _ezme and k in mevcut):
+            continue
+        q = [(a, b) for a, b in q if a != k] + [(k, str(v))]
     return urlunparse(p._replace(query=urlencode(q)))
+
+
+def _url_param_deger(url: str, ad: str):
+    from urllib.parse import parse_qs, urlparse as _up
+    v = parse_qs(_up(url).query).get(ad)
+    return v[0] if v else None
 
 
 def _sahibinden_sonraki(url: str, kart_sayisi: int, yeni: int, fiyat_alt: int = None) -> str:
@@ -755,8 +768,13 @@ def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
         elif k.ad == "sahibinden":
             if sonraki:
                 # Sitenin "sonraki" bağlantısı sıralama parametresini düşürebilir: fiyata göre artan sıra korunur (K-43)
-                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU, price_min=alt,
+                # Fiyat alt sınırı taramanın ortasında değişmez: bulunulan sayfadaki değer korunur (değişirse
+                # pagingOffset başka bir listeye uygulanır, ilan atlanır ya da tekrarlanır; K-51)
+                alt_bu = _url_param_deger(url, "price_min")
+                sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU,
                                      sorting="price_asc" if "price_asc" in url else None)
+                sonraki = _url_param(sonraki, price_min=alt_bu) if alt_bu else _url_param(sonraki, _ezme=False,
+                                                                                         price_min=alt)
             else:
                 # Sayfada yeni ilan olmaması bitiş sayılmaz (aynı gün ikinci taramada ilanlar zaten kayıtlı);
                 # bitiş: sayfa dolu değilse ya da sayfalama hatası (K-49)
@@ -771,7 +789,8 @@ def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
             detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
         site_toplam = _site_toplam(html)
         if sorgu and site_toplam is None:
-            denetim.ayristirma_uyarisi(_dizin(), "liste", url, "Sitenin toplam ilan sayısı okunamadı", html)
+            denetim.ayristirma_uyarisi(_dizin(), "liste", url, "Sitenin toplam ilan sayısı okunamadı", html,
+                                       ipucu=_toplam_ipucu(html))
         if len(kimlikler) < 0.8 * len(hamlar):
             denetim.ayristirma_uyarisi(_dizin(), "liste", url,
                                        f"{len(hamlar)} ilan kartından {len(kimlikler)} tanesinin ilan numarası okundu", html)
@@ -917,12 +936,28 @@ def _sayfa_anahtari(url: str) -> str:
 
 def _site_toplam(html: str):
     """Sitenin gösterdiği toplam ilan sayısı: mobilde "83 ilan", masaüstünde "aramanızda 83 ilan bulundu"."""
-    for desen in (r"aramanızda\s*(?:<[^>]+>\s*)*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan",
-                  r">\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*ilan\s*(?:bulundu\s*)?<"):
+    sayi = r"(\d{1,3}(?:\.\d{3})+|\d+)"
+    etiket = r"\s*(?:<[^>]+>\s*)*"
+    for desen in (r"aramanızda" + etiket + sayi + etiket + r"ilan",
+                  sayi + etiket + r"ilan" + etiket + r"bulundu",
+                  r"için" + etiket + sayi + etiket + r"(?:ilan|sonuç)",
+                  r"(?:search-header-title|with-classified-count)[^>]*>" + r"[^<]{0,80}?" + etiket + r"\(?" + sayi + etiket +
+                  r"(?:ilan|sonuç)",
+                  r">\s*" + sayi + r"\s*ilan\s*(?:bulundu\s*)?<"):
         m = re.search(desen, html, re.I)
         if m:
             return int(m.group(1).replace(".", ""))
     return None
+
+
+def _toplam_ipucu(html: str) -> str:
+    """Toplam ilan sayısı okunamadıysa teşhis için başlık alanının düz metni (kişisel veri içermez)."""
+    for ad in ("search-header-title", "with-classified-count", "result-text", "search-result-count", "aramanızda"):
+        i = html.find(ad)
+        if i >= 0:
+            parca = re.sub(r"<[^>]+>", " ", html[i:i + 1200])
+            return re.sub(r"\s+", " ", parca)[:300]
+    return ""
 
 
 def _sayfalama_baglantilari(html: str, url: str) -> List[str]:

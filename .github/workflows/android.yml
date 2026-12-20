@@ -34,20 +34,46 @@ jobs:
         env:
           IMZA_B64: ${{ secrets.IMZA_KEYSTORE_B64 }}
           IMZA_PAROLASI: ${{ secrets.IMZA_PAROLASI }}
+          IMZA_TAKMA_ADI: ${{ secrets.IMZA_TAKMA_ADI }}
         run: |
-          if [ -n "$IMZA_B64" ]; then
-            echo "$IMZA_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/imza.keystore"
-            # Anahtar ve parola tutmuyorsa derleme bozulmasın: geçici anahtara düş (K-30)
-            if keytool -list -keystore "$RUNNER_TEMP/imza.keystore" -storepass "$(printf %s "$IMZA_PAROLASI" | tr -d '\r\n')" >/dev/null 2>&1; then
-              echo "IMZA_DOSYASI=$RUNNER_TEMP/imza.keystore" >> "$GITHUB_ENV"
-              echo "IMZA_DURUMU=sabit anahtar" >> "$GITHUB_ENV"
-            else
-              echo "::warning::Gizli imza anahtarı bu parolayla açılmadı; geçici anahtarla derleniyor."
-              echo "IMZA_DURUMU=geçici anahtar (gizli imza parolası tutmadı)" >> "$GITHUB_ENV"
-            fi
-          else
+          if [ -z "$IMZA_B64" ]; then
             echo "::notice::IMZA_KEYSTORE_B64 yok; APK derleme makinesinin hata ayıklama anahtarıyla imzalanır."
             echo "IMZA_DURUMU=geçici anahtar (güncellemede kaldır-kur gerekir)" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          K="$RUNNER_TEMP/imza.keystore"
+          printf %s "$IMZA_B64" | tr -d ' \r\n' | base64 -d > "$K" 2>/dev/null || true
+          # Teşhis (gizli değer yazmaz): dosya boyutu, türü, parola/takma ad uzunlukları (K-51)
+          echo "anahtar dosyası: $(stat -c %s "$K") bayt, ilk baytlar $(head -c 4 "$K" | od -An -tx1 | tr -d ' '), tür: $(file -b "$K")"
+          echo "parola uzunluğu: ${#IMZA_PAROLASI}, takma ad uzunluğu: ${#IMZA_TAKMA_ADI}"
+          # Parola ve takma ad için olası yazım farkları denenir (sonda satır sonu/boşluk, yer değiştirmiş gizliler)
+          P1=$(printf %s "$IMZA_PAROLASI" | tr -d '\r\n'); P2=$(printf %s "$P1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          P3=$(printf %s "$IMZA_TAKMA_ADI" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          BULUNAN=""; SIRA=0
+          for P in "$P1" "$P2" "$IMZA_PAROLASI" "$P3"; do
+            SIRA=$((SIRA+1)); [ -z "$P" ] && continue
+            for T in "" PKCS12 JKS; do
+              if keytool -list -keystore "$K" ${T:+-storetype $T} -storepass "$P" >/dev/null 2>&1; then
+                BULUNAN="$P"; TUR="$T"; break 2
+              fi
+            done
+          done
+          if [ -n "$BULUNAN" ]; then
+            echo "::add-mask::$BULUNAN"
+            ADLAR=$(keytool -list -keystore "$K" ${TUR:+-storetype $TUR} -storepass "$BULUNAN" 2>/dev/null | grep -iE "PrivateKeyEntry" | cut -d, -f1 || true)
+            AD=$(printf %s "$IMZA_TAKMA_ADI" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            if ! printf '%s\n' "$ADLAR" | grep -qxF "$AD"; then AD=$(printf '%s\n' "$ADLAR" | head -1); fi
+            echo "::add-mask::$AD"
+            echo "anahtar açıldı (deneme $SIRA, tür ${TUR:-otomatik}); anahtar sayısı: $(printf '%s\n' "$ADLAR" | grep -c . || true)"
+            {
+              echo "IMZA_DOSYASI=$K"
+              echo "IMZA_PAROLA_SECILEN=$BULUNAN"
+              echo "IMZA_AD_SECILEN=$AD"
+              echo "IMZA_DURUMU=sabit anahtar"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::Gizli imza anahtarı hiçbir parola yazımıyla açılmadı; geçici anahtarla derleniyor."
+            echo "IMZA_DURUMU=geçici anahtar (gizli imza parolası tutmadı)" >> "$GITHUB_ENV"
           fi
       - name: APK
         env:
