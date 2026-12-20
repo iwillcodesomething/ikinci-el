@@ -9,7 +9,11 @@ on:
 permissions:
   contents: write
 jobs:
+  apk:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
   yayin:
+    needs: apk
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,13 +30,17 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then test "$ETIKET" = "$GITHUB_REF_NAME"; fi
           echo "etiket=$ETIKET" >> "$GITHUB_OUTPUT"
       - run: python araclar/paketle.py dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: ikinci-el-apk
+          path: dist
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ETIKET="${{ steps.surum.outputs.etiket }}"
           if gh release view "$ETIKET" >/dev/null 2>&1; then echo "$ETIKET zaten yayında"; exit 1; fi
-          gh release create "$ETIKET" dist/*.zip \
+          gh release create "$ETIKET" dist/*.zip dist/ikinci-el.apk \
             --target "$GITHUB_SHA" \
             --title "ikinci-el $ETIKET" \
             --notes-file "docs/surumler/$ETIKET.md" \

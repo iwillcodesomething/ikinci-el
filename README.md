@@ -31,6 +31,15 @@ Skill her durumda robots.txt'e uyar, dürüst bir User-Agent kullanır, CAPTCHA 
 2. Claude'da Settings → Capabilities → Skills bölümünden zip'i yükleyin; ya da zip'i açıp `ikinci-el` klasörünü skill klasörünüze (ör. `~/.claude/skills/`) kopyalayın.
 3. Komutları `ikinci-el` klasörünün içinde `python3 -m ikinciel ...` ile ya da her yerden `python3 <klasör>/calistir.py ...` ile çalıştırın. Python 3.10+ yeterli, ek paket gerekmez (fotoğraf karşılaştırması için isteğe bağlı: `pip install pillow`).
 
+## Android uygulaması
+
+Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le aynıdır, dış API kullanmaz.
+
+- İndir: [ikinci-el.apk](https://github.com/iwillcodesomething/ikinci-el/releases/latest/download/ikinci-el.apk) (telefonda açın, bilinmeyen kaynaklara izin verin).
+- **İncele:** ilan metnini yapıştırın ya da sahibinden/letgo uygulamasında Paylaş → İkinci El.
+- **Sitede gez:** sahibinden veya letgo'yu uygulamanın içinde kendiniz gezin; "Bu ilanı incele" ya da "Sayfadaki ilanları ekle" yalnızca ekrandaki sayfayı okur. Doğrulama çıkarsa siz geçersiniz; uygulama doğrulama çözmez. Satıcı bilgisi kaydedilmez.
+- **Piyasa:** Getmobil'de arama ve kayıtlı ilanlardan fiyat raporu.
+
 ## Kullanım
 
 ```
