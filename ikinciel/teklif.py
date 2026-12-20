@@ -10,7 +10,7 @@ import re
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import egilim as egilim_mod, kategori as kat_mod, supheli, tur as tur_mod
+from . import egilim as egilim_mod, kategori as kat_mod, pazarlik, supheli, tur as tur_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
@@ -979,6 +979,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
     kartlar.sort(key=lambda k: (k["model_belirsiz"], GRUP_SIRASI[k["grup"]], -k["puan"], k["fiyat"]))
+    # Teklif aralığı (V2, K-62): puanı değiştirmez; kartta "Önerilen teklif" olarak görünür
+    pazarlik.hepsine_uygula(kartlar, {i["id"]: i for i in ilanlar}, _katla)
     uygunlar = [k for k in kartlar if k["uygun"]]
     tekler = [k for k in uygunlar if k["grup"] == "tek"]
     set_adaylari = [k for k in uygunlar if k["grup"] == "kit"]

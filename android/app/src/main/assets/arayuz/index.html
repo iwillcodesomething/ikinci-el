@@ -84,6 +84,10 @@ function egilimKart(e){if(!e||!e.metin)return"";const y=e.yon==="dusuyor"?"ok":e
     const pts=v.map((x,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(mx>mn?H-(x-mn)/(mx-mn)*H:H/2).toFixed(1)}`).join(" ");
     cizgi=`<svg width="${W}" height="${H}" viewBox="-2 -2 ${W+4} ${H+4}" style="flex:none"><polyline points="${pts}" fill="none" stroke="var(--vurgu)" stroke-width="2"/></svg>`}
   return `<div class="kart"><div class="satir"><div class="genis"><div class="etiket">Fiyat eğilimi${e.yon?` <span class="rozet ${y}">${e.yon==="dusuyor"?"düşüyor":e.yon==="artiyor"?"artıyor":"sabit"}</span>`:""}</div><div class="kucuk">${kac(e.metin)}</div></div>${cizgi}</div></div>`}
+function teklifSatir(k,acik){const t=k.teklif_araligi;if(!t)return"";
+  const bas=t.durum==="oner"?`<b>Önerilen teklif:</b> ${tl(t.alt)} – ${tl(t.ust)} <span class="kucuk">(%${t.indirim}'e kadar indirim)</span>`:`<b>Teklif:</b> <span class="kucuk">${kac(t.metin)}</span>`;
+  const neden=`<span class="kucuk">${(t.gerekce||[]).map(kac).join(" · ")}</span>`;
+  return acik?`<div style="margin-top:8px">${bas}<br>${neden}</div>`:`<details><summary>Pazarlık: ${t.durum==="oner"?tl(t.alt)+" – "+tl(t.ust):"payı yok"}</summary>${neden}</details>`}
 function supRozet(k){return k.supheli==="yüksek"?`<span class="rozet kt">şüpheli</span>`:k.supheli==="orta"?`<span class="rozet uy">dikkat</span>`:""}
 function yapi(y){if(!y)return"";const p=[];if(y.cip)p.push(String(y.cip).toUpperCase());if(y.ram)p.push(y.ram+" GB RAM");if(y.hafiza)p.push(y.hafiza>=1024?(y.hafiza/1024)+" TB":y.hafiza+" GB");
   if(y.baglanti)p.push(y.baglanti==="hucresel"?"hücresel":"Wi-Fi");if(y.ekran)p.push(y.ekran+" inç");if(y.gpu)p.push(String(y.gpu).toUpperCase());return p.length?" · "+kac(p.join(", ")):""}
@@ -92,7 +96,7 @@ function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-$
   <div class="satir"><div class="genis"><p class="bas">${kac(k.baslik)}</p>
   <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.grup&&k.grup!=="tek"?" · "+kac(k.grup_adi):""}${k.model_belirsiz?" · model doğrulanmadı":""}${yapi(k.yapilandirma)}</div>
   <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${supRozet(k)}</div></div>${halka(k.puan)}</div>
-  ${sinif==="oneri"?maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`}
+  ${sinif==="oneri"?teklifSatir(k,true)+maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`+teklifSatir(k,false)}
   ${k.url?`<p style="margin:10px 0 0"><button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button></p>`:""}</div>`}
 function dagilim(s){const st=s.istatistik;if(!st||s.liste.length<3)return"";const mn=st.en_dusuk,mx=st.en_yuksek,w=v=>mx>mn?((v-mn)/(mx-mn)*100):50;
   const o=s.oneri;return `<div class="kart"><div class="kucuk">Fiyat dağılımı · ${s.liste.length} ilan · medyan ${tl(st.medyan)}</div><div class="dag">
