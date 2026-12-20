@@ -1,0 +1,85 @@
+# Kabul listesi
+
+Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da telefon denemesiyle doğrulanır.
+"Test" sütunu maddeyi sınayan dosyayı, "Telefon" sütunu gerçek sitede denenmesi gerekip gerekmediğini gösterir.
+
+## 1. Tarama bütünlüğü
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Liste sayfaları 50'lik ve fiyata göre artan açılır | test_uygulama | evet |
+| Site aynı sayfayı tekrar gösterirse "liste bitti" denmez; sayfalama hatası yazılır, durulur | test_a7c_regresyon_6 | evet |
+| Aynı sayfanın yeniden okunması (yükleme, kaydırma) yeni sayfa ya da yeni istek sayılmaz | test_a7c_regresyon_6 | hayır |
+| Sitenin toplam ilan sayısı okunur; görülen tekil ilan bundan azsa öneri "kesin değil" | test_a7c_regresyon_6, test_denetim | evet |
+| Site sıralamayı uygulamazsa erken durma kapanır, en çok 10 sayfa okunur | test_a7c_regresyon_6 | evet |
+| Aynı gün ikinci taramada sayfalar yeniden okunur (24 saatlik ziyaret kaydı sayfalamayı kesmez) | test_tarama | hayır |
+| Bir taramada okunan sayfaya geri dönülmez (döngü yok) | test_tarama | hayır |
+| Elle gezerken kaydırınca yeni yüklenen ilanlar okunur | — | evet |
+
+## 2. Hiçbir iyi ilanı kaçırmama
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Açıklaması okunmamış her ilan için üst sınır kategoriye göre hesaplanır; sınır gerçek en yüksek artıdan az değildir | test_kategoriler (SinirTest) | hayır |
+| Üst sınırı öneriyi geçebilen ilanlar "olası birinci" listesindedir ve sırayla açılır | test_teklif, test_a7c_regresyon_3 | evet |
+| İki açılışta da okunamayan ilan ayrı bildirilir, kesinliği engellemez | test_a7c_regresyon_5 | hayır |
+| Yeniden okuma (kaydırma) ikinci açılış sayılmaz | test_tarama | hayır |
+| "Öneri kesin" yalnızca: sayfalama tam, görülen ≥ %90 site toplamı, okunmamış olası birinci yok | test_denetim | evet |
+
+## 3. Engel yememe
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Doğrulama/403/429 görülünce otomatik gezme durur; 30 dk → 8 saat bekleme | — (Kotlin) | evet |
+| Saatte en çok 60 sayfa; yavaş yanıtta aralık iki katına çıkar | — (Kotlin) | evet |
+| Detay yalnızca olası birinciler için, taramada en çok 40 | test_uygulama | hayır |
+| Akakçe: robots.txt, 5 sn, önbellek, en çok 4 istek; "body" araması yalnızca fotoğraf makinesinde | test_yeni_fiyat | hayır |
+
+## 4. Akakçe eşleşmesi ve sıfır karşılaştırması
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Ürün kayıtları birbirine karışmaz; ad ve adres aranan modeli tam içerir | test_a7c_regresyon_5 | hayır |
+| Kit ürün gövde önerisiyle karşılaştırılmaz | test_a7c_regresyon_5 | hayır |
+| Sıfır ürün önerinin hafıza/yapılandırmasıyla çelişmez | test_kategoriler | evet (telefon/tablet) |
+| Taksit, vade farkı ve bugünkü değer; eksik garanti değeri | test_yeni_fiyat | hayır |
+
+## 5. Gruplama ve eleme
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Fotoğraf makinesi: gövde / kit lensli set / ek lensli set ayrı | test_teklif | hayır |
+| Telefon: başka sürüm (Pro, Plus) ve başka hafıza elenir | test_kategoriler | evet |
+| Tablet: Ultra/FE ve aynı adlı telefon elenir; "Galaxy" yazmayan "Tab S10+" kalır; Wi-Fi/hücresel ayrı kıyaslanır | test_kategoriler | evet |
+| Dizüstü: RAM depolama sanılmaz; başka işlemci/seri elenir; kıyas aynı işlemci+RAM+depolamada | test_kategoriler | evet |
+| Fotoğraf makinesi: marka/seri adı yazmayan başlık kalır; Mark II gibi nesil elenir | test_kategoriler | hayır |
+| Konsol: Slim aynı, Digital ve Pro ayrı | test_kategoriler | hayır |
+| Monitör standı gibi başka kategorideki ilan sayfa fiyat özetine ve medyana girmez | test_a7c_regresyon_6 | hayır |
+
+## 6. Puanlama
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Her artı/eksinin Türkçe gerekçesi var | test_teklif | hayır |
+| "Sıfır gibi", "sıfır aldım", "Durumu İkinci El" sıfır sayılmaz | test_a7c_regresyon_3 | hayır |
+| Ekran değişimi iki kez sayılmaz | test_kategoriler | hayır |
+| Şablon ilan yalnızca acele kalıbıyla ya da 3 parçayla; "6.1 inç garantisi var" şablon değil | test_tarama | hayır |
+| "Muadil ekran" taklit ürün sayılmaz | test_tarama | hayır |
+
+## 7. Arayüz
+
+| Madde | Test | Telefon |
+|---|---|---|
+| "Tarama denetimi" kartı her sonuçta; uyarı yoksa "Öneri kesin" | test_denetim | evet |
+| İlan kartında yapılandırma (işlemci, RAM, hafıza, bağlantı) görünür | — | evet |
+| Boş sonuç, Akakçe hatası ve sıfır yok durumunda metin var, boş kart yok | test_a7c_regresyon_5 | evet |
+
+## 8. Dışa aktarım, yedek, teşhis
+
+| Madde | Test | Telefon |
+|---|---|---|
+| Dışa aktarım boş sorguyla da çalışır ("Tüm kayıtları dışa aktar") | test_tarama | hayır |
+| Otomatik yedek yazılır (boş sorguda hata vermez); tarayıcı kapanınca da alınır | test_tarama | evet |
+| Teşhis: sayfa kimlik kümeleri, adresler, süreler, olaylar, ayrıştırma uyarıları | test_denetim | hayır |
+| Teşhiste satıcı adı, telefon, e-posta, profil bağlantısı yok | test_denetim | hayır |
+| Altı A7C dışa aktarımı güncel motorla yeniden puanlanır | test_a7c_regresyon … _6 | hayır |

@@ -39,6 +39,10 @@ def kalip_kurallari(ilan: Dict) -> List[Dict]:
                                     r"ofisimiz|magazamiz|dukkanimiz", metin.replace("ğ", "g")))
     for kelimeler, puan, gerekce in KALIP_IFADELER:
         eslesen = [k for k in kelimeler if katla(k) in metin]
+        if "taklit" in gerekce:
+            # "muadil ekran/pil" parça değişimidir (puanda ayrıca sayılır), ürünün taklit olduğu anlamına gelmez (K-49)
+            eslesen = [k for k in eslesen if not (k == "muadil" and re.search(
+                r"muadil\s*(ekran|pil|batarya|sarj|şarj|kablo|kilif|kılıf|kapak|parca|parça)", metin))]
         if eslesen and "havale" in gerekce and guvenli_teslim:
             # Mağaza ve elden teslim seçeneği varken havale yalnızca uzak alıcı için bir ödeme yolu (K-41)
             puan, gerekce = 4, "Havale geçiyor; ama mağaza/elden teslim seçeneği var"
@@ -56,8 +60,11 @@ def sablon_kurallari(ilan: Dict, ilan_nolari: Optional[List[int]] = None) -> Lis
     benzerlerinden çok eski ilan numarası: sahte/tuzak ilan olabilir (K-43)."""
     b = katla(ilan.get("baslik") or "")
     eslesen = sum(1 for d in SABLON_PARCALARI if re.search(d, b))
+    acele = bool(re.search(SABLON_PARCALARI[-1], b))
     bulgular = []
-    if eslesen >= 2:
+    # "iPhone 15 128GB 6.1 inç garantisi var" ya da "15.6 inç SSD var" şablon değildir: acele ettirici kalıp ile
+    # birlikte en az iki parça ya da üç parça gerekir (K-49)
+    if (acele and eslesen >= 2) or eslesen >= 3:
         bulgular.append({"kural": "sablon", "puan": 50,
                          "gerekce": "Başlık özellik değerlerinden ve acele ettirici kalıplardan oluşuyor; şablon/sahte ilan olabilir."})
     no = re.search(r"-(\d{6,12})/detay", ilan.get("url") or "")

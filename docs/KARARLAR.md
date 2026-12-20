@@ -125,3 +125,11 @@ Her karar: numara, tarih, karar, gerekçe.
   - Sınır hesabı kategoriye göre: açıklama okununca kazanılabilecek en yüksek artı fotoğraf makinesinde 49, telefon/tablette 55, dizüstünde 54, konsolda 48. Eski 43'lük sınır "kusursuz" ifadesinin +6'sını saymıyordu; bu yüzden olası birinci sayısı biraz artar ama hiçbir iyi ilan kaçmaz.
   - Akakçe karşılaştırması önerinin yapılandırmasıyla (hafıza, bağlantı, işlemci, RAM) çelişen sıfır ürünü kullanmaz; önce aynı hafızadaki ürün açılır.
   - Testler: `tests/test_kategoriler.py` her kategori için örnek ilanlarla seçimi, elemeyi ve kıyas grubunu denetler.
+- **K-49 (2026-12-20) Öz denetim turu: Ekrem bulmadan önce bulunan hatalar.**
+  - Boş sorguyla puanlama `IndexError` veriyordu. Bu yüzden otomatik yedek hiç yazılmıyordu (hata sessizce atlanıyordu) ve ana ekrandaki "Tüm kayıtları dışa aktar" arama yokken hata veriyordu. Düzeltildi; yedek tarayıcı kapanınca da alınıyor.
+  - Aynı gün ikinci taramada sayfalama 1. sayfadan sonra duruyordu: sonraki sayfa 24 saat içinde açıldığı ve ilanlar zaten kayıtlı olduğu için "bitti" sayılıyordu. Döngü önleme artık yalnızca bu taramada okunan sayfalarla yapılıyor; "Ara" ve ilk sayfadan başlayan "Otomatik gez" yeni tarama başlatıyor.
+  - Sayfanın yeniden okunması (kaydırma, geç yükleme) ilanın ikinci açılışı sayılıyordu; iki okumada açıklama gelmezse ilan yanlışlıkla "okunamadı" oluyordu. 2 dakika içindeki okumalar tek açılış sayılıyor.
+  - Şablon ilan kuralı "iPhone 15 128GB 6.1 inç garantisi var" ya da "15.6 inç SSD var" gibi sıradan başlıkları şüpheli sayıyordu (telefon/dizüstünde öneriden çıkarırdı). Artık acele ettirici kalıp ve bir parça daha, ya da üç parça gerekiyor.
+  - "Muadil ekran/pil" parça değişimidir; ürün taklidi (+25 şüphe) sayılmıyor.
+  - Akakçe'de "<ürün> body" yedek araması yalnızca fotoğraf makinesinde yapılıyor (telefon/dizüstünde boşa istek).
+  - Kabul listesi: `docs/KABUL.md`. Her madde bir teste ya da telefon denemesine bağlı.

@@ -34,7 +34,7 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
             "en_ucuz_kusursuz": bool(s["en_ucuz"] and s["en_ucuz"]["id"] == k["id"]),
             "en_iyi_set": bool(s.get("en_iyi_set") and s["en_iyi_set"]["id"] == k["id"]),
             "grup": k.get("grup"), "model_belirsiz": k.get("model_belirsiz", False),
-            "aciklama_okundu": k.get("aciklama_var", False),
+            "aciklama_okundu": k.get("aciklama_var", False), "yapilandirma": k.get("yapilandirma"),
             "elenme_nedeni": None,
         })
     for e in s["elenen"]:
@@ -49,6 +49,7 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str) -> Dict:
         "motor": teklif.agirliklar(),
         "tarih": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sorgu": sorgu,
+        "kategori": s.get("kategori"),
         "istatistik": s["istatistik"],
         "kayitlar": kayitlar,
         # Yedek: bu aramaya girmeyen diğer kayıtlı ilanlar (içe aktarınca hepsi geri gelir)

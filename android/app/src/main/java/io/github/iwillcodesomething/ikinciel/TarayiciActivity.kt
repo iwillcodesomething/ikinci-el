@@ -205,6 +205,7 @@ class TarayiciActivity : Activity() {
         if (otomatik) durdur("Tarayıcı kapandı; otomatik gezme durdu.")
         TaramaServisi.durdurIstegi = null
         zamanlayici.removeCallbacks(okuma)
+        Yedek.al(this) // elle gezilen sayfalarda okunan açıklamalar da yedeklensin
         web.destroy()
         super.onDestroy()
     }
@@ -322,9 +323,11 @@ class TarayiciActivity : Activity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acilanSayfa = 0
         kuyruk.clear()
+        ziyaret.clear() // yeni otomatik tarama: önceki oturumda açılan sayfalar yeniden açılabilir (fiyatlar değişmiş olabilir)
         otoDugme.text = "Durdur"
         durum.text = "Otomatik gezme açık."
-        oku() // bulunduğu sayfadan başla
+        // Arama sonucunun ilk sayfasından başlanıyorsa yeni tarama: önceki taramanın sayfa kümeleri sıfırlanır
+        Motor.calistir(this, "yeni_tarama", web.url ?: "") { oku() } // bulunduğu sayfadan başla
     }
 
     private fun durdur(mesaj: String) {

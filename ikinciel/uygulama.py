@@ -343,7 +343,9 @@ def _sifir_cek(sorgu: str) -> Dict:
     try:
         arama = ara_sayfa(sorgu)
         adaylar = eslesen(arama)
-        if "tek" not in adaylar:
+        from . import kategori as _kat
+        if "tek" not in adaylar and _kat.kural_acik("set", _kat.kategori_bul(sorgu)):
+            # yalnızca fotoğraf makinesinde: gövde ürünü ayrı adla listelenir ("... Body")
             arama2 = ara_sayfa(f"{sorgu} body")
             for g, l in eslesen(arama2).items():
                 adaylar.setdefault(g, []).extend(l)
@@ -435,6 +437,7 @@ def ara(sorgu: str) -> str:
     if not sorgu:
         return _json({"hata": "Aranacak ürünü yazın."})
     _aramayi_kaydet(sorgu)
+    tarama_sifirla(sorgu)  # Ara: yeni tarama (sayfa kümeleri ve detay bütçesi sıfırdan)
     durum = []
     url = KAYNAKLAR["getmobil"].arama_url(sorgu)
     if not url:
@@ -738,9 +741,15 @@ def sayfa_oku(sayfa_html: str, url: str, sure_ms: int = 0) -> str:
                 sonraki = _url_param(sonraki, pagingSize=SAYFA_BOYUTU, price_min=alt,
                                      sorting="price_asc" if "price_asc" in url else None)
             else:
-                sonraki = _sahibinden_sonraki(url, len(hamlar), s["yeni"] + s["fiyat_degisti"], alt)
-            if sonraki and sonraki in _ziyaretler():
-                sonraki = None
+                # Sayfada yeni ilan olmaması bitiş sayılmaz (aynı gün ikinci taramada ilanlar zaten kayıtlı);
+                # bitiş: sayfa dolu değilse ya da sayfalama hatası (K-49)
+                sonraki = _sahibinden_sonraki(url, len(hamlar), 1, alt)
+            if sonraki:
+                # Döngü önleme yalnızca bu taramada okunan sayfalarla: 24 saat içinde açılan sayfa yeni taramada
+                # yeniden açılabilir (eskiden ikinci taramada 1. sayfadan sonra duruyordu) (K-49)
+                okunan_sayfalar = tarama_istatistigi(sorgu).get("sayfa_kumeleri") or {} if sorgu else {}
+                if isinstance(okunan_sayfalar, dict) and _sayfa_anahtari(sonraki) in okunan_sayfalar:
+                    sonraki = None
         if not sonraki and sorgu:
             detaylar = _detay_sirasi(sorgu, host, adet=DETAY_BUTCESI)
         site_toplam = _site_toplam(html)
@@ -881,7 +890,9 @@ def _ilan_no(url):
 def _sayfa_anahtari(url: str) -> str:
     """Bir liste sayfasının kimliği: yol + sıralı sorgu parametreleri (sayfa/sıralama dahil)."""
     p = urlparse(url)
-    return p.path + "?" + "&".join(sorted(p.query.split("&"))) if p.query else p.path
+    # Fiyat alt sınırı ve sayfa boyutu sayfanın kimliğini değiştirmez (döngü önleme; aynı sayfa iki kez açılmasın)
+    parcalar = sorted(x for x in p.query.split("&") if x and not x.startswith(("price_min=", "pagingSize=")))
+    return p.path + "?" + "&".join(parcalar) if parcalar else p.path
 
 
 def _site_toplam(html: str):
@@ -966,6 +977,32 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
     a["son"] = datetime.now().isoformat(timespec="seconds")
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
+
+
+def tarama_sifirla(sorgu: str) -> None:
+    """Yeni tarama başlıyor: bu sorgunun sayaçları, okunan sayfa kümeleri ve teşhis kayıtları silinir (K-49)."""
+    from . import denetim
+    try:
+        with open(_istatistik_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        veri = {"son_sorgu": None, "aramalar": {}}
+    veri.setdefault("aramalar", {}).pop(sorgu, None)
+    veri["son_sorgu"] = sorgu
+    with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+    denetim.sifirla(_dizin())
+
+
+def yeni_tarama(url: str) -> str:
+    """Otomatik gezme başlarken (Kotlin): arama sonucunun ilk sayfasından başlanıyorsa yeni tarama sayılır."""
+    from urllib.parse import parse_qs
+    q = parse_qs(urlparse(url or "").query)
+    sorgu = _sorgu_url(url or "")
+    if sorgu and int((q.get("pagingOffset") or ["0"])[0] or 0) == 0:
+        tarama_sifirla(sorgu)
+        return _json({"sifirlandi": True})
+    return _json({"sifirlandi": False})
 
 
 def _son_sorgu() -> str:

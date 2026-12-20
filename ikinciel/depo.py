@@ -106,9 +106,19 @@ class Depo:
 
     def ziyaret_et(self, url: str, zaman: Optional[str] = None) -> None:
         """Otomatik gezmede açılan sayfa (K-38: aynı sayfa 24 saat içinde yeniden açılmaz)."""
+        zaman = zaman or simdi()
+        onceki = self.db.execute("SELECT zaman FROM ziyaretler WHERE url=?", (url,)).fetchone()
+        yeni_acilis = True
+        if onceki:
+            try:
+                yeni_acilis = (datetime.fromisoformat(zaman) - datetime.fromisoformat(onceki["zaman"])).total_seconds() > 120
+            except ValueError:
+                pass
         with self.db:
-            self.db.execute("INSERT OR REPLACE INTO ziyaretler VALUES (?,?)", (url, zaman or simdi()))
-            self.db.execute("INSERT INTO ziyaret_sayac VALUES (?,1) ON CONFLICT(url) DO UPDATE SET sayi=sayi+1", (url,))
+            self.db.execute("INSERT OR REPLACE INTO ziyaretler VALUES (?,?)", (url, zaman))
+            if yeni_acilis:
+                # Aynı açılışta sayfanın yeniden okunması (yükleme, kaydırma) ikinci deneme sayılmaz (K-49)
+                self.db.execute("INSERT INTO ziyaret_sayac VALUES (?,1) ON CONFLICT(url) DO UPDATE SET sayi=sayi+1", (url,))
 
     def ziyaret_sayilari(self) -> Dict[str, int]:
         return {r["url"]: r["sayi"] for r in self.db.execute("SELECT url, sayi FROM ziyaret_sayac")}

@@ -349,6 +349,9 @@ BASKA_MODEL = re.compile(r"\b(?![0-9]+(gb|tb|mp|mm|tl|inc|ay|aylik|yil|yillik|gu
 def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     """İlan aranan ürün değilse nedenini döner."""
     baslik = _katla(ilan.get("baslik") or "")
+    if not _sorgu_kelimeleri(sorgu or ""):
+        # Boş sorgu (tüm kayıtların dışa aktarımı, yedek): model eleme yapılmaz (eskiden IndexError veriyordu, K-49)
+        return "Aksesuar veya parça ilanı" if AKSESUAR.search(baslik) else None
     if AKSESUAR.search(baslik) and not re.search(r"\b(hediye|dahil|ile birlikte)\b", baslik):
         return "Aksesuar veya parça ilanı"
     sorgu_model = model_bul(sorgu, marka_bul(sorgu))
