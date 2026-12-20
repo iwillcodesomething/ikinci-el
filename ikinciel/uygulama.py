@@ -9,7 +9,7 @@ from datetime import datetime
 import json
 import os
 import re
-from typing import Dict, List
+from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
 from . import eklenti, teklif
@@ -458,7 +458,9 @@ def _sifir_cek(sorgu: str) -> Dict:
         mesaj = "Akakçe'de bu arama için ürün bulunamadı."
     veri = {"durum": "tamam" if urunler else "bulunamadi", "mesaj": mesaj, "notlar": notlar,
             "zaman": datetime.now().isoformat(timespec="seconds"), "urunler": urunler,
-            "arama_urun_sayisi": len(arama), "istek": istek}
+            "arama_urun_sayisi": len(arama), "istek": istek,
+            # Yeni nesil tespiti (V7) için arama sonuçlarındaki ürün adları; ek istek yok
+            "arama_adlari": [u["ad"] for u in arama][:60]}
     with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
     return veri
@@ -498,6 +500,10 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     egilim = _egilim_guncelle(sorgu, sonuc)
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
+    sifir_egilim = _sifir_egilim_guncelle(sorgu, sifir_k)
+    from . import nesil as _nesil
+    nesil_notu = None if (sonuc.get("marka_sorgusu") or sonuc.get("tur_sorgusu")) else \
+        _nesil.notu(sorgu, ilanlar, sifir.get("arama_adlari"))
     # Açıklaması okunmamış olası birinciler (K-56): sonuç ekranında "Adayları aç" ile otomatik gezme bunlardan başlar
     olasi = set(sonuc.get("olasi_birinci_okunmadi") or [])
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
@@ -514,6 +520,8 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu, onceki=True), sifir_k, denetim.oku(_dizin())),
         "sifir": sifir_k,
         "egilim": egilim,
+        "sifir_egilim": sifir_egilim,
+        "nesil": nesil_notu,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
@@ -672,6 +680,32 @@ def karsilastir(idler_json: str, sorgu: str) -> str:
                                                 for k in kartlar]})
     return _json({"sorgu": sorgu, "kartlar": kartlar, "eksik": eksik, "satirlar": satirlar,
                   "en_iyi": max(kartlar, key=lambda k: k["puan"])["id"] if kartlar else None})
+
+
+def _sifir_egilim_guncelle(sorgu: str, sifir_k: Dict, bugun=None) -> Optional[Dict]:
+    """En iyi sıfır teklifin bugünkü değeri günlük saklanır; eğilimi ve ikinci el öneriyle farkı (V7, K-67)."""
+    from . import egilim as eg
+    from datetime import date
+    e = (sifir_k or {}).get("en_iyi")
+    if not sorgu or not e:
+        return None
+    bugun = bugun or date.today()
+    anahtar = "sifir:" + _ist_anahtari(sorgu)
+    depo = _depo()
+    try:
+        depo.ozet_yaz(anahtar, bugun.isoformat(), e.get("etkin_maliyet"), e.get("toplam_pesin"), 1,
+                      sifir_k.get("ikinci_el_fiyat"))
+        ozetler = depo.ozetler(anahtar)
+    finally:
+        depo.kapat()
+    sonuc = eg.hesapla(ozetler, bugun, en_az=1, ad="En iyi sıfır fiyat")
+    farklar = [(o["gun"], o["medyan"] - o["oneri"]) for o in ozetler if o.get("medyan") and o.get("oneri")]
+    if len(farklar) >= 2:
+        (g0, f0), (g1, f1) = farklar[0], farklar[-1]
+        yon = "açıldı" if f1 > f0 else "kapandı" if f1 < f0 else "değişmedi"
+        sonuc["fark_metni"] = (f"Sıfır ile ikinci el öneri arasındaki fark {g0} gününden beri {yon}: "
+                               f"{round(f0):,} → {round(f1):,} TL.".replace(",", "."))
+    return sonuc
 
 
 def _egilim_guncelle(sorgu: str, sonuc: Dict, bugun=None) -> Dict:

@@ -120,6 +120,7 @@ function sifirKart(p){const z=p.sifir;if(!z)return"";if(!z.en_iyi)return z.neden
   <div class="satir"><div class="genis"><p class="bas">${kac(e.urun||"")}</p><div class="kucuk">${kac(e.satici)} · peşin ${tl(e.toplam_pesin)}${e.kargo?" (kargo dahil)":""}</div>
   <div style="margin-top:6px"><span class="fiyat">${tl(e.etkin_maliyet)}</span> <span class="kucuk">bugünkü değerle, ${kac(e.en_iyi_odeme)}</span> ${karar}</div></div></div>
   ${z.ozet?`<p style="margin:10px 0 0">${kac(z.ozet)}</p>`:""}
+  ${p.sifir_egilim&&p.sifir_egilim.durum==="tamam"?`<p class="kucuk" style="margin:6px 0 0">${kac(p.sifir_egilim.metin)}${p.sifir_egilim.fark_metni?" "+kac(p.sifir_egilim.fark_metni):""}</p>`:""}
   <details><summary>Taksitler ve diğer teklifler (${z.teklif_sayisi})</summary><p class="kucuk">${plan(e)}</p>
   <ul class="maddeler">${(z.ilk_teklifler||[]).map(t=>`<li><span class="genis">${kac(t.satici)} · ${tl(t.toplam_pesin)}</span><span class="kucuk">${tl(t.etkin_maliyet)} (${kac(t.en_iyi_odeme)})</span></li>`).join("")}</ul>
   <p class="kucuk">Varsayımlar: aylık fırsat maliyeti %<input id="oran" type="number" step="0.5" min="0" max="20" value="${(z.varsayimlar.aylik_oran*100).toFixed(1)}" style="width:4.5em">,
@@ -160,6 +161,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     if(s.en_iyi_set)h+=ilanKart(s.en_iyi_set,"En iyi kit lensli set");
     h+=sifirKart(p);
     h+=egilimKart(p.egilim);
+    if(p.nesil)h+=`<div class="kart kucuk"><b>Yeni nesil:</b> ${kac(p.nesil.metin)}</div>`;
     h+=izlemeKart(p);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar (${kac(s.kategori_adi||"")}): ${s.kategori==="fotograf"||s.kategori==="genel"?"önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)":"önce öneri, sonra puana göre; fiyat aynı yapılandırmadaki ilanlarla kıyaslanır"}</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;

@@ -15,7 +15,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 9  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 10  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -170,15 +170,21 @@ AKSESUAR = re.compile(r"\b(kilif(?!l[iu]\b)\w{0,3}|ekran koruyucu\w{0,2}|koruyuc
                       r"sarj (aleti|cihazi|kablosu|adaptoru|bas\w*|standi)|adaptor\w{0,2}|kablo\w{0,3}|kalem ucu|"
                       r"yedek parca|anakart|lcd|ekran paneli|sadece batarya|sadece kutu|"
                       r"kutusu satilik|stand(?!l[iu]\b)\w{0,2}|lens koruyucu|kamera koruyucu|airtag kilif|kordon\w{0,2}|"
-                      r"powerbank|magsafe (cuzdan|sarj|kilif)\w*)\b")
+                      r"powerbank|magsafe (cuzdan|sarj|kilif)\w*|kafes\w{0,3}|cage|l ?braket\w{0,3}|braket\w{0,3})\b")
 # "… + Orijinal MagSafe Kılıf", "kılıf hediye": aksesuar ürünle birlikte veriliyor, ilan ürünün kendisi
 AKSESUAR_EK = re.compile(r"((?<![0-9a-z])\+|\bile\b|hediye|dahil|birlikte|yaninda|veriyorum|verilecek)")
 
 
 def aksesuar_mi(baslik_katli: str) -> bool:
+    # "SmallRig A7R V / A7 IV / A7S III Kafes": üç ve daha çok modele uyumlu ürün aksesuardır (K-67)
+    if baslik_katli.count("/") >= 2 and len(set(m.group(0) for m in BASKA_MODEL.finditer(baslik_katli))) >= 3:
+        return True
     m = AKSESUAR.search(baslik_katli)
     if not m:
         return False
+    if m.group(0).startswith(("kafes", "cage", "braket", "l braket", "lbraket")) and \
+            re.search(r"\b(body|govde|makine\w*|kamera ile)\b", baslik_katli):
+        return False  # "A7 III body ve kafes": makine kafesiyle birlikte satılıyor
     once, sonra = baslik_katli[:m.start()], baslik_katli[m.end():m.end() + 25]
     if AKSESUAR_EK.search(once[-30:]) or re.search(r"^\s*(\w+\s+){0,2}(hediye|dahil|ile birlikte|verilecek)", sonra):
         return False
