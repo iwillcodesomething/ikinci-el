@@ -545,8 +545,11 @@ def _log_istatistik(fiyatlar: List[float]) -> Optional[Dict]:
     return st
 
 
-def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
-    """Sorguya uyan ilanları puanlar; öneri, en ucuz uygun ilan ve sıralı liste döner."""
+def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler: Optional[Dict] = None) -> Dict:
+    """Sorguya uyan ilanları puanlar; öneri, en ucuz uygun ilan ve sıralı liste döner.
+    kriterler: kişinin isteğe bağlı "Benim için önemli" seçimleri (K-52); boşsa olağan puanlama."""
+    from . import kriter as kriter_mod
+    kriterler = kriterler or {}
     adaylar, elenen = [], []
     kat = kat_mod.kategori_bul(sorgu)
 
@@ -722,6 +725,13 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         if sup_skor:
             maddeler.append({"puan": -round(sup_skor * 0.6), "metin": "Şüphe: " + "; ".join(b["gerekce"] for b in sup_bulgu),
                              "tur": "supheli"})
+        if kriterler:
+            neden_k = kriter_mod.uygula({"maddeler": maddeler, "fiyat": i["fiyat"], "grup": i["grup"],
+                                         "supheli": supheli.seviye(sup_skor), "hafiza_gb": i.get("hafiza_gb")},
+                                        i, kriterler)
+            if neden_k:
+                ele(i, neden_k)
+                continue
         toplam = max(0, min(100, TABAN + sum(m["puan"] for m in maddeler)))
         hasarli = any(m["tur"] == "hasar" for m in maddeler)
         kartlar.append({
@@ -752,17 +762,27 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         kartlar.remove(oneri)
         kartlar.insert(0, oneri)
     en_iyi_set = set_adaylari[0] if (tekler and set_adaylari) else None
+    # "Yurt dışı / kayıtsız kabul ederim": kayıtsızlar kendi grubunda; en iyisi kayıtlı öneriyle yan yana (K-52)
+    kayitsiz_kabul = kriterler.get("kayitsiz") == "kabul_ederim"
+    en_iyi_kayitsiz = None
+    if kayitsiz_kabul:
+        ky = [k for k in kartlar if k["grup"] == "kayitsiz" and k["supheli"] != "yüksek" and not k["model_belirsiz"]]
+        ky.sort(key=lambda k: (not k["aciklama_var"], -k["puan"], k["fiyat"]))
+        en_iyi_kayitsiz = ky[0] if ky else None
     # Sınır hesabı: açıklaması okunmamış hangi ilan, okununca kendi grubunun en iyisini geçebilir? (K-42)
     en_iyi_puan = {}
     if oneri:
         en_iyi_puan[oneri["grup"]] = oneri["puan"]
+    if en_iyi_kayitsiz:
+        en_iyi_puan["kayitsiz"] = en_iyi_kayitsiz["puan"]
     for k in kartlar:
         if k["uygun"] and k["grup"] not in en_iyi_puan:
             en_iyi_puan[k["grup"]] = k["puan"]
     olasi = []
     for k in kartlar:
         k["ust_sinir"] = ust_sinir(k, sorgu)
-        if k["aciklama_var"] or k["grup"] in ("ek_lens", "kayitsiz") or k["supheli"] == "yüksek":
+        if k["aciklama_var"] or k["grup"] == "ek_lens" or k["supheli"] == "yüksek" or \
+                (k["grup"] == "kayitsiz" and not kayitsiz_kabul):
             continue
         hedef = en_iyi_puan.get(k["grup"], en_iyi_puan.get("tek", 0))
         if k["ust_sinir"] > hedef or (k is oneri):
@@ -789,6 +809,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3) -> Dict:
         "oneri": oneri,
         "en_ucuz": en_ucuz if (en_ucuz and oneri and en_ucuz["id"] != oneri["id"]) else None,
         "en_iyi_set": en_iyi_set,
+        "en_iyi_kayitsiz": en_iyi_kayitsiz,
+        "kriterler": kriter_mod.ozet(kriterler, kat),
         "liste": kartlar,
         "elenen": elenen,
         "kaynaklar": kaynaklar,

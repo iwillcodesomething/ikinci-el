@@ -260,7 +260,40 @@ def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
         alt = _sifir_alt_siniri(sorgu)
     if alt and "sahibinden" in adresler:
         adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_min=alt)
+    if _AYAR["db"] and "sahibinden" in adresler:
+        from . import kriter
+        ust = kriter.fiyat_ust_siniri(_kriterler(sorgu))
+        if ust:
+            # Bütçe girildiyse daha pahalı sayfalar hiç açılmaz (daha az istek, K-52)
+            adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_max=ust)
     return adresler
+
+
+def _kriterler(sorgu: str) -> Dict:
+    """Bu ürün türü için kaydedilmiş "Benim için önemli" seçimleri (K-52)."""
+    from . import kategori, kriter
+    if not _AYAR["db"]:
+        return {}
+    return kriter.oku(_dizin(), kategori.kategori_bul(sorgu or ""))
+
+
+def kriter_tanimlari(sorgu: str) -> str:
+    """Arayüz paneli için: bu ürün türündeki kriterler ve kayıtlı seçimler."""
+    from . import kategori, kriter
+    kat = kategori.kategori_bul(sorgu or "")
+    return _json({"kategori": kat, "kategori_adi": kategori.KATEGORI_ADI[kat], "tanimlar": kriter.tanimlar(kat),
+                  "secimler": kriter.oku(_dizin(), kat)})
+
+
+def kriter_kaydet(sorgu: str, metin: str) -> str:
+    """Seçimleri kaydeder ve istek atmadan yeniden puanlar."""
+    from . import kategori, kriter
+    try:
+        gelen = json.loads(metin or "{}")
+    except ValueError:
+        return _json({"hata": "Geçersiz kriter"})
+    kriter.kaydet(_dizin(), kategori.kategori_bul(sorgu or ""), gelen if isinstance(gelen, dict) else {})
+    return _json(_sonuc_paketi(sorgu, []))
 
 
 def _sifir_alt_siniri(sorgu: str):
@@ -338,7 +371,7 @@ def _sifir_cek(sorgu: str) -> Dict:
     try:
         depo = _depo()
         try:
-            hedef = (teklif.degerlendir(depo.ilanlar(), sorgu).get("oneri") or None)
+            hedef = (teklif.degerlendir(depo.ilanlar(), sorgu, kriterler=_kriterler(sorgu)).get("oneri") or None)
         finally:
             depo.kapat()
     except Exception:
@@ -434,7 +467,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     finally:
         depo.kapat()
     from . import denetim
-    sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu))
+    sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
     return {
@@ -630,7 +663,7 @@ def _detay_sirasi(sorgu: str, host: str, adet: int = DETAY_SAYISI) -> List[str]:
         sayilar = depo.ziyaret_sayilari()
     finally:
         depo.kapat()
-    s = teklif.degerlendir(ilanlar, sorgu)
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
     # Açılıp açıklaması okunamayan ilan (sayfa geç yüklendi, doğrulama araya girdi) bir kez daha denenir
     aciklamali = {i["url"] for i in ilanlar if (i.get("aciklama") or "").strip() and i.get("url")}
     acilan = {u for u in acilan if u in aciklamali or sayilar.get(u, 0) >= OKUNAMADI_DENEME}
@@ -894,7 +927,7 @@ def _erken_durma(sorgu: str, sayfa_hamlari: List[Dict], kaynak: str) -> str:
     """Branch-and-bound: okunmamış daha pahalı ilanlar detayla en iyi durumda bile birinciyi geçemiyorsa dur."""
     depo = _depo()
     try:
-        s = teklif.degerlendir(depo.ilanlar(), sorgu)
+        s = teklif.degerlendir(depo.ilanlar(), sorgu, kriterler=_kriterler(sorgu))
     finally:
         depo.kapat()
     st = s.get("istatistik")
@@ -1106,13 +1139,15 @@ def disa_aktar(sorgu: str) -> str:
         depo.kapat()
     if not ilanlar:
         return _json({"hata": "Dışa aktarılacak kayıt yok."})
-    veri = aktarim.disa_aktar(ilanlar, sorgu or "")
+    kr = _kriterler(sorgu or "")
+    veri = aktarim.disa_aktar(ilanlar, sorgu or "", kriterler=kr)
     from . import yeni_fiyat
     sifir = _sifir_oku(sorgu or "")
-    veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or ""), sifir, sorgu or "")
+    veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr), sifir,
+                                                     sorgu or "")
     veri["sifir_ham"] = sifir or None
     veri["tarama"] = dict(tarama_istatistigi(sorgu or ""))
-    s = teklif.degerlendir(ilanlar, sorgu or "")
+    s = teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr)
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
         # Durma nedeni tarama sırasında yazıldı; önerinin güncel puanını göster
         veri["tarama"]["durma_nedeni"] = re.sub(r"\(öneri \d+\)", f"(öneri {s['oneri']['puan']})", veri["tarama"]["durma_nedeni"])
