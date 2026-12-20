@@ -10,12 +10,12 @@ import re
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import egilim as egilim_mod, kategori as kat_mod, pazarlik, supheli, tur as tur_mod
+from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, supheli, tur as tur_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 8  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 9  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -859,6 +859,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     st = _log_istatistik(ana or fiyatlar)
     setler = grup_fiyat["kit"] + grup_fiyat["ek_lens"]
 
+    # V6: yapılandırma katsayıları (iki katı hafıza/RAM/ekran başına fiyat çarpanı) tek ürün ilanlarından
+    deger_havuzu = [i for i in bilinen if i["grup"] == "tek"] or bilinen
+    deger_katsayilari = {a: deger_mod.katsayi(deger_havuzu, a) for a in deger_mod.ALANLAR
+                         if a == "hafiza" or a in {x for s_ in kat_mod.KIYAS_SEVIYELERI.get(kat, []) for x in s_} or
+                         (a == "ekran" and kat in ("tv", "monitor"))}
     kopyalar = supheli.kopya_haritasi(adaylar)
     guven_baglami = supheli.baglam_hazirla(adaylar)
     ilan_nolari = [int(m.group(1)) for i in adaylar for m in [re.search(r"-(\d{6,12})/detay", i.get("url") or "")] if m]
@@ -866,6 +871,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     for i in adaylar:
         maddeler = ozellik_puanlari(i, kat)
         set_uygun = not i["model_belirsiz"]
+        yapilandirma_notu = None
         if i["model_belirsiz"]:
             maddeler.append({"puan": 0, "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
                              "tur": "bilgi"})
@@ -907,11 +913,12 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             elif len(temel) >= en_az_kiyas:
                 kiyas = median(temel)
                 kiyas_adi = "gövde/tek ürün ilanlarının medyanı" if setler else "tüm uygun ilanların medyanı"
-                hafizalar = [x.get("hafiza_gb") for x in bilinen if x.get("hafiza_gb")]
-                if i.get("hafiza_gb") and hafizalar:
-                    # Az ilanlı hafıza: her iki katı hafıza için %8 fark varsayılır (K-31)
-                    kiyas *= 1.08 ** math.log2(i["hafiza_gb"] / median(hafizalar))
-                    kiyas_adi = "tüm uygun ilanların hafızaya göre düzeltilmiş medyanı"
+                # Az ilanlı yapılandırma: medyan ilanın hafızasına/RAM'ine/ekranına göre düzeltilir; katsayı
+                # ilanlardan öğrenilir, yeterli veri yoksa varsayılan (V6, K-66; eskiden sabit %8, K-31)
+                kiyas, duz_notlar = deger_mod.duzelt(kiyas, i, deger_havuzu, deger_katsayilari)
+                if duz_notlar:
+                    kiyas_adi = "tüm uygun ilanların yapılandırmaya göre düzeltilmiş medyanı"
+                    yapilandirma_notu = deger_mod.not_metni(duz_notlar)
             else:
                 kiyas, kiyas_adi = None, None
         fark = None
@@ -924,8 +931,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             fark = (i["fiyat"] - kiyas) / kiyas
             p = round(max(-25, min(30, -fark * 100)))
             yon = "altında" if fark < 0 else "üstünde"
-            maddeler.insert(0, {"puan": p, "metin": f"Fiyat {kiyas_adi}nın %{abs(round(fark * 100))} {yon}",
-                                "tur": "fiyat"})
+            maddeler.insert(0, {"puan": p, "metin": f"Fiyat {kiyas_adi}nın %{abs(round(fark * 100))} {yon}"
+                                + (f" ({yapilandirma_notu})" if yapilandirma_notu else ""), "tur": "fiyat"})
         elif i["grup"] == "kayitsiz":
             maddeler.insert(0, {"puan": 0, "metin": "Yurt dışı / kayıtsız; kıyas için yeterli benzer ilan yok",
                                 "tur": "fiyat"})
