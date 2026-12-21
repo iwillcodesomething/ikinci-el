@@ -276,6 +276,7 @@ class TarayiciActivity : Activity() {
             val j = try { JSONObject(sonuc) } catch (e: Exception) { return@calistir }
             if (j.has("hata")) return@calistir
             Izleme.kontrolEdildi(this, sorgu)
+            Motor.calistir(this, "sonuc", sorgu) { IkinciElWidget.guncelle(this) } // widget.json yenilensin
             val metin = j.optString("metin")
             durum.text = metin
             if (j.optBoolean("daha_iyi") || j.optInt("yeni_sayisi") > 0 || j.optInt("ucuzlayan_sayisi") > 0) {
@@ -327,11 +328,12 @@ class TarayiciActivity : Activity() {
                 .show()
             return
         }
-        var secim = 0
+        // Son seçilen hız hatırlanır; Ayarlar sayfasından da değiştirilebilir (V9, K-69)
+        var secim = ayar.getInt("hiz", 0).coerceIn(0, HIZLAR.size - 1)
         AlertDialog.Builder(this)
             .setTitle("Otomatik gezme")
-            .setSingleChoiceItems(HIZLAR.map { it.first }.toTypedArray(), 0) { _, i -> secim = i }
-            .setPositiveButton("Devam") { _, _ -> riskSor(secim) }
+            .setSingleChoiceItems(HIZLAR.map { it.first }.toTypedArray(), secim) { _, i -> secim = i }
+            .setPositiveButton("Devam") { _, _ -> ayar.edit().putInt("hiz", secim).apply(); riskSor(secim) }
             .setNegativeButton("Vazgeç", null)
             .show()
     }
