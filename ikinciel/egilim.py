@@ -37,10 +37,11 @@ def _degisim(eski: float, yeni: float) -> float:
     return round(100 * (yeni - eski) / eski, 1) if eski else 0.0
 
 
-def hesapla(ozetler: List[Dict], bugun: Optional[date] = None) -> Dict:
-    """ozetler: [{gun: 'YYYY-MM-DD', medyan, en_dusuk, adet, oneri}] eskiden yeniye."""
+def hesapla(ozetler: List[Dict], bugun: Optional[date] = None, en_az: int = EN_AZ_ILAN, ad: str = "Medyan") -> Dict:
+    """ozetler: [{gun: 'YYYY-MM-DD', medyan, en_dusuk, adet, oneri}] eskiden yeniye. Sıfır fiyat geçmişi için
+    en_az=1 ve ad="En iyi sıfır fiyat" ile de kullanılır (V7)."""
     bugun = bugun or date.today()
-    gecerli = [o for o in ozetler if o.get("medyan") and (o.get("adet") or 0) >= EN_AZ_ILAN]
+    gecerli = [o for o in ozetler if o.get("medyan") and (o.get("adet") or 0) >= en_az]
     if not gecerli:
         return {"durum": "yok", "metin": "Henüz fiyat eğilimi yok; birkaç gün tarayınca çıkar.", "gunler": []}
     son = gecerli[-1]
@@ -67,10 +68,10 @@ def hesapla(ozetler: List[Dict], bugun: Optional[date] = None) -> Dict:
                                        "eski_medyan": ref["medyan"], "yeni_medyan": son["medyan"]}
         sure = f"son {gun_farki} günde"
         if abs(d) < 1:
-            metinler.append(f"Medyan {sure} sabit ({_tl(son['medyan'])})")
+            metinler.append(f"{ad} {sure} sabit ({_tl(son['medyan'])})")
         else:
             yon = "düştü" if d < 0 else "arttı"
-            metinler.append(f"Medyan {sure} %{abs(d):g} {yon} ({_tl(ref['medyan'])} → {_tl(son['medyan'])})")
+            metinler.append(f"{ad} {sure} %{abs(d):g} {yon} ({_tl(ref['medyan'])} → {_tl(son['medyan'])})")
     ilk = sonuc["pencereler"].get("7") or next(iter(sonuc["pencereler"].values()))
     sonuc["yon"] = "dusuyor" if ilk["medyan_degisim"] <= -1 else "artiyor" if ilk["medyan_degisim"] >= 1 else "sabit"
     sonuc["metin"] = "; ".join(metinler) + "."
