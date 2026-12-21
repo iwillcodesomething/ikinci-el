@@ -37,6 +37,7 @@ class TarayiciActivity : Activity() {
     companion object {
         const val ADRES = "adres"
         const val OTOMATIK_SOR = "otomatik_sor"
+        const val IZLEME = "izleme"  // izleme hatırlatmasından açıldı (V4): ilk liste sayfası okununca fark çıkar
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
@@ -62,6 +63,7 @@ class TarayiciActivity : Activity() {
     private lateinit var otoDugme: Button
     private var otomatik = false
     private var ilkteSor = false
+    private var izlemeSorgu: String? = null
     private var otomatikAralik = 6000L
     private var otomatikSinir = 40
     private var gecisBekliyor = false
@@ -198,6 +200,7 @@ class TarayiciActivity : Activity() {
         setContentView(kok)
 
         ilkteSor = durumPaketi == null && intent.getBooleanExtra(OTOMATIK_SOR, false)
+        izlemeSorgu = if (durumPaketi == null) intent.getStringExtra(IZLEME) else null
         if (durumPaketi != null) web.restoreState(durumPaketi)
         else web.loadUrl(intent.getStringExtra(ADRES) ?: "https://www.letgo.com/")
     }
@@ -261,7 +264,25 @@ class TarayiciActivity : Activity() {
                     zamanlayici.postDelayed(okuma, 3000L)
                 }
                 if (otomatik) otomatikDevam(adres, j)
+                if (tur == "liste" && izlemeSorgu != null) izlemeBitir(izlemeSorgu!!)
             }
+        }
+    }
+
+    /** İzleme sayfası okundu: önceki kontrolle fark; daha iyi ilan ya da yeni ilan varsa bildirim (V4, K-64). */
+    private fun izlemeBitir(sorgu: String) {
+        izlemeSorgu = null
+        Motor.calistir(this, "izleme_tamamlandi", sorgu) { sonuc ->
+            val j = try { JSONObject(sonuc) } catch (e: Exception) { return@calistir }
+            if (j.has("hata")) return@calistir
+            Izleme.kontrolEdildi(this, sorgu)
+            Motor.calistir(this, "sonuc", sorgu) { IkinciElWidget.guncelle(this) } // widget.json yenilensin
+            val metin = j.optString("metin")
+            durum.text = metin
+            if (j.optBoolean("daha_iyi") || j.optInt("yeni_sayisi") > 0 || j.optInt("ucuzlayan_sayisi") > 0) {
+                TaramaServisi.sonucBildir(this, "“$sorgu” izleme sonucu", metin, AnaActivity::class.java)
+            }
+            AlertDialog.Builder(this).setTitle("“$sorgu” izleme").setMessage(metin).setPositiveButton("Tamam", null).show()
         }
     }
 
@@ -307,11 +328,12 @@ class TarayiciActivity : Activity() {
                 .show()
             return
         }
-        var secim = 0
+        // Son seçilen hız hatırlanır; Ayarlar sayfasından da değiştirilebilir (V9, K-69)
+        var secim = ayar.getInt("hiz", 0).coerceIn(0, HIZLAR.size - 1)
         AlertDialog.Builder(this)
             .setTitle("Otomatik gezme")
-            .setSingleChoiceItems(HIZLAR.map { it.first }.toTypedArray(), 0) { _, i -> secim = i }
-            .setPositiveButton("Devam") { _, _ -> riskSor(secim) }
+            .setSingleChoiceItems(HIZLAR.map { it.first }.toTypedArray(), secim) { _, i -> secim = i }
+            .setPositiveButton("Devam") { _, _ -> ayar.edit().putInt("hiz", secim).apply(); riskSor(secim) }
             .setNegativeButton("Vazgeç", null)
             .show()
     }
