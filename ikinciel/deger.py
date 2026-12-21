@@ -57,15 +57,24 @@ def katsayi(ilanlar: List[Dict], alan: str) -> Tuple[float, bool, int]:
     return max(en_az, min(en_cok, k)), True, len(noktalar)
 
 
-def duzelt(kiyas: float, ilan: Dict, havuz: List[Dict], katsayilar: Dict[str, Tuple[float, bool, int]]) -> Tuple[float, List[Dict]]:
+def ortalar(havuz: List[Dict], alanlar) -> Dict[str, Optional[float]]:
+    """Her alanın havuzdaki ortanca değeri (bir kez hesaplanır; ilan başına hesaplamak O(n²) idi, K-70)."""
+    sonuc = {}
+    for alan in alanlar:
+        degerler = [d for d in (_deger(x, alan) for x in havuz) if d]
+        sonuc[alan] = median(degerler) if len(degerler) >= EN_AZ_GRUP_ILAN else None
+    return sonuc
+
+
+def duzelt(kiyas: float, ilan: Dict, orta_degerler: Dict[str, Optional[float]],
+           katsayilar: Dict[str, Tuple[float, bool, int]]) -> Tuple[float, List[Dict]]:
     """Genel medyanı ilanın yapılandırmasına göre düzeltir. Döner: (düzeltilmiş kıyas, açıklamalar)."""
     notlar = []
     for alan, (k, ogrenildi, _) in katsayilar.items():
         v = _deger(ilan, alan)
-        degerler = [d for d in (_deger(x, alan) for x in havuz) if d]
-        if not v or len(degerler) < EN_AZ_GRUP_ILAN:
+        orta = orta_degerler.get(alan)
+        if not v or not orta:
             continue
-        orta = median(degerler)
         if v == orta:
             continue
         carpan = k ** math.log2(v / orta)
