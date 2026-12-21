@@ -145,6 +145,17 @@ class Depo:
         sinir = (datetime.now(timezone.utc) - timedelta(hours=saat)).isoformat(timespec="seconds")
         return {r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman >= ?", (sinir,))}
 
+    def temizle(self, gun: int = 30) -> Dict[str, int]:
+        """Bakım (V10, K-70): 30 günden eski ziyaret kayıtları ve sayaçları silinir; ilanlara dokunulmaz.
+        "Okunamadı" sayacı (K-49) yeni ziyaretlerde yeniden başlar."""
+        from datetime import timedelta
+        sinir = (datetime.now(timezone.utc) - timedelta(days=gun)).isoformat(timespec="seconds")
+        with self.db:
+            eski = [r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman < ?", (sinir,))]
+            self.db.executemany("DELETE FROM ziyaret_sayac WHERE url=?", [(u,) for u in eski])
+            self.db.execute("DELETE FROM ziyaretler WHERE zaman < ?", (sinir,))
+        return {"ziyaret": len(eski)}
+
     def kapat(self) -> None:
         self.db.close()
 

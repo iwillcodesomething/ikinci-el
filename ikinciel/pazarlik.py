@@ -26,8 +26,9 @@ def _yuvarla(x: float, adim: int = 250) -> int:
     return int(round(x / adim) * adim)
 
 
-def ilan_yasi(ilan: Dict, metin: str, bugun: Optional[date] = None) -> Optional[int]:
-    """İlanın kaç gündür yayında olduğu: sahibinden'in "İlan Tarihi 07 Aralık 2026" alanı, yoksa ilk görülme."""
+def ilan_yasi(ilan: Dict, metin: str, bugun: Optional[date] = None, ilk_gorulme_de: bool = True) -> Optional[int]:
+    """İlanın kaç gündür yayında olduğu: sahibinden'in "İlan Tarihi 07 Aralık 2026" alanı, yoksa (izin verilirse)
+    uygulamanın ilanı ilk gördüğü gün. İlk görülme yalnızca alt sınırdır: depo yeni kurulduysa her ilan "yeni" görünür."""
     bugun = bugun or date.today()
     m = re.search(r"ilan tarihi\s*(\d{1,2})\s+([a-z]+)\s+(20\d\d)", metin)
     if m and m.group(2) in AYLAR:
@@ -35,7 +36,7 @@ def ilan_yasi(ilan: Dict, metin: str, bugun: Optional[date] = None) -> Optional[
             return max(0, (bugun - date(int(m.group(3)), AYLAR[m.group(2)], int(m.group(1)))).days)
         except ValueError:
             pass
-    ilk = ilan.get("ilk_gorulme")
+    ilk = ilan.get("ilk_gorulme") if ilk_gorulme_de else None
     if ilk:
         try:
             return max(0, (bugun - datetime.fromisoformat(ilk).date()).days)

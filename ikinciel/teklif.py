@@ -7,21 +7,29 @@ Türkçe gerekçesi vardır. Yanlış model, aksesuar ve yüksek şüpheli ilanl
 
 import math
 import re
+from bisect import bisect_left
+from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import egilim as egilim_mod, kategori as kat_mod, pazarlik, supheli, tur as tur_mod
+from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, supheli, tur as tur_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 8  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 10  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
-def _katla(metin: str) -> str:
-    """Eşleştirme için Türkçe harfleri ASCII'ye indirir ("değişti" → "degisti")."""
+@lru_cache(maxsize=50_000)
+def _katla_onbellek(metin: str) -> str:
     return katla(metin).translate(_ASCII)
+
+
+def _katla(metin: str) -> str:
+    """Eşleştirme için Türkçe harfleri ASCII'ye indirir ("değişti" → "degisti"). Aynı metin (başlık, açıklama)
+    bir puanlamada onlarca kez katlanıyordu; önbellekli (V10, K-70)."""
+    return _katla_onbellek(metin or "")
 
 
 def tl_bicim(x: float) -> str:
@@ -170,15 +178,21 @@ AKSESUAR = re.compile(r"\b(kilif(?!l[iu]\b)\w{0,3}|ekran koruyucu\w{0,2}|koruyuc
                       r"sarj (aleti|cihazi|kablosu|adaptoru|bas\w*|standi)|adaptor\w{0,2}|kablo\w{0,3}|kalem ucu|"
                       r"yedek parca|anakart|lcd|ekran paneli|sadece batarya|sadece kutu|"
                       r"kutusu satilik|stand(?!l[iu]\b)\w{0,2}|lens koruyucu|kamera koruyucu|airtag kilif|kordon\w{0,2}|"
-                      r"powerbank|magsafe (cuzdan|sarj|kilif)\w*)\b")
+                      r"powerbank|magsafe (cuzdan|sarj|kilif)\w*|kafes\w{0,3}|cage|l ?braket\w{0,3}|braket\w{0,3})\b")
 # "… + Orijinal MagSafe Kılıf", "kılıf hediye": aksesuar ürünle birlikte veriliyor, ilan ürünün kendisi
 AKSESUAR_EK = re.compile(r"((?<![0-9a-z])\+|\bile\b|hediye|dahil|birlikte|yaninda|veriyorum|verilecek)")
 
 
 def aksesuar_mi(baslik_katli: str) -> bool:
+    # "SmallRig A7R V / A7 IV / A7S III Kafes": üç ve daha çok modele uyumlu ürün aksesuardır (K-67)
+    if baslik_katli.count("/") >= 2 and len(set(m.group(0) for m in BASKA_MODEL.finditer(baslik_katli))) >= 3:
+        return True
     m = AKSESUAR.search(baslik_katli)
     if not m:
         return False
+    if m.group(0).startswith(("kafes", "cage", "braket", "l braket", "lbraket")) and \
+            re.search(r"\b(body|govde|makine\w*|kamera ile)\b", baslik_katli):
+        return False  # "A7 III body ve kafes": makine kafesiyle birlikte satılıyor
     once, sonra = baslik_katli[:m.start()], baslik_katli[m.end():m.end() + 25]
     if AKSESUAR_EK.search(once[-30:]) or re.search(r"^\s*(\w+\s+){0,2}(hediye|dahil|ile birlikte|verilecek)", sonra):
         return False
@@ -378,9 +392,14 @@ def arti_ayir(metin: str) -> str:
     return re.sub(r"(\w*)\+", lambda m: degis(m) if m.group(1) else " ile ", metin)
 
 
-def _sorgu_kelimeleri(sorgu: str) -> List[str]:
+@lru_cache(maxsize=2_000)
+def _sorgu_kelimeleri_t(sorgu: str) -> tuple:
     s = arti_ayir(_katla(sorgu))
-    return [w for w in re.split(r"[^\w]+", s) if w]
+    return tuple(w for w in re.split(r"[^\w]+", s) if w)
+
+
+def _sorgu_kelimeleri(sorgu: str) -> List[str]:
+    return list(_sorgu_kelimeleri_t(sorgu or ""))
 
 
 def _esnek(kelime: str) -> str:
@@ -421,6 +440,37 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
 
 BELIRSIZ = "Model başlıkta yok"
 BASKA_MODEL = re.compile(r"\b(?![0-9]+(gb|tb|mp|mm|tl|inc|ay|aylik|yil|yillik|gun)\b)([a-z]+[0-9]+[a-z0-9]*|[0-9]+[a-z]+[a-z0-9]*)\b")
+
+
+# ---- V10 (K-70): aynı ilan aynı aramada her ekran yenilemesinde yeniden ayıklanıp puanlanıyordu. Sonuç yalnızca
+# ilanın metin alanlarına ve aramaya bağlı olduğu için önbelleklenir (fiyat ve kıyas her seferinde yeniden hesaplanır).
+_ELEME_ONBELLEK: Dict[tuple, Optional[str]] = {}
+_OZELLIK_ONBELLEK: Dict[tuple, List[Dict]] = {}
+ONBELLEK_SINIRI = 60_000
+
+
+def _anahtar(i: Dict) -> tuple:
+    return (i.get("id"), i.get("baslik"), i.get("url"), i.get("model"), i.get("hafiza_gb"), i.get("aciklama"),
+            i.get("durum"), i.get("kaynak"))
+
+
+def _eleme_onbellekli(i: Dict, sorgu: str) -> Optional[str]:
+    a = (sorgu,) + _anahtar(i)
+    if a not in _ELEME_ONBELLEK:
+        if len(_ELEME_ONBELLEK) > ONBELLEK_SINIRI:
+            _ELEME_ONBELLEK.clear()
+        _ELEME_ONBELLEK[a] = eleme_nedeni(i, sorgu)
+    return _ELEME_ONBELLEK[a]
+
+
+def _ozellik_onbellekli(i: Dict, kat: str) -> List[Dict]:
+    gecmis = tuple((g["fiyat"], g["zaman"]) for g in i.get("fiyat_gecmisi") or [])
+    a = (kat, gecmis) + _anahtar(i)
+    if a not in _OZELLIK_ONBELLEK:
+        if len(_OZELLIK_ONBELLEK) > ONBELLEK_SINIRI:
+            _OZELLIK_ONBELLEK.clear()
+        _OZELLIK_ONBELLEK[a] = ozellik_puanlari(i, kat)
+    return [dict(m) for m in _OZELLIK_ONBELLEK[a]]  # maddeler sonradan değiştiriliyor (deklanşör TL karşılığı)
 
 
 def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
@@ -595,7 +645,13 @@ OPSIYONEL_KELIMELER = {"sony", "canon", "nikon", "fujifilm", "fuji", "panasonic"
 def _persentil(deger: float, degerler: List[float]) -> int:
     if not degerler:
         return 50
-    return round(100 * sum(1 for d in degerler if d < deger) / len(degerler))
+    # sıralı listede ikili arama (eskiden her kart için bütün liste sayılıyordu: O(n²), K-70)
+    sirali = degerler if getattr(degerler, "_sirali", False) else sorted(degerler)
+    return round(100 * bisect_left(sirali, deger) / len(sirali))
+
+
+class _SiraliListe(list):
+    _sirali = True
 
 
 SET_DESENI = re.compile(r"(?<!\d)\d{2,3}(\s*-\s*\d{2,3})?\s*mm\b|(?<!\d)\d{2,3}\s*-\s*\d{2,3}(?!\d)(?!\s*(inc|inç|mp|\"|cm))"
@@ -734,7 +790,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         if i.get("para_birimi", "TRY") != "TRY" or not i.get("fiyat"):
             continue
         i = _metin_duzelt(i)
-        neden = eleme_nedeni(i, sorgu) or _eski_mi(i)
+        neden = _eleme_onbellekli(i, sorgu) or _eski_mi(i)
         i["model_belirsiz"] = False
         if neden == BELIRSIZ:
             aciklama = i.get("aciklama") or ""
@@ -859,12 +915,21 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     st = _log_istatistik(ana or fiyatlar)
     setler = grup_fiyat["kit"] + grup_fiyat["ek_lens"]
 
+    # V6: yapılandırma katsayıları (iki katı hafıza/RAM/ekran başına fiyat çarpanı) tek ürün ilanlarından
+    deger_havuzu = [i for i in bilinen if i["grup"] == "tek"] or bilinen
+    deger_katsayilari = {a: deger_mod.katsayi(deger_havuzu, a) for a in deger_mod.ALANLAR
+                         if a == "hafiza" or a in {x for s_ in kat_mod.KIYAS_SEVIYELERI.get(kat, []) for x in s_} or
+                         (a == "ekran" and kat in ("tv", "monitor"))}
+    deger_ortalari = deger_mod.ortalar(deger_havuzu, deger_katsayilari)
     kopyalar = supheli.kopya_haritasi(adaylar)
+    guven_baglami = supheli.baglam_hazirla(adaylar)
     ilan_nolari = [int(m.group(1)) for i in adaylar for m in [re.search(r"-(\d{6,12})/detay", i.get("url") or "")] if m]
     kartlar = []
+    fiyatlar_sirali = _SiraliListe(sorted(fiyatlar))
     for i in adaylar:
-        maddeler = ozellik_puanlari(i, kat)
+        maddeler = _ozellik_onbellekli(i, kat)
         set_uygun = not i["model_belirsiz"]
+        yapilandirma_notu = None
         if i["model_belirsiz"]:
             maddeler.append({"puan": 0, "metin": "Model başlıkta yok; ilan açılıp açıklamada doğrulanınca öneriye girer",
                              "tur": "bilgi"})
@@ -906,11 +971,12 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             elif len(temel) >= en_az_kiyas:
                 kiyas = median(temel)
                 kiyas_adi = "gövde/tek ürün ilanlarının medyanı" if setler else "tüm uygun ilanların medyanı"
-                hafizalar = [x.get("hafiza_gb") for x in bilinen if x.get("hafiza_gb")]
-                if i.get("hafiza_gb") and hafizalar:
-                    # Az ilanlı hafıza: her iki katı hafıza için %8 fark varsayılır (K-31)
-                    kiyas *= 1.08 ** math.log2(i["hafiza_gb"] / median(hafizalar))
-                    kiyas_adi = "tüm uygun ilanların hafızaya göre düzeltilmiş medyanı"
+                # Az ilanlı yapılandırma: medyan ilanın hafızasına/RAM'ine/ekranına göre düzeltilir; katsayı
+                # ilanlardan öğrenilir, yeterli veri yoksa varsayılan (V6, K-66; eskiden sabit %8, K-31)
+                kiyas, duz_notlar = deger_mod.duzelt(kiyas, i, deger_ortalari, deger_katsayilari)
+                if duz_notlar:
+                    kiyas_adi = "tüm uygun ilanların yapılandırmaya göre düzeltilmiş medyanı"
+                    yapilandirma_notu = deger_mod.not_metni(duz_notlar)
             else:
                 kiyas, kiyas_adi = None, None
         fark = None
@@ -923,8 +989,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             fark = (i["fiyat"] - kiyas) / kiyas
             p = round(max(-25, min(30, -fark * 100)))
             yon = "altında" if fark < 0 else "üstünde"
-            maddeler.insert(0, {"puan": p, "metin": f"Fiyat {kiyas_adi}nın %{abs(round(fark * 100))} {yon}",
-                                "tur": "fiyat"})
+            maddeler.insert(0, {"puan": p, "metin": f"Fiyat {kiyas_adi}nın %{abs(round(fark * 100))} {yon}"
+                                + (f" ({yapilandirma_notu})" if yapilandirma_notu else ""), "tur": "fiyat"})
         elif i["grup"] == "kayitsiz":
             maddeler.insert(0, {"puan": 0, "metin": "Yurt dışı / kayıtsız; kıyas için yeterli benzer ilan yok",
                                 "tur": "fiyat"})
@@ -947,7 +1013,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         # şüphe: fiyat kuralı için aykırılık bilgisi
         i["aykiri"] = "dusuk" if (fark is not None and fark <= -0.35) else None
         i["indirim"] = -fark if fark is not None else None
-        sup = supheli.degerlendir(i, kopyalar, ilan_nolari)
+        sup = supheli.degerlendir(i, kopyalar, ilan_nolari, guven_baglami)
         sup_bulgu = [b for b in sup["bulgular"] if b["kural"] != "aciklama"]
         sup_skor = min(100, sum(b["puan"] for b in sup_bulgu))
         if sup_skor:
@@ -966,7 +1032,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "id": i["id"], "baslik": i.get("baslik"), "fiyat": i["fiyat"], "kaynak": i.get("kaynak"),
             "url": i.get("url"), "konum": i.get("konum"), "hafiza_gb": i.get("hafiza_gb"),
             "puan": toplam, "maddeler": maddeler, "fiyat_farki": round(fark * 100) if fark is not None else None,
-            "persentil": _persentil(i["fiyat"], fiyatlar), "supheli": supheli.seviye(sup_skor),
+            "persentil": _persentil(i["fiyat"], fiyatlar_sirali), "supheli": supheli.seviye(sup_skor),
             "uygun": supheli.seviye(sup_skor) != "yüksek" and set_uygun, "hasarli": hasarli,
             "aciklama_var": bool((i.get("aciklama") or "").strip()), "set": i["set"], "kategori": i.get("kategori"),
             "grup": i["grup"], "grup_adi": GRUP_ADI[i["grup"]] if set_kontrol else "tek ürün",
@@ -975,6 +1041,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
             "kiyas": round(kiyas) if kiyas else None,
             "fiyat_dususu": egilim_mod.ilan_dususu(i.get("fiyat_gecmisi") or []),
+            "guven": sup["guven"],
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda

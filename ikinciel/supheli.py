@@ -24,6 +24,13 @@ KALIP_IFADELER = [
     (("replika", "muadil", "a kalite", "birebir kopya", "1:1"), 25, "Ürün taklit olabilir."),
     (("faturasız", "kayıt dışı", "imei kayıtsız", "imeisi kayıtsız", "yurt dışı imei"), 15,
      "Fatura veya IMEI kaydı sorunu."),
+    # V5 (K-65): bilinen dolandırıcılık kalıpları
+    (("hediye kartı", "google play kart", "steam kart", "itunes kart", "kripto ile", "usdt"), 30,
+     "Ödeme hediye kartı ya da kriptoyla isteniyor."),
+    (("param güvende dışında", "güvenli ödeme dışında", "site dışından", "siteden bağımsız"), 25,
+     "Sitenin güvenli ödeme sistemi dışına çıkılması isteniyor."),
+    (("kargo parası önden", "sigorta ücreti", "gümrük ücreti", "kargo sigortası"), 20,
+     "Önden kargo/sigorta/gümrük ücreti isteniyor."),
 ]
 FOTO_ESIGI = 6  # dHash Hamming uzaklığı
 
@@ -136,9 +143,98 @@ def kopya_haritasi(ilanlar: List[Dict], fotolar: Optional[Dict[str, List[int]]] 
     return {iid: [max(b, key=lambda x: x["puan"])] for iid, b in harita.items()}
 
 
+# ---------------- V5 güven sinyalleri (K-65): kişisel veri kullanılmaz ----------------
+_ASCII = str.maketrans("çğöşüâîû", "cgosuaiu")
+
+
+def _a(metin: str) -> str:
+    return katla(metin or "").translate(_ASCII)
+
+
+def _aciklama_izi(aciklama: str) -> Optional[str]:
+    """Rakamlar ve boşluklar atılmış açıklama başı: aynı metni farklı fiyatla yeniden yayınlayanı yakalar."""
+    t = re.sub(r"[\d\s.,:;!?\-+/()]+", " ", _a(aciklama)).strip()
+    return t[:240] if len(t) >= 80 else None
+
+
+def MAGAZA_MI(metin: str) -> bool:
+    return bool(re.search(r"kimden\s*:?\s*magazadan|magazamiz|magazamizda|dukkanimiz|ofisimiz|firmamiz", metin))
+
+
+def baglam_hazirla(ilanlar: List[Dict]) -> Dict:
+    """Bütün adaylar üzerinden: aynı açıklamanın farklı fiyatlı kopyaları ve kalkıp yeniden açılan ilanlar."""
+    izler = defaultdict(list)
+    for i in ilanlar:
+        iz = _aciklama_izi(i.get("aciklama") or "")
+        if iz:
+            izler[iz].append(i)
+    kopya = {}
+    for grup in izler.values():
+        fiyatlar = {round(i["fiyat"]) for i in grup}
+        if len(grup) >= 2 and len(fiyatlar) >= 2 and not any(
+                MAGAZA_MI(_a(f"{i.get('baslik') or ''} {i.get('aciklama') or ''}")) for i in grup):
+            for i in grup:
+                kopya[i["id"]] = len(grup) - 1
+    basliklar = defaultdict(list)
+    for i in ilanlar:
+        basliklar[re.sub(r"\W+", " ", _a(i.get("baslik"))).strip()].append(i)
+    yeniden = set()
+    for grup in basliklar.values():
+        if len(grup) < 2:
+            continue
+        for a in grup:
+            for b in grup:
+                if a is b or not a.get("son_gorulme") or not b.get("ilk_gorulme"):
+                    continue
+                # Aynı başlık tek başına yetmez ("Sony A7 III Body" çok yaygın): açıklama da aynı olmalı
+                iz = _aciklama_izi(a.get("aciklama") or "")
+                if iz and iz == _aciklama_izi(b.get("aciklama") or "") and \
+                        abs(a["fiyat"] - b["fiyat"]) <= 0.02 * a["fiyat"] and a["son_gorulme"] < b["ilk_gorulme"]:
+                    yeniden.add(b["id"])
+    return {"aciklama_kopya": kopya, "yeniden": yeniden}
+
+
+def guven_kurallari(ilan: Dict, baglam: Optional[Dict]) -> List[Dict]:
+    from .pazarlik import ilan_yasi
+    bulgular = []
+    metin = _a(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
+    yas = ilan_yasi(ilan, metin, ilk_gorulme_de=False)  # yalnızca sitenin ilan tarihi: yeni depoda her ilan "yeni" olurdu
+    if yas is not None and yas <= 2 and ilan.get("aykiri") == "dusuk" and (ilan.get("indirim") or 0) >= 0.25:
+        bulgular.append({"kural": "guven", "puan": 15, "gerekce": f"{yas} günlük ilan ve piyasanın çok altında."})
+    if baglam:
+        n = baglam.get("aciklama_kopya", {}).get(ilan["id"])
+        if n:
+            bulgular.append({"kural": "guven", "puan": 10,
+                             "gerekce": f"Aynı açıklama {n} başka ilanda farklı fiyatla yayında."})
+        if ilan["id"] in baglam.get("yeniden", set()):
+            bulgular.append({"kural": "guven", "puan": 10,
+                             "gerekce": "Aynı başlık ve fiyatla daha önce yayından kalkmış bir ilan var; yeniden açılmış olabilir."})
+    return bulgular
+
+
+def guven_ozeti(ilan: Dict, bulgular: List[Dict]) -> Dict:
+    """Kartta tek satır: artı işaretler (mağaza, fatura, garanti, elden teslim) ve şüphe bulguları."""
+    metin = _a(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
+    arti = []
+    if MAGAZA_MI(metin):
+        arti.append("mağaza")
+    if re.search(r"faturali|faturasi (var|mevcut)|e-?fatura", metin):
+        arti.append("faturalı")
+    if re.search(r"elden\s*(teslim|alabilir|satis|verilir)|gelip (gorebilir|alabilir)|yerinde (gorebilir|test)", metin):
+        arti.append("elden teslim")
+    if re.search(r"garanti", metin) and not re.search(r"garanti(si)?\s*(yok|bitti|bitmis)|garantisiz", metin):
+        arti.append("garanti")
+    skor = min(100, sum(b["puan"] for b in bulgular))
+    sev = "dikkat" if skor >= 50 else "orta" if skor >= 25 else "iyi" if (arti or not bulgular) else "orta"
+    nedenler = [b["gerekce"] for b in sorted(bulgular, key=lambda b: -b["puan"])[:3]]
+    return {"seviye": sev, "artilar": arti, "nedenler": nedenler}
+
+
 def degerlendir(ilan: Dict, kopyalar: Optional[Dict[str, List[Dict]]] = None,
-                ilan_nolari: Optional[List[int]] = None) -> Dict:
+                ilan_nolari: Optional[List[int]] = None, baglam: Optional[Dict] = None) -> Dict:
     bulgular = fiyat_kurallari(ilan) + kalip_kurallari(ilan) + celiski_kurallari(ilan) + sablon_kurallari(ilan, ilan_nolari)
+    bulgular += guven_kurallari(ilan, baglam)
     bulgular += (kopyalar or {}).get(ilan["id"], [])
     skor = min(100, sum(b["puan"] for b in bulgular))
-    return {"skor": skor, "seviye": seviye(skor), "bulgular": bulgular}
+    return {"skor": skor, "seviye": seviye(skor), "bulgular": bulgular,
+            "guven": guven_ozeti(ilan, [b for b in bulgular if b["kural"] != "aciklama"])}
