@@ -47,6 +47,21 @@ CREATE TABLE IF NOT EXISTS ziyaret_sayac (
     url TEXT PRIMARY KEY,
     sayi INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fiyat_ozeti (
+    anahtar TEXT NOT NULL,
+    gun TEXT NOT NULL,
+    medyan REAL,
+    en_dusuk REAL,
+    adet INTEGER,
+    oneri REAL,
+    PRIMARY KEY (anahtar, gun)
+);
+CREATE TABLE IF NOT EXISTS favoriler (
+    ilan_id TEXT PRIMARY KEY,
+    eklenme TEXT NOT NULL,
+    ilk_fiyat REAL,
+    sorgu TEXT
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -130,17 +145,87 @@ class Depo:
         sinir = (datetime.now(timezone.utc) - timedelta(hours=saat)).isoformat(timespec="seconds")
         return {r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman >= ?", (sinir,))}
 
+    def temizle(self, gun: int = 30) -> Dict[str, int]:
+        """Bakım (V10, K-70): 30 günden eski ziyaret kayıtları ve sayaçları silinir; ilanlara dokunulmaz.
+        "Okunamadı" sayacı (K-49) yeni ziyaretlerde yeniden başlar."""
+        from datetime import timedelta
+        sinir = (datetime.now(timezone.utc) - timedelta(days=gun)).isoformat(timespec="seconds")
+        with self.db:
+            eski = [r["url"] for r in self.db.execute("SELECT url FROM ziyaretler WHERE zaman < ?", (sinir,))]
+            self.db.executemany("DELETE FROM ziyaret_sayac WHERE url=?", [(u,) for u in eski])
+            self.db.execute("DELETE FROM ziyaretler WHERE zaman < ?", (sinir,))
+        return {"ziyaret": len(eski)}
+
     def kapat(self) -> None:
         self.db.close()
 
+    def gecmisler(self) -> Dict[str, List[Dict]]:
+        """Fiyatı en az bir kez değişmiş ilanların fiyat geçmişi (eskiden yeniye)."""
+        g: Dict[str, List[Dict]] = {}
+        for r in self.db.execute("SELECT ilan_id, fiyat, zaman FROM fiyat_gecmisi ORDER BY zaman"):
+            g.setdefault(r["ilan_id"], []).append({"fiyat": r["fiyat"], "zaman": r["zaman"]})
+        return {k: v for k, v in g.items() if len(v) > 1}
+
+    # --- Fiyat hafızası (V1, K-61): arama başına günlük özet ---
+    def ozet_yaz(self, anahtar: str, gun: str, medyan, en_dusuk, adet: int, oneri) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO fiyat_ozeti VALUES (?,?,?,?,?,?)",
+                            (anahtar, gun, medyan, en_dusuk, adet, oneri))
+
+    def ozetler(self, anahtar: str) -> List[Dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT gun, medyan, en_dusuk, adet, oneri FROM fiyat_ozeti WHERE anahtar=? ORDER BY gun", (anahtar,))]
+
+    # --- Favoriler (V3, K-63) ---
+    def favori_degistir(self, ilan_id: str, sorgu: str = "") -> bool:
+        """Favorideyse çıkarır (False), değilse ekler (True)."""
+        with self.db:
+            if self.db.execute("SELECT 1 FROM favoriler WHERE ilan_id=?", (ilan_id,)).fetchone():
+                self.db.execute("DELETE FROM favoriler WHERE ilan_id=?", (ilan_id,))
+                return False
+            r = self.db.execute("SELECT fiyat FROM ilanlar WHERE id=?", (ilan_id,)).fetchone()
+            if not r:
+                raise KeyError(ilan_id)
+            self.db.execute("INSERT INTO favoriler VALUES (?,?,?,?)", (ilan_id, simdi(), r["fiyat"], sorgu or None))
+            return True
+
+    def favoriler(self) -> Dict[str, Dict]:
+        return {r["ilan_id"]: dict(r) for r in self.db.execute("SELECT * FROM favoriler ORDER BY eklenme")}
+
+    def yedek_ek(self) -> Dict:
+        """İlanların dışında yedeğe giren yerel bilgiler (fiyat geçmişi, fiyat özetleri)."""
+        return {
+            "fiyat_gecmisi": [dict(r) for r in self.db.execute("SELECT ilan_id, fiyat, zaman FROM fiyat_gecmisi")],
+            "fiyat_ozeti": [dict(r) for r in self.db.execute("SELECT * FROM fiyat_ozeti")],
+            "favoriler": [dict(r) for r in self.db.execute("SELECT * FROM favoriler")],
+        }
+
+    def yedek_ek_yukle(self, ek: Dict) -> None:
+        with self.db:
+            for r in ek.get("fiyat_gecmisi") or []:
+                var = self.db.execute("SELECT 1 FROM fiyat_gecmisi WHERE ilan_id=? AND zaman=?",
+                                      (r["ilan_id"], r["zaman"])).fetchone()
+                if not var and self.db.execute("SELECT 1 FROM ilanlar WHERE id=?", (r["ilan_id"],)).fetchone():
+                    self.db.execute("INSERT INTO fiyat_gecmisi VALUES (?,?,?)", (r["ilan_id"], r["fiyat"], r["zaman"]))
+            for r in ek.get("favoriler") or []:
+                if self.db.execute("SELECT 1 FROM ilanlar WHERE id=?", (r["ilan_id"],)).fetchone():
+                    self.db.execute("INSERT OR IGNORE INTO favoriler VALUES (?,?,?,?)",
+                                    (r["ilan_id"], r["eklenme"], r.get("ilk_fiyat"), r.get("sorgu")))
+            for r in ek.get("fiyat_ozeti") or []:
+                self.db.execute("INSERT OR IGNORE INTO fiyat_ozeti VALUES (?,?,?,?,?,?)",
+                                (r["anahtar"], r["gun"], r.get("medyan"), r.get("en_dusuk"), r.get("adet"), r.get("oneri")))
+
     def ilanlar(self) -> List[Dict]:
         sonuc = []
+        gecmisler = self.gecmisler()
         for r in self.db.execute("SELECT * FROM ilanlar"):
             d = dict(r)
             d["gorseller"] = json.loads(d["gorseller"] or "[]")
             if d.get("aciklama"):
                 # Eski sürümlerde maskelenmeden kaydedilmiş sabit hat numaraları da gizlenir (K-59)
                 d["aciklama"] = maskele(d["aciklama"])
+            if d["id"] in gecmisler:
+                d["fiyat_gecmisi"] = gecmisler[d["id"]]
             sonuc.append(d)
         return sonuc
 

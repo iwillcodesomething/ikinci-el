@@ -9,7 +9,7 @@ from datetime import datetime
 import json
 import os
 import re
-from typing import Dict, List
+from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
 from . import eklenti, teklif
@@ -31,7 +31,45 @@ def baslat(veri_dizini: str) -> str:
     os.makedirs(veri_dizini, exist_ok=True)
     _AYAR["db"] = os.path.join(veri_dizini, "ilanlar.db")
     _AYAR["onbellek"] = os.path.join(veri_dizini, "onbellek")
+    try:
+        bakim()
+    except Exception:  # bakım uygulamanın açılmasını engellemez
+        pass
     return _AYAR["db"]
+
+
+ONBELLEK_OMRU_GUN = 2
+
+
+def bakim(zorla: bool = False) -> Dict:
+    """Günde bir kez (V10, K-70): eski önbellek dosyaları (2 günden eski; çekici zaten 6 saatten eskisini
+    kullanmaz) ve 30 günden eski ziyaret kayıtları silinir. İlanlar, açıklamalar, favoriler, fiyat geçmişi kalır."""
+    import time as _time
+    damga = os.path.join(os.path.dirname(_AYAR["db"]), "bakim.txt")
+    try:
+        if not zorla and _time.time() - os.path.getmtime(damga) < 86400:
+            return {"atlandi": True}
+    except OSError:
+        pass
+    silinen = 0
+    if os.path.isdir(_AYAR["onbellek"]):
+        sinir = _time.time() - ONBELLEK_OMRU_GUN * 86400
+        for ad in os.listdir(_AYAR["onbellek"]):
+            yol = os.path.join(_AYAR["onbellek"], ad)
+            try:
+                if os.path.isfile(yol) and os.path.getmtime(yol) < sinir:
+                    os.remove(yol)
+                    silinen += 1
+            except OSError:
+                pass
+    depo = _depo()
+    try:
+        z = depo.temizle()
+    finally:
+        depo.kapat()
+    with open(damga, "w") as f:
+        f.write(datetime.now().isoformat(timespec="seconds"))
+    return {"onbellek": silinen, **z}
 
 
 def _depo() -> Depo:
@@ -458,7 +496,9 @@ def _sifir_cek(sorgu: str) -> Dict:
         mesaj = "Akakçe'de bu arama için ürün bulunamadı."
     veri = {"durum": "tamam" if urunler else "bulunamadi", "mesaj": mesaj, "notlar": notlar,
             "zaman": datetime.now().isoformat(timespec="seconds"), "urunler": urunler,
-            "arama_urun_sayisi": len(arama), "istek": istek}
+            "arama_urun_sayisi": len(arama), "istek": istek,
+            # Yeni nesil tespiti (V7) için arama sonuçlarındaki ürün adları; ek istek yok
+            "arama_adlari": [u["ad"] for u in arama][:60]}
     with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
     return veri
@@ -495,23 +535,304 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         depo.kapat()
     from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
+    egilim = _egilim_guncelle(sorgu, sonuc)
     sifir = _sifir_oku(sorgu)
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
+    sifir_egilim = _sifir_egilim_guncelle(sorgu, sifir_k)
+    from . import nesil as _nesil
+    nesil_notu = None if (sonuc.get("marka_sorgusu") or sonuc.get("tur_sorgusu")) else \
+        _nesil.notu(sorgu, ilanlar, sifir.get("arama_adlari"))
     # Açıklaması okunmamış olası birinciler (K-56): sonuç ekranında "Adayları aç" ile otomatik gezme bunlardan başlar
     olasi = set(sonuc.get("olasi_birinci_okunmadi") or [])
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
+    _favori_isaretle(sonuc)
+    izl = _izleme_oku().get(_ist_anahtari(sorgu))
+    _widget_yaz(sorgu, sonuc, egilim, izl)
     return {
+        "izleme": {"saat": izl["saat"], "son_kontrol": izl.get("son_kontrol"),
+                   "son_ozet": izl.get("son_ozet")} if izl else None,
         "sorgu": sorgu,
         "sonuc": sonuc,
         "ilk_aday": adaylar[0]["url"] if adaylar else None,
         "aday_sayisi": len(adaylar),
         "denetim": denetim.oz_denetim(sonuc, tarama_istatistigi(sorgu, onceki=True), sifir_k, denetim.oku(_dizin())),
         "sifir": sifir_k,
+        "egilim": egilim,
+        "sifir_egilim": sifir_egilim,
+        "nesil": nesil_notu,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
     }
+
+
+# ---------------- Ayarlar sayfası (V9, K-69) ----------------
+def ayarlar_ozeti() -> str:
+    depo = _depo()
+    try:
+        ilan = depo.db.execute("SELECT COUNT(*) FROM ilanlar").fetchone()[0]
+        aciklamali = depo.db.execute("SELECT COUNT(*) FROM ilanlar WHERE aciklama IS NOT NULL AND aciklama != ''").fetchone()[0]
+        favori = depo.db.execute("SELECT COUNT(*) FROM favoriler").fetchone()[0]
+        ozet = depo.db.execute("SELECT COUNT(*) FROM fiyat_ozeti").fetchone()[0]
+    finally:
+        depo.kapat()
+    return _json({"ayar": json.loads(ayar_oku()), "izlemeler": _izleme_listesi(_izleme_oku()),
+                  "kayit": {"ilan": ilan, "aciklamali": aciklamali, "favori": favori, "fiyat_ozeti": ozet,
+                            "arama": len(json.loads(son_aramalar()))}})
+
+
+def fiyat_hafizasini_sil() -> str:
+    """Fiyat özetleri (eğilim) ve sıfır fiyat geçmişi silinir; ilanlar ve ilanların kendi fiyat geçmişi kalır."""
+    depo = _depo()
+    try:
+        with depo.db:
+            depo.db.execute("DELETE FROM fiyat_ozeti")
+    finally:
+        depo.kapat()
+    return _json({"mesaj": "Fiyat eğilimi kayıtları silindi."})
+
+
+# ---------------- Ana ekran widget'ı (V8, K-68) ----------------
+def _widget_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "widget.json")
+
+
+def _widget_yaz(sorgu: str, sonuc: Dict, egilim: Dict, izl) -> None:
+    """Widget Python'u başlatmadan okusun diye her sonuç hesaplanınca küçük bir özet dosyası yazılır."""
+    if not sorgu or sonuc.get("marka_sorgusu"):
+        return
+    try:
+        with open(_widget_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        veri = {}
+    o = sonuc.get("oneri") or {}
+    t = o.get("teklif_araligi") or {}
+    veri.setdefault("aramalar", {})[_ist_anahtari(sorgu)] = {
+        "sorgu": sorgu, "izleniyor": bool(izl),
+        "baslik": o.get("baslik"), "fiyat": o.get("fiyat"), "puan": o.get("puan"),
+        "teklif": [t.get("alt"), t.get("ust")] if t.get("durum") == "oner" else None,
+        "yon": (egilim or {}).get("yon"), "egilim": (egilim or {}).get("metin"),
+        "son_ozet": ((izl or {}).get("son_ozet") or {}).get("metin"),
+        "zaman": datetime.now().isoformat(timespec="minutes")}
+    veri["son"] = _ist_anahtari(sorgu)
+    # en çok 20 arama tutulur
+    if len(veri["aramalar"]) > 20:
+        for k in sorted(veri["aramalar"], key=lambda k: veri["aramalar"][k]["zaman"])[:-20]:
+            veri["aramalar"].pop(k, None)
+    with open(_widget_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+
+
+def widget_verisi() -> str:
+    """Widget'ın göstereceği arama: izlenen ilk arama, yoksa son bakılan."""
+    try:
+        with open(_widget_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        return _json({"bos": True})
+    izlenen = [v for v in veri.get("aramalar", {}).values() if v.get("izleniyor")]
+    secili = sorted(izlenen, key=lambda v: v["zaman"])[-1] if izlenen else veri.get("aramalar", {}).get(veri.get("son"))
+    return _json(secili or {"bos": True})
+
+
+# ---------------- Kayıtlı arama izleme (V4, K-64) ----------------
+def _izleme_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "izlemeler.json")
+
+
+def _izleme_oku() -> Dict:
+    try:
+        with open(_izleme_yolu(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _izleme_yaz(veri: Dict) -> None:
+    with open(_izleme_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+
+
+def izleme_adresi(sorgu: str) -> str:
+    """En yeni ilanlar sayfası: arama adresinin aynısı, sıralama tarihe göre (yeni önce)."""
+    return _url_param(_tarayici_adresleri(sorgu)["sahibinden"], sorting="date_desc")
+
+
+def _izleme_listesi(veri: Dict) -> List[Dict]:
+    return [{"sorgu": v["sorgu"], "saat": v["saat"], "adres": v["adres"], "son_kontrol": v.get("son_kontrol"),
+             "son_ozet": (v.get("son_ozet") or {}).get("metin")} for v in veri.values()]
+
+
+def izleme_ayarla(sorgu: str, saat) -> str:
+    """saat: 6, 12 ya da 24; 0 izlemeyi kapatır. Liste döner (uygulama bildirim zamanlarını buna göre kurar)."""
+    from . import izleme
+    sorgu = (sorgu or "").strip()
+    try:
+        saat = int(saat or 0)
+    except (TypeError, ValueError):
+        saat = 0
+    veri = _izleme_oku()
+    a = _ist_anahtari(sorgu)
+    if not sorgu:
+        return _json({"hata": "Önce bir arama yapın."})
+    if saat == 0:
+        veri.pop(a, None)
+    elif saat not in izleme.SAATLER:
+        return _json({"hata": "İzleme sıklığı 6, 12 ya da 24 saat olabilir."})
+    else:
+        onceki = veri.get(a) or {}
+        veri[a] = dict(onceki, sorgu=sorgu, saat=saat, adres=izleme_adresi(sorgu))
+    _izleme_yaz(veri)
+    return _json({"izlemeler": _izleme_listesi(veri)})
+
+
+def izlemeler() -> str:
+    return _json({"izlemeler": _izleme_listesi(_izleme_oku())})
+
+
+def izleme_tamamlandi(sorgu: str) -> str:
+    """İzleme sayfası okununca: önceki kontrolle fark, yeni anlık durum kaydedilir."""
+    from . import izleme
+    veri = _izleme_oku()
+    a = _ist_anahtari(sorgu)
+    kayit = veri.get(a)
+    if not kayit:
+        return _json({"hata": "Bu arama izlenmiyor."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    s = teklif.degerlendir(ilanlar, kayit["sorgu"], kriterler=_kriterler(kayit["sorgu"]))
+    simdi = izleme.anlik(s)
+    ozet = izleme.fark(kayit.get("anlik"), simdi, s)
+    kayit.update(anlik=simdi, son_ozet=ozet, son_kontrol=datetime.now().isoformat(timespec="minutes"))
+    _izleme_yaz(veri)
+    return _json(dict(ozet, sorgu=kayit["sorgu"]))
+
+
+# ---------------- Favoriler ve karşılaştırma (V3, K-63) ----------------
+def _favori_isaretle(sonuc: Dict) -> None:
+    depo = _depo()
+    try:
+        fav = depo.favoriler()
+    finally:
+        depo.kapat()
+    sonuc["favori_sayisi"] = sum(1 for k in sonuc.get("liste") or [] if k["id"] in fav)
+    kartlar = list(sonuc.get("liste") or []) + [sonuc.get(a) for a in ("oneri", "en_ucuz", "en_iyi_set", "en_iyi_kayitsiz")]
+    for k in kartlar:
+        if k and k["id"] in fav:
+            k["favori"] = True
+            ilk = fav[k["id"]].get("ilk_fiyat")
+            if ilk and k["fiyat"] < ilk - 0.5:
+                k["favori_dusus"] = {"ilk": ilk, "son": k["fiyat"], "yuzde": round(100 * (ilk - k["fiyat"]) / ilk)}
+
+
+def favori_degistir(ilan_id: str, sorgu: str = "") -> str:
+    depo = _depo()
+    try:
+        try:
+            durum = depo.favori_degistir(ilan_id, sorgu)
+        except KeyError:
+            return _json({"hata": "İlan bulunamadı."})
+    finally:
+        depo.kapat()
+    return _json({"favori": durum, "id": ilan_id})
+
+
+def favoriler_listesi() -> str:
+    """Tüm favoriler (aramadan bağımsız): eklendiği andaki fiyat ve şimdiki fiyat."""
+    depo = _depo()
+    try:
+        fav = depo.favoriler()
+        harita = {i["id"]: i for i in depo.ilanlar() if i["id"] in fav}
+    finally:
+        depo.kapat()
+    liste = []
+    for fid, f in fav.items():
+        i = harita.get(fid)
+        if not i:
+            continue
+        ilk = f.get("ilk_fiyat") or i["fiyat"]
+        liste.append({"id": fid, "baslik": i.get("baslik"), "fiyat": i["fiyat"], "ilk_fiyat": ilk,
+                      "degisim_yuzde": round(100 * (i["fiyat"] - ilk) / ilk) if ilk else 0,
+                      "url": i.get("url"), "sorgu": f.get("sorgu"), "eklenme": f["eklenme"][:10],
+                      "son_gorulme": (i.get("son_gorulme") or "")[:10]})
+    return _json({"favoriler": liste})
+
+
+KARSILASTIRMA_EN_COK = 3
+
+
+def karsilastir(idler_json: str, sorgu: str) -> str:
+    """2–3 ilanı aynı aramanın puanlamasıyla yan yana koyar. Aramaya girmeyen ilan 'eksik' döner."""
+    try:
+        idler = [str(x) for x in json.loads(idler_json or "[]")][:KARSILASTIRMA_EN_COK]
+    except ValueError:
+        return _json({"hata": "Karşılaştırılacak ilanlar okunamadı."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
+    harita = {k["id"]: k for k in s["liste"]}
+    elenen = {e.get("id"): e["neden"] for e in s["elenen"] if e.get("id")}
+    kartlar = [harita[i] for i in idler if i in harita]
+    eksik = [{"id": i, "neden": elenen.get(i, "Bu aramada yok")} for i in idler if i not in harita]
+    satirlar = []
+    for ad, tur in (("Garanti", "garanti"), ("Deklanşör", "shutter"), ("Pil", "pil"), ("Hasar", "hasar"),
+                    ("Fiyat geçmişi", "gecmis")):
+        satirlar.append({"ad": ad, "degerler": [" · ".join(m["metin"] for m in k["maddeler"] if m["tur"] == tur) or "—"
+                                                for k in kartlar]})
+    return _json({"sorgu": sorgu, "kartlar": kartlar, "eksik": eksik, "satirlar": satirlar,
+                  "en_iyi": max(kartlar, key=lambda k: k["puan"])["id"] if kartlar else None})
+
+
+def _sifir_egilim_guncelle(sorgu: str, sifir_k: Dict, bugun=None) -> Optional[Dict]:
+    """En iyi sıfır teklifin bugünkü değeri günlük saklanır; eğilimi ve ikinci el öneriyle farkı (V7, K-67)."""
+    from . import egilim as eg
+    from datetime import date
+    e = (sifir_k or {}).get("en_iyi")
+    if not sorgu or not e:
+        return None
+    bugun = bugun or date.today()
+    anahtar = "sifir:" + _ist_anahtari(sorgu)
+    depo = _depo()
+    try:
+        depo.ozet_yaz(anahtar, bugun.isoformat(), e.get("etkin_maliyet"), e.get("toplam_pesin"), 1,
+                      sifir_k.get("ikinci_el_fiyat"))
+        ozetler = depo.ozetler(anahtar)
+    finally:
+        depo.kapat()
+    sonuc = eg.hesapla(ozetler, bugun, en_az=1, ad="En iyi sıfır fiyat")
+    farklar = [(o["gun"], o["medyan"] - o["oneri"]) for o in ozetler if o.get("medyan") and o.get("oneri")]
+    if len(farklar) >= 2:
+        (g0, f0), (g1, f1) = farklar[0], farklar[-1]
+        yon = "açıldı" if f1 > f0 else "kapandı" if f1 < f0 else "değişmedi"
+        sonuc["fark_metni"] = (f"Sıfır ile ikinci el öneri arasındaki fark {g0} gününden beri {yon}: "
+                               f"{round(f0):,} → {round(f1):,} TL.".replace(",", "."))
+    return sonuc
+
+
+def _egilim_guncelle(sorgu: str, sonuc: Dict, bugun=None) -> Dict:
+    """Bugünün fiyat özetini yazar ve eğilimi döner (V1, K-61). Marka/tür aramasında (farklı ürünler) yazılmaz."""
+    from . import egilim as eg
+    from datetime import date
+    if sonuc.get("marka_sorgusu") or not sorgu:
+        return {"durum": "yok", "metin": "", "gunler": []}
+    bugun = bugun or date.today()
+    anahtar = _ist_anahtari(sorgu)
+    depo = _depo()
+    try:
+        oz = eg.gunluk_ozet(sonuc)
+        if oz and oz["medyan"]:
+            depo.ozet_yaz(anahtar, bugun.isoformat(), oz["medyan"], oz["en_dusuk"], oz["adet"], oz["oneri"])
+        return eg.hesapla(depo.ozetler(anahtar), bugun)
+    finally:
+        depo.kapat()
 
 
 def ara(sorgu: str) -> str:
@@ -1215,6 +1536,12 @@ def disa_aktar(sorgu: str) -> str:
     veri["sifir_karsilastirma"] = _sifir_karsilastir(teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr), sifir,
                                                      sorgu or "")
     veri["sifir_ham"] = sifir or None
+    from . import egilim as eg
+    _d = _depo()
+    try:
+        veri["fiyat_egilimi"] = eg.hesapla(_d.ozetler(_ist_anahtari(sorgu or ""))) if sorgu else None
+    finally:
+        _d.kapat()
     veri["tarama"] = dict(tarama_istatistigi(sorgu or "", onceki=True))
     s = teklif.degerlendir(ilanlar, sorgu or "", kriterler=kr)
     if veri["tarama"].get("durma_nedeni") and s.get("oneri"):
@@ -1258,14 +1585,21 @@ def yedek_metni() -> str:
         depo.kapat()
     if not ilanlar:
         return ""
-    return json.dumps(aktarim.disa_aktar(ilanlar, ""), ensure_ascii=False)
+    veri = aktarim.disa_aktar(ilanlar, "")
+    depo = _depo()
+    try:
+        veri["yerel"] = depo.yedek_ek()  # fiyat geçmişi ve fiyat özetleri (V1, K-61)
+    finally:
+        depo.kapat()
+    return json.dumps(veri, ensure_ascii=False)
 
 
 def ice_aktar(metin: str) -> str:
     """Daha önce dışa aktarılan JSON'daki tüm ilanları geri yükler (kaldır-kur sonrası yedekten dönüş)."""
     from . import aktarim
     try:
-        ilanlar = aktarim.ilanlari_cikar(json.loads(metin))
+        veri = json.loads(metin)
+        ilanlar = aktarim.ilanlari_cikar(veri)
     except (ValueError, TypeError) as e:
         return _json({"hata": f"İçe aktarılamadı: {e}"})
     depo = _depo()
@@ -1273,6 +1607,8 @@ def ice_aktar(metin: str) -> str:
         sayac = {"yeni": 0, "fiyat_degisti": 0, "ayni": 0}
         for i in ilanlar:
             sayac[depo.kaydet(i)] += 1
+        if isinstance(veri, dict) and isinstance(veri.get("yerel"), dict):
+            depo.yedek_ek_yukle(veri["yerel"])
     finally:
         depo.kapat()
     return _json({"mesaj": f"{len(ilanlar)} ilan içe aktarıldı ({sayac['yeni']} yeni)."})

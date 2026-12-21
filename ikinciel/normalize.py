@@ -2,18 +2,29 @@
 
 import hashlib
 import re
+from functools import lru_cache
 from typing import Any, Dict, Optional
 
 TR_KUCUK = str.maketrans("İIÇĞÖŞÜ", "iıçğöşü")
 
 
+@lru_cache(maxsize=50_000)
+def _kucuk(s: str) -> str:
+    return s.translate(TR_KUCUK).lower()
+
+
 def kucuk(s: str) -> str:
-    return (s or "").translate(TR_KUCUK).lower()
+    return _kucuk(s or "")
+
+
+@lru_cache(maxsize=50_000)
+def _katla(s: str) -> str:
+    return _kucuk(s).replace("ı", "i")
 
 
 def katla(s: str) -> str:
     """Eşleştirme için: Türkçe küçük harf + ı/i farkını yok say ("IBAN" ile "iban" eşleşsin)."""
-    return kucuk(s).replace("ı", "i")
+    return _katla(s or "")
 
 
 # --- kişisel veri ---
@@ -111,10 +122,19 @@ MODEL_DESENLERI = [
 ]
 
 
+_MARKA_DESENLERI = None
+
+
+@lru_cache(maxsize=20_000)
 def marka_bul(metin: str) -> Optional[str]:
+    global _MARKA_DESENLERI
+    if _MARKA_DESENLERI is None:
+        # Her çağrıda yeniden derlemek 10.000 ilanlık depoda saniyeler alıyordu (V10, K-70)
+        _MARKA_DESENLERI = [(m, re.compile(r"\b(?:" + "|".join(re.escape(w) for w in kel) + r")\b"))
+                            for m, kel in MARKALAR.items()]
     k = kucuk(metin)
-    for marka, kelimeler in MARKALAR.items():
-        if any(re.search(r"\b" + re.escape(w) + r"\b", k) for w in kelimeler):
+    for marka, desen in _MARKA_DESENLERI:
+        if desen.search(k):
             return marka
     return None
 
@@ -122,6 +142,7 @@ def marka_bul(metin: str) -> Optional[str]:
 IPHONE_SURUM = {"promax": "pro max", "pm": "pro max", "pmx": "pro max", "promx": "pro max", "pro": "pro", "plus": "plus", "mini": "mini", "max": "max", "e": "e"}
 
 
+@lru_cache(maxsize=20_000)
 def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
     baslik = katla(baslik or "")  # "ıphone", "İPHONE" de tanınsın
     marka = marka or marka_bul(baslik)
@@ -151,6 +172,7 @@ EGIK = re.compile(r"(?<![\d.,])(\d{1,2})\s*/\s*(64|128|256|512|1|2)\s*(gb|tb)?\b
 DEPOLAMA = (16, 32, 64, 128, 256, 512, 1024, 2048, 4096)
 
 
+@lru_cache(maxsize=20_000)
 def hafiza_bul(metin: str) -> Optional[int]:
     """Cihazın depolaması (GB). Hafıza kartı ve RAM sayılmaz; "8/256" biçimi de okunur."""
     metin = metin or ""
