@@ -143,3 +143,6 @@ Kartta tek satırlık "Güven" özeti ve "neden" listesi görünür. Satıcı ad
 ## Sonraya kalanlar (bu yol haritasında yok)
 - Fotoğraftan hasar tespiti: cihaz üzerinde güvenilir ve hafif bir model gerekir; şimdilik yalnızca fotoğraf benzerliği (kopya ilan) kullanılıyor.
 - Başka siteler (letgo, Dolap): bot koruması ve robots kuralları nedeniyle yalnızca kullanıcının açtığı sayfalar okunabiliyor; bu değişmedi.
+
+## Durum (2026-12-21)
+V1–V10 uygulandı (1.9.0–1.18.0, PR #17–#26, her biri bir öncekinin üstüne). Ölçülen performans: 10.000 ilanlık depoda en ağır arama 1,9 sn (geliştirme makinesi). Telefonda denenmesi gerekenler: izleme bildirimi ve hatırlatmalar, widget, ayarlar sayfası, karşılama, favori/karşılaştırma ekranları.

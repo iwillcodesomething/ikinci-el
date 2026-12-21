@@ -31,7 +31,45 @@ def baslat(veri_dizini: str) -> str:
     os.makedirs(veri_dizini, exist_ok=True)
     _AYAR["db"] = os.path.join(veri_dizini, "ilanlar.db")
     _AYAR["onbellek"] = os.path.join(veri_dizini, "onbellek")
+    try:
+        bakim()
+    except Exception:  # bakım uygulamanın açılmasını engellemez
+        pass
     return _AYAR["db"]
+
+
+ONBELLEK_OMRU_GUN = 2
+
+
+def bakim(zorla: bool = False) -> Dict:
+    """Günde bir kez (V10, K-70): eski önbellek dosyaları (2 günden eski; çekici zaten 6 saatten eskisini
+    kullanmaz) ve 30 günden eski ziyaret kayıtları silinir. İlanlar, açıklamalar, favoriler, fiyat geçmişi kalır."""
+    import time as _time
+    damga = os.path.join(os.path.dirname(_AYAR["db"]), "bakim.txt")
+    try:
+        if not zorla and _time.time() - os.path.getmtime(damga) < 86400:
+            return {"atlandi": True}
+    except OSError:
+        pass
+    silinen = 0
+    if os.path.isdir(_AYAR["onbellek"]):
+        sinir = _time.time() - ONBELLEK_OMRU_GUN * 86400
+        for ad in os.listdir(_AYAR["onbellek"]):
+            yol = os.path.join(_AYAR["onbellek"], ad)
+            try:
+                if os.path.isfile(yol) and os.path.getmtime(yol) < sinir:
+                    os.remove(yol)
+                    silinen += 1
+            except OSError:
+                pass
+    depo = _depo()
+    try:
+        z = depo.temizle()
+    finally:
+        depo.kapat()
+    with open(damga, "w") as f:
+        f.write(datetime.now().isoformat(timespec="seconds"))
+    return {"onbellek": silinen, **z}
 
 
 def _depo() -> Depo:
