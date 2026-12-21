@@ -210,7 +210,8 @@ class AnaActivity : Activity() {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
             "kriter_tanimlari", "kriter_kaydet",
             "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
-            "izleme_ayarla", "izlemeler")
+            "izleme_ayarla", "izlemeler",
+            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -259,6 +260,33 @@ class AnaActivity : Activity() {
                 val u = Uri.parse(adres)
                 if (u.scheme == "https") act.startActivity(Intent(act, TarayiciActivity::class.java)
                     .putExtra(TarayiciActivity.ADRES, adres).putExtra(TarayiciActivity.IZLEME, sorgu))
+            }
+        }
+
+        /** Ayarlar sayfası (V9): tarayıcı tercihleri (gezme hızı, saatlik sınır) ve bildirim izni. */
+        @JavascriptInterface
+        fun tercihOku(): String {
+            val t = act.getSharedPreferences("tarama", MODE_PRIVATE)
+            val izin = android.os.Build.VERSION.SDK_INT < 33 ||
+                act.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            return JSONObject().put("hiz", t.getInt("hiz", 0)).put("saatlik_sinir", t.getBoolean("saatlik_sinir_acik", false))
+                .put("bildirim_izni", izin).put("karsilama", t.getBoolean("karsilama", false)).toString()
+        }
+
+        @JavascriptInterface
+        fun tercihYaz(json: String) {
+            val j = try { JSONObject(json) } catch (e: Exception) { return }
+            val e = act.getSharedPreferences("tarama", MODE_PRIVATE).edit()
+            if (j.has("hiz")) e.putInt("hiz", j.optInt("hiz").coerceIn(0, 2))
+            if (j.has("saatlik_sinir")) e.putBoolean("saatlik_sinir_acik", j.optBoolean("saatlik_sinir"))
+            if (j.has("karsilama")) e.putBoolean("karsilama", j.optBoolean("karsilama"))
+            e.apply()
+        }
+
+        @JavascriptInterface
+        fun bildirimIzniIste() {
+            act.runOnUiThread {
+                if (android.os.Build.VERSION.SDK_INT >= 33) act.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
             }
         }
 
