@@ -35,6 +35,7 @@ EKLER = ("larindan", "lerinden", "larinin", "lerinin", "lari", "leri", "lar", "l
          "tan", "ten", "si", "su", "yi", "yu", "i", "u")
 
 
+@lru_cache(maxsize=20_000)
 def kok(kelime: str) -> str:
     w = k(kelime)
     for ek in EKLER:
@@ -162,6 +163,7 @@ _MARKA_DESEN = [(ad, re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(y) for y 
                 for ad, yazimlar in MARKALAR.items()]
 
 
+@lru_cache(maxsize=20_000)
 def marka(metin_k: str) -> Optional[str]:
     """İlk geçen marka (katlanmış metin)."""
     en_iyi = None
@@ -222,6 +224,7 @@ def sorgu_cozumle(sorgu: str) -> Dict:
     return {"tur": True, "kelimeler": aranan, "marka": marka_ad}
 
 
+@lru_cache(maxsize=20_000)
 def tur_sorgusu_mu(sorgu: str) -> bool:
     return sorgu_cozumle(sorgu or "")["tur"]
 
@@ -607,6 +610,7 @@ def kume_bul(baslik: str) -> Tuple[Optional[str], Optional[str]]:
     return b["marka"], b["anahtar"]
 
 
+@lru_cache(maxsize=20_000)
 def marka_sorgusu_mu(sorgu: str) -> Optional[str]:
     """Sorgu yalnızca bir markaysa ('dji', 'xiaomi', 'dyson') o marka; değilse None (K-54)."""
     ws = [w for w in _kelimeler(sorgu) if w not in DOLGU]

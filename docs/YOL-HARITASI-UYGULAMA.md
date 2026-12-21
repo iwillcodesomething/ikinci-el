@@ -72,7 +72,7 @@ Her sürüm kendi dalında ve taslak PR'ında hazırlanır, testleriyle birlikte
 **Neler var:**
 - Bir aramayı izlemeye alma ve sıklık seçimi (6, 12 ya da 24 saatte bir). Varsayılan kapalıdır.
 - Zamanı gelince yerel bildirim gelir: "a7c için yeni tarama zamanı". Dokununca en yeni ilanlar sayfası açılır ve olağan hızla okunur.
-- Taramadan sonra değişiklik özeti çıkar: yeni ilanlar, fiyatı düşenler, yayından kalkanlar ve önerinin değişip değişmediği.
+- Taramadan sonra değişiklik özeti çıkar: yeni ilanlar, fiyatı düşenler ve önerinin değişip değişmediği. (Yayından kalkan ilan tek sayfadan güvenilir anlaşılamadığı için çıkarıldı.)
 - Önceki öneriden daha iyi bir ilan çıkarsa sonuç bildirimi ayrı gönderilir.
 
 **Kabul:** Değişiklik özeti iki tarama arasındaki farktan doğru hesaplanır. Bildirim izni yoksa uyarı gösterilir. İzleme kapalıyken hiçbir bildirim kurulmaz.
@@ -143,3 +143,6 @@ Kartta tek satırlık "Güven" özeti ve "neden" listesi görünür. Satıcı ad
 ## Sonraya kalanlar (bu yol haritasında yok)
 - Fotoğraftan hasar tespiti: cihaz üzerinde güvenilir ve hafif bir model gerekir; şimdilik yalnızca fotoğraf benzerliği (kopya ilan) kullanılıyor.
 - Başka siteler (letgo, Dolap): bot koruması ve robots kuralları nedeniyle yalnızca kullanıcının açtığı sayfalar okunabiliyor; bu değişmedi.
+
+## Durum (2026-12-21)
+V1–V10 uygulandı (1.9.0–1.18.0, PR #17–#26, her biri bir öncekinin üstüne). Ölçülen performans: 10.000 ilanlık depoda en ağır arama 1,9 sn (geliştirme makinesi). Telefonda denenmesi gerekenler: izleme bildirimi ve hatırlatmalar, widget, ayarlar sayfası, karşılama, favori/karşılaştırma ekranları.

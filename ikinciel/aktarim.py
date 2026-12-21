@@ -35,7 +35,7 @@ def disa_aktar(ilanlar: List[Dict], sorgu: str, kriterler: Dict = None) -> Dict:
             "en_iyi_set": bool(s.get("en_iyi_set") and s["en_iyi_set"]["id"] == k["id"]),
             "grup": k.get("grup"), "model_belirsiz": k.get("model_belirsiz", False),
             "aciklama_okundu": k.get("aciklama_var", False), "yapilandirma": k.get("yapilandirma"),
-            "elenme_nedeni": None,
+            "elenme_nedeni": None, "teklif_araligi": k.get("teklif_araligi"), "fiyat_dususu": k.get("fiyat_dususu"),
         })
     for e in s["elenen"]:
         if e.get("id") in harita:
@@ -92,6 +92,7 @@ def ozet_satirlari(veri: Dict) -> List[List]:
         ["ozet", "sifir_karar", sk.get("ozet") or sk.get("karar")],
         ["ozet", "kriterler", " · ".join(veri.get("kriter_ozeti") or [])],
         ["ozet", "fiyat_egilimi", (veri.get("fiyat_egilimi") or {}).get("metin")],
+        ["ozet", "teklif_onerisi", ((oneri or {}).get("teklif_araligi") or {}).get("metin")],
     ]
     for d in veri.get("denetim") or []:
         satirlar.append(["denetim", d.get("seviye"), d.get("metin")])

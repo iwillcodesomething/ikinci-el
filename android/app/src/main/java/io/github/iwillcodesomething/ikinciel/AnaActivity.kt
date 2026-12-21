@@ -25,6 +25,7 @@ class AnaActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(durum: Bundle?) {
         super.onCreate(durum)
+        Izleme.planla(this) // izleme hatırlatmaları (V4): güncelleme ya da yeniden başlatma sonrası da kurulu kalsın
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -43,6 +44,7 @@ class AnaActivity : Activity() {
                     hazir = true
                     bekleyenPaylasim?.let { paylasimGonder(it) }
                     bekleyenPaylasim = null
+                    widgettenAc(intent)
                 }
             }
         }
@@ -55,6 +57,19 @@ class AnaActivity : Activity() {
         super.onNewIntent(yeni)
         setIntent(yeni)
         paylasimiAl(yeni)
+        if (hazir) widgettenAc(yeni)
+    }
+
+    /** Widget'a dokunuldu: o aramanın sonucu ağa gitmeden açılır (V8). */
+    private fun widgettenAc(i: Intent?) {
+        val q = i?.getStringExtra(IkinciElWidget.EK_SORGU) ?: return
+        i.removeExtra(IkinciElWidget.EK_SORGU)
+        web.evaluateJavascript("window.modelSec && modelSec(${JSONObject.quote(q)})", null)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        IkinciElWidget.guncelle(this) // sonuç ekranında değişen öneri ana ekrana yansısın
     }
 
     override fun onResume() {
@@ -194,7 +209,9 @@ class AnaActivity : Activity() {
     class Kopru(private val act: AnaActivity) {
         private val izinli = setOf("ara", "sonuc", "son_aramalar", "paylasim_isle", "kayitlari_sil", "ayar_oku", "ayar_kaydet",
             "kriter_tanimlari", "kriter_kaydet",
-            "aramayi_sil", "arama_gecmisini_temizle")
+            "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
+            "izleme_ayarla", "izlemeler",
+            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -223,6 +240,56 @@ class AnaActivity : Activity() {
         }
 
         /** Açıklaması okunmamış olası birincileri açar: tarayıcı ilk adayda açılır ve otomatik gezme sorulur (K-56). */
+        /** Python'un izleme listesini alır, hatırlatmaları kurar (V4, K-64); bildirim izni yoksa ister. */
+        @JavascriptInterface
+        fun izlemeZamanla(listeJson: String) {
+            act.runOnUiThread {
+                val liste = try { org.json.JSONArray(listeJson) } catch (e: Exception) { org.json.JSONArray() }
+                Izleme.kaydet(act, liste)
+                if (liste.length() > 0 && android.os.Build.VERSION.SDK_INT >= 33 &&
+                    act.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    act.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 8)
+                }
+            }
+        }
+
+        /** İzlenen aramayı şimdi kontrol et: en yeni ilanlar sayfası açılır, okununca fark gösterilir. */
+        @JavascriptInterface
+        fun izlemeAc(sorgu: String, adres: String) {
+            act.runOnUiThread {
+                val u = Uri.parse(adres)
+                if (u.scheme == "https") act.startActivity(Intent(act, TarayiciActivity::class.java)
+                    .putExtra(TarayiciActivity.ADRES, adres).putExtra(TarayiciActivity.IZLEME, sorgu))
+            }
+        }
+
+        /** Ayarlar sayfası (V9): tarayıcı tercihleri (gezme hızı, saatlik sınır) ve bildirim izni. */
+        @JavascriptInterface
+        fun tercihOku(): String {
+            val t = act.getSharedPreferences("tarama", MODE_PRIVATE)
+            val izin = android.os.Build.VERSION.SDK_INT < 33 ||
+                act.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            return JSONObject().put("hiz", t.getInt("hiz", 0)).put("saatlik_sinir", t.getBoolean("saatlik_sinir_acik", false))
+                .put("bildirim_izni", izin).put("karsilama", t.getBoolean("karsilama", false)).toString()
+        }
+
+        @JavascriptInterface
+        fun tercihYaz(json: String) {
+            val j = try { JSONObject(json) } catch (e: Exception) { return }
+            val e = act.getSharedPreferences("tarama", MODE_PRIVATE).edit()
+            if (j.has("hiz")) e.putInt("hiz", j.optInt("hiz").coerceIn(0, 2))
+            if (j.has("saatlik_sinir")) e.putBoolean("saatlik_sinir_acik", j.optBoolean("saatlik_sinir"))
+            if (j.has("karsilama")) e.putBoolean("karsilama", j.optBoolean("karsilama"))
+            e.apply()
+        }
+
+        @JavascriptInterface
+        fun bildirimIzniIste() {
+            act.runOnUiThread {
+                if (android.os.Build.VERSION.SDK_INT >= 33) act.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
+            }
+        }
+
         @JavascriptInterface
         fun adaylariAc(adres: String) {
             act.runOnUiThread { act.gez(adres, otomatikSor = true) }
