@@ -43,6 +43,18 @@
             android:grantUriPermissions="true" />
 
         <receiver
+            android:name=".IkinciElWidget"
+            android:exported="false"
+            android:label="İkinci El">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bilgi" />
+        </receiver>
+
+        <receiver
             android:name=".IzlemeAlici"
             android:exported="false">
             <intent-filter>
