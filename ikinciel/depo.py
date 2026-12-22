@@ -62,6 +62,15 @@ CREATE TABLE IF NOT EXISTS favoriler (
     ilk_fiyat REAL,
     sorgu TEXT
 );
+CREATE TABLE IF NOT EXISTS alimlar (
+    ilan_id TEXT PRIMARY KEY,
+    tarih TEXT NOT NULL,
+    odenen REAL NOT NULL,
+    sorgu TEXT,
+    baslik TEXT,
+    medyan REAL,
+    sifir_bugunku REAL
+);
 CREATE INDEX IF NOT EXISTS ix_ilan_model ON ilanlar(model);
 CREATE INDEX IF NOT EXISTS ix_gecmis ON fiyat_gecmisi(ilan_id);
 """
@@ -192,12 +201,27 @@ class Depo:
     def favoriler(self) -> Dict[str, Dict]:
         return {r["ilan_id"]: dict(r) for r in self.db.execute("SELECT * FROM favoriler ORDER BY eklenme")}
 
+    # ---- alımlar (V14, K-74) ----
+    def alim_kaydet(self, ilan_id: str, odenen: float, tarih: str, sorgu: str = "", baslik: str = "",
+                    medyan: Optional[float] = None, sifir_bugunku: Optional[float] = None) -> None:
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO alimlar VALUES (?,?,?,?,?,?,?)",
+                            (ilan_id, tarih, odenen, sorgu, baslik, medyan, sifir_bugunku))
+
+    def alim_sil(self, ilan_id: str) -> bool:
+        with self.db:
+            return self.db.execute("DELETE FROM alimlar WHERE ilan_id=?", (ilan_id,)).rowcount > 0
+
+    def alimlar(self) -> List[Dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM alimlar ORDER BY tarih DESC")]
+
     def yedek_ek(self) -> Dict:
         """İlanların dışında yedeğe giren yerel bilgiler (fiyat geçmişi, fiyat özetleri)."""
         return {
             "fiyat_gecmisi": [dict(r) for r in self.db.execute("SELECT ilan_id, fiyat, zaman FROM fiyat_gecmisi")],
             "fiyat_ozeti": [dict(r) for r in self.db.execute("SELECT * FROM fiyat_ozeti")],
             "favoriler": [dict(r) for r in self.db.execute("SELECT * FROM favoriler")],
+            "alimlar": [dict(r) for r in self.db.execute("SELECT * FROM alimlar")],
         }
 
     def yedek_ek_yukle(self, ek: Dict) -> None:
@@ -211,6 +235,10 @@ class Depo:
                 if self.db.execute("SELECT 1 FROM ilanlar WHERE id=?", (r["ilan_id"],)).fetchone():
                     self.db.execute("INSERT OR IGNORE INTO favoriler VALUES (?,?,?,?)",
                                     (r["ilan_id"], r["eklenme"], r.get("ilk_fiyat"), r.get("sorgu")))
+            for r in ek.get("alimlar") or []:  # V14: ilan silinmiş olsa da alım kaydı kalır
+                self.db.execute("INSERT OR IGNORE INTO alimlar VALUES (?,?,?,?,?,?,?)",
+                                (r["ilan_id"], r["tarih"], r["odenen"], r.get("sorgu"), r.get("baslik"),
+                                 r.get("medyan"), r.get("sifir_bugunku")))
             for r in ek.get("fiyat_ozeti") or []:
                 self.db.execute("INSERT OR IGNORE INTO fiyat_ozeti VALUES (?,?,?,?,?,?)",
                                 (r["anahtar"], r["gun"], r.get("medyan"), r.get("en_dusuk"), r.get("adet"), r.get("oneri")))
