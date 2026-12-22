@@ -162,7 +162,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(p.alimlar&&p.alimlar.length)h+=p.alimlar.map(a=>`<div class="kart oneri"><div class="etiket">Aldınız · ${kac(a.tarih.slice(0,10))}</div><p class="bas">${kac(a.baslik||"")}</p><div class="kucuk">${tl(a.odenen)} · ${kac(a.tasarruf.metin)}</div><p><button class="ikincil" onclick="aldimGeriAl(${kac(JSON.stringify(a.ilan_id))})">Geri al</button></p></div>`).join("");
   if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
   if(!s.liste.length){h+=`<div class="kart bos"><b>Henüz uygun ilan yok.</b><br>Yukarıdaki "sahibinden'de aç" ile sonuçları açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, İndirilenler/ikinci-el klasöründeki yedeği "Ayarlar → Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
-  else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri")+sorularKart(p.sorular);
+  else{h+=hedefKart(p);if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri")+sorularKart(p.sorular);
     if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
     if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;
     if(p.ilk_aday&&p.aday_sayisi)h+=`<div class="kart"><b>${p.aday_sayisi} adayın açıklaması okunmadı.</b><div class="kucuk">Öneri, bunlar okunmadan kesinleşmez. Garanti, deklanşör ve hasar bilgisi açıklamada yazar.</div><p><button onclick="adaylariAc(${kac(JSON.stringify(p.ilk_aday))})">Adayları aç (otomatik gez)</button></p></div>`;
@@ -228,7 +228,16 @@ async function favorilerGoster(){const r=await cagir("favoriler_listesi");const 
     <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" onclick="sorularGoster(${kac(JSON.stringify(f.id))})">Sorular</button><button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
 function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
   return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" aria-label="İzleme hatırlatma sıklığı" onchange="izlemeAyarla(this.value)">${sec}</select></div>
+  ${hedefSatir(p)}
   ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}</div>`}
+// ---------------- Hedef fiyat alarmı (V20, K-80) ----------------
+function hedefSatir(p){const h=p.hedef;return `<div class="kr"><div class="ad">Hedef fiyat<small>Bu fiyatın altına inen iyi ilan (en az ${h?h.puan:55} puan, şüphesiz) sonuçta vurgulanır ve izleme bildiriminde yazar.</small></div>
+  <span style="display:flex;gap:6px;align-items:center"><input id="hedefFiyat" type="number" inputmode="numeric" aria-label="Hedef fiyat (TL)" placeholder="TL" value="${h?h.fiyat:""}" style="width:7em"><button class="ikincil" onclick="hedefKaydet()">Kaydet</button></span></div>
+  ${h?`<p class="kucuk" style="margin:6px 0">${kac(h.metin)}</p>`:""}`}
+async function hedefKaydet(){if(!aktif)return;const v=$("#hedefFiyat").value.trim();const r=await cagir("hedef_ayarla",aktif,v,"");if(r.hata){bilgi(r.hata);return}
+  bilgi(r.hedef?"Hedef fiyat kaydedildi.":"Hedef fiyat kaldırıldı.");goster(await cagir("sonuc",aktif),true)}
+function hedefKart(p){const h=p.hedef;if(!h||!h.eslesen||!h.eslesen.length)return"";
+  return `<div class="kart oneri"><div class="etiket">Hedef fiyatın altında</div><p class="bas">${kac(h.metin)}</p><ul class="maddeler">${h.eslesen.slice(0,5).map(x=>`<li><span class="genis">${kac(x.baslik||"")}${h.yeni&&h.yeni.includes(x.id)?' <span class="rozet ok">yeni</span>':""}</span><span class="kucuk">${tl(x.fiyat)} · ${x.puan} puan</span></li>`).join("")}</ul></div>`}
 async function izlemeAyarla(saat){if(!aktif)return;const r=await cagir("izleme_ayarla",aktif,saat);if(r.hata){bilgi(r.hata);return}
   if(window.Motor&&Motor.izlemeZamanla)Motor.izlemeZamanla(JSON.stringify(r.izlemeler||[]));goster(await cagir("sonuc",aktif),true)}
 async function izlemeSimdi(){const r=await cagir("izlemeler");const z=(r.izlemeler||[]).find(x=>x.sorgu.toLocaleLowerCase("tr")===String(aktif).toLocaleLowerCase("tr"));
