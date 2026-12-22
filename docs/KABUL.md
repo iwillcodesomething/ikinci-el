@@ -119,3 +119,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Teslim kontrol listesi kategoriye göre, işaretler saklanır; "Aldım" tasarrufu o günkü medyan ve sıfıra göre, alınan ilan önerilmez, yedekte taşınır | test_y14_teslim | evet (liste, Aldım penceresi, Aldıklarım) |
 | Araç: yıl, km, Tramer, boya/değişen, ağır hasar ayrıştırılır; ağır hasar elenir, yüksek Tramer öneriden düşer, km düzeltmesi ±6; kıyas aynı yıl | test_y15_arac | evet (gerçek sahibinden vasıta sayfası gerekli) |
 | Aynı fotoğraf (farklı boyut adresi) farklı fiyatlı iki ilanda işaretlenir; mağazanın kendi ilanları ve yeniden açılan ilan sayılmaz; yer tutucu atılır; ek istek yok | test_y16_foto | evet (gerçek sahibinden küçük resim adresleri) |
+| 600 dp üstünde iki sütun ve seçili ilan paneli; döndürmede sayfa korunur; yazı ölçeğine uyum; 48 dp dokunma alanı; etiketsiz düğme ve giriş yok | test_y17_erisilebilirlik | evet (Tab S10+ dikey/yatay, TalkBack, büyük yazı) |
