@@ -351,6 +351,23 @@ def komut_hedef(a) -> int:
     return 0
 
 
+def komut_sat(a) -> int:
+    u = _uygulama(a)
+    d = {"garanti_ay": a.garanti_ay, "fatura": a.fatura, "kutu": a.kutu, "hasar": a.hasar, "shutter": a.shutter,
+         "pil": a.pil}
+    r = json.loads(u.satis_fiyati(a.sorgu, json.dumps({k: v for k, v in d.items() if v not in (None, False)})))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    print(r["metin"])
+    if r.get("durum") == "tamam":
+        print(f"\nİlan metni taslağı:\n{r['ilan_metni']['baslik']}\n{r['ilan_metni']['aciklama']}")
+    return 0
+
+
 def komut_izle(a) -> int:
     """İzleme: arka planda sayfa çekilmez (K-64). --saat ile hatırlatma aralığı kaydedilir; --saat verilmezse, ilanlar
     yeni eklendikten sonra (ekle/ara) önceki kontrolle farkı yazar."""
@@ -516,6 +533,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("fiyat")
     s.add_argument("--puan", type=int, default=None)
     s.set_defaults(f=komut_hedef)
+
+    s = alt.add_parser("sat", help="Ne kadara satarım: kendi ürününüz için satış fiyatı önerisi ve ilan metni")
+    s.add_argument("sorgu")
+    s.add_argument("--garanti-ay", type=int, default=None)
+    s.add_argument("--fatura", action="store_true")
+    s.add_argument("--kutu", action="store_true")
+    s.add_argument("--hasar", choices=["yok", "hafif", "var"], default=None)
+    s.add_argument("--shutter", type=int, default=None)
+    s.add_argument("--pil", type=int, default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_sat)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")

@@ -882,6 +882,29 @@ def izleme_tamamlandi(sorgu: str) -> str:
                       ucuzlayan_sayisi=len(ozet.get("ucuzlayan") or []), hedef_yeni=len((h or {}).get("yeni") or [])))
 
 
+# ---------------- Ne kadara satarım (V21, K-81) ----------------
+def satis_fiyati(sorgu: str, durum_json: str = "{}") -> str:
+    """Kendi ürününü satarken fiyat önerisi ve ilan metni taslağı; ağa gitmez, depodaki ilanlarla."""
+    from . import satis
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Satacağınız ürünü yazın."})
+    try:
+        durum = json.loads(durum_json or "{}")
+        durum = durum if isinstance(durum, dict) else {}
+    except ValueError:
+        return _json({"hata": "Durum bilgisi okunamadı."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    from . import kalkan as _kalkan
+    k = _kalkan.bul(ilanlar, _taramalar(sorgu))
+    s = teklif.degerlendir([i for i in ilanlar if i["id"] not in k], sorgu)  # kişisel kriterler satışta uygulanmaz
+    return _json(satis.oner(s, sorgu, durum))
+
+
 # ---------------- Hedef fiyat alarmı (V20, K-80) ----------------
 def _hedef_yolu() -> str:
     return os.path.join(_dizin(), "hedefler.json")

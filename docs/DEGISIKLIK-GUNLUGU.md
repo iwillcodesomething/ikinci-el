@@ -2,6 +2,7 @@
 
 Her sürümün ayrıntısı docs/surumler/ altında; kararların gerekçesi docs/KARARLAR.md'de. Bu sayfa `python araclar/gunluk.py` ile üretilir.
 
+- **v2.3.0** · Yol haritası V21: ne kadara satarım: Sayfanın altında "Ne kadara satarım?": ürününüzü ve durumunu (kalan garanti, fatura, kutu, hasar, deklanşör, pil) girince kayıtlı ilanlardan hızlı satış, olağan ve sabırlı satış fiyatı önerilir.
 - **v2.2.0** · Yol haritası V20: hedef fiyat alarmı: "Aramayı izle" kartında hedef fiyat: bu fiyatın altına inen iyi ilan (en az 55 puan, şüphesiz) sonucun en üstünde gösterilir ve izleme bildiriminde yazar. Aynı ilan için bir kez haber verilir.
 - **v2.1.0** · Yol haritası V19: yayından kalkmış ilanlar: Sitede artık olmayan ilanlar önerilmez. Bir taramada sitedeki bütün ilanlar görüldüyse orada olmayan ilanlar, ya da 21 günden uzun süredir hiçbir sayfada görülmeyenler "Yayından kalkmış" listesine ayrılır.
 - **v2.0.0** · Kararlı sürüm: İkinci el ilanlar arasında tek en iyi teklifi bulan Android uygulaması ve aynı motoru kullanan Claude skill'i. 1.0.0'dan (yalnızca skill) bu yana 1.x boyunca birikenler bu sürümde toplandı. Ayrıntı:…

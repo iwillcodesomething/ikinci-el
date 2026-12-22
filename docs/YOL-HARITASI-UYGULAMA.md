@@ -251,3 +251,4 @@ Ekrem: "olabildiğince iş yapsınlar", "beklemeden geliştirmeye devam etsinler
 
 ## Durum (V19+)
 - V19 (2.1.0): yayından kalkmış ilanlar. V20 (2.2.0): hedef fiyat alarmı ve izleme bildirimi düzeltmesi.
+- V21 (2.3.0): ne kadara satarım.
