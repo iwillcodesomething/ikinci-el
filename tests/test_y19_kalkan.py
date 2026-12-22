@@ -62,7 +62,7 @@ class KalkanUygulamaTest(unittest.TestCase):
         db = Depo(os.path.join(d, "ilanlar.db"))
         try:
             for i in ilanlar:
-                db.kaydet(dict(i))
+                db.kaydet(dict(i), zaman="2026-12-20T10:00:00+00:00")
         finally:
             db.kapat()
         uygulama.baslat(d)
