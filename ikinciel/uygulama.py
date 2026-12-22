@@ -546,6 +546,14 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     alinan = {a["ilan_id"] for a in alimlar}
     if alinan:  # alınan ilan bir daha önerilmez (V14)
         ilanlar = [i for i in ilanlar if i["id"] not in alinan]
+    from . import kalkan as _kalkan
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(sorgu))
+    kalkan_kayit = []
+    if kalkanlar:  # yayından kalkmış ilan puanlamaya girmez (V19)
+        kalkan_kayit = [{"id": i["id"], "baslik": i.get("baslik"), "fiyat": i.get("fiyat"),
+                         "son_gorulme": (i.get("son_gorulme") or "")[:10], "neden": kalkanlar[i["id"]]}
+                        for i in ilanlar if i["id"] in kalkanlar]
+        ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
     from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     egilim = _egilim_guncelle(sorgu, sonuc)
@@ -581,6 +589,8 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "sifir_egilim": sifir_egilim,
         "nesil": nesil_notu,
         "sorular": sorular,
+        "hedef": _hedef_isle(sorgu, sonuc),
+        "kalkan": kalkan_kayit,
         "alimlar": [dict(a, tasarruf=_alim_tasarruf(a)) for a in alimlar
                     if _ist_anahtari(a.get("sorgu") or "") == _ist_anahtari(sorgu)],
         "sifir_zaman": sifir.get("zaman"),
@@ -856,12 +866,75 @@ def izleme_tamamlandi(sorgu: str) -> str:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
+    from . import kalkan as _kalkan
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(kayit["sorgu"]))
+    ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
     s = teklif.degerlendir(ilanlar, kayit["sorgu"], kriterler=_kriterler(kayit["sorgu"]))
     simdi = izleme.anlik(s)
     ozet = izleme.fark(kayit.get("anlik"), simdi, s)
+    h = _hedef_isle(kayit["sorgu"], s)
+    if h and h["yeni"]:  # V20: hedefin altına yeni inen ilan bildirimin başında yazar
+        ozet = dict(ozet, metin=h["metin"] + " " + ozet["metin"])
     kayit.update(anlik=simdi, son_ozet=ozet, son_kontrol=datetime.now().isoformat(timespec="minutes"))
     _izleme_yaz(veri)
-    return _json(dict(ozet, sorgu=kayit["sorgu"]))
+    # Kotlin bildirimi bu sayılara bakar (V20 öncesinde bu alanlar yoktu, yalnızca "daha iyi öneri" bildiriliyordu)
+    return _json(dict(ozet, sorgu=kayit["sorgu"], yeni_sayisi=len(ozet.get("yeni") or []),
+                      ucuzlayan_sayisi=len(ozet.get("ucuzlayan") or []), hedef_yeni=len((h or {}).get("yeni") or [])))
+
+
+# ---------------- Hedef fiyat alarmı (V20, K-80) ----------------
+def _hedef_yolu() -> str:
+    return os.path.join(_dizin(), "hedefler.json")
+
+
+def _hedefler() -> Dict:
+    try:
+        with open(_hedef_yolu(), encoding="utf-8") as f:
+            v = json.load(f)
+            return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _hedefler_yaz(v: Dict) -> None:
+    with open(_hedef_yolu(), "w", encoding="utf-8") as f:
+        json.dump(v, f, ensure_ascii=False)
+
+
+def hedef_ayarla(sorgu: str, fiyat="", puan="") -> str:
+    """Hedef fiyat (TL) ve isteğe bağlı en düşük puan; fiyat boş ya da 0 ise hedef kaldırılır."""
+    from .normalize import fiyat_coz
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Önce bir arama yapın."})
+    v = _hedefler()
+    a = _ist_anahtari(sorgu)
+    f = fiyat_coz(fiyat) if str(fiyat or "").strip() not in ("", "0") else None
+    if not f:
+        v.pop(a, None)
+        _hedefler_yaz(v)
+        return _json({"hedef": None})
+    try:
+        p = int(puan) if str(puan or "").strip() else None
+    except ValueError:
+        return _json({"hata": "Puan 0–100 arası bir sayı olmalı."})
+    eski = v.get(a) or {}
+    v[a] = {"sorgu": sorgu, "fiyat": round(f), "puan": p,
+            # hedef değişince önceki bildirimler sıfırlanır (yeni şart, yeni haber)
+            "bildirilen": eski.get("bildirilen") if eski.get("fiyat") == round(f) and eski.get("puan") == p else []}
+    _hedefler_yaz(v)
+    return _json({"hedef": {k: v[a][k] for k in ("sorgu", "fiyat", "puan")}})
+
+
+def _hedef_isle(sorgu: str, sonuc: Dict, isaretle: bool = True) -> Optional[Dict]:
+    from . import hedef as _hedef
+    v = _hedefler()
+    h = v.get(_ist_anahtari(sorgu))
+    d = _hedef.degerlendir(sonuc, h)
+    if d and d["yeni"] and isaretle:
+        _hedef.isaretle(h, d["yeni"])
+        _hedefler_yaz(v)
+    return d
 
 
 # ---------------- Favoriler ve karşılaştırma (V3, K-63) ----------------
@@ -1751,6 +1824,22 @@ def _ist_bul(aramalar: Dict, sorgu: str):
     if a in aramalar:
         return a
     return next((k for k in aramalar if _ist_anahtari(k) == a), None)
+
+
+def _taramalar(sorgu: str) -> List[Dict]:
+    """Aramanın şimdiki ve bir önceki taramasının sayaçları (V19: tam tarama ikisinden birinde olabilir)."""
+    try:
+        with open(_istatistik_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for bolum in ("aramalar", "onceki"):
+        d = veri.get(bolum) or {}
+        k = _ist_bul(d, sorgu)
+        if k and d.get(k):
+            out.append(d[k])
+    return out
 
 
 def tarama_istatistigi(sorgu: str, onceki: bool = False) -> Dict:
