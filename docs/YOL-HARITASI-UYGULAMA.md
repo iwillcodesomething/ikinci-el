@@ -211,3 +211,4 @@ V1–V10 main'de (1.18.0). İkinci tur: önce telefondaki geri bildirimi hızlı
 - V11 (1.19.0): teşhis dosyası ve motor hata kaydı uygulandı. Telefonda: dosyanın oluşup seçilen klasöre kaydedilmesi.
 - V12 (1.20.0): skill komutları uygulamayla eşit (aynı fikstürde aynı sonuç testli). Uygulamada görünür değişiklik yok.
 - V13 (1.21.0): satıcıya sorulacaklar ve "Mesajı kopyala". Telefonda: kart görünümü, kopyalama, Favoriler → Sorular.
+- V14 (1.22.0): teslim kontrol listesi ve "Aldım" kaydı. Telefonda: işaretlerin kalması, Aldım penceresi (fiyat sorusu), Aldıklarım listesi.

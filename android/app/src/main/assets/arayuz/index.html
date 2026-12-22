@@ -100,7 +100,7 @@ function ilanKart(k,etiket,sinif){return `<div class="kart ${sinif||""}" id="k-$
   <div class="kucuk">${kac(k.kaynak)}${k.konum?" · "+kac(k.konum):""}${k.aciklama_var?"":" · açıklama okunmadı"}${k.grup&&k.grup!=="tek"?" · "+kac(k.grup_adi):""}${k.model_belirsiz?" · model doğrulanmadı":""}${yapi(k.yapilandirma)}</div>
   <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fiyat">${tl(k.fiyat)}</span>${farkRozet(k)}${dususRozet(k)}${favRozet(k)}${supRozet(k)}</div>${guvenSatir(k)}</div>${halka(k.puan)}</div>
   ${sinif==="oneri"?teklifSatir(k,true)+maddeler(k.maddeler,6):`<details><summary>Puan dökümü</summary>${maddeler(k.maddeler)}</details>`+teklifSatir(k,false)}
-  <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${k.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button>`:""}<button class="ikincil" data-fav="${kac(k.id)}">${k.favori?"★ Favoride":"☆ Favoriye ekle"}</button></p></div>`}
+  <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${k.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(k.url))})">İlanı aç</button>`:""}<button class="ikincil" data-fav="${kac(k.id)}">${k.favori?"★ Favoride":"☆ Favoriye ekle"}</button>${sinif==="oneri"?`<button class="ikincil" onclick="teslimGoster(${kac(JSON.stringify(k.id))})">Teslim listesi</button><button class="ikincil" onclick="aldimSor(${kac(JSON.stringify(k.id))},${k.fiyat})">Aldım</button>`:""}</p></div>`}
 function favRozet(k){const d=k.favori_dusus;return d?`<span class="rozet ok">favoriden beri %${d.yuzde} düştü</span>`:""}
 function dagilim(s){const st=s.istatistik;if(!st||s.liste.length<3)return"";const mn=st.en_dusuk,mx=st.en_yuksek,w=v=>mx>mn?((v-mn)/(mx-mn)*100):50;
   const o=s.oneri;return `<div class="kart"><div class="kucuk">Fiyat dağılımı · ${s.liste.length} ilan · medyan ${tl(st.medyan)}</div><div class="dag">
@@ -148,6 +148,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(p.tarayicida_ac){Motor.ac(p.tarayicida_ac);return}
   const yeniSorgu=aktif!==p.sorgu;aktif=p.sorgu;$("#q").value=p.sorgu;const s=p.sonuc;let h=kaynaklar(p);
   if(!kriterden)kriterYukle(p.sorgu);
+  if(p.alimlar&&p.alimlar.length)h+=p.alimlar.map(a=>`<div class="kart oneri"><div class="etiket">Aldınız · ${kac(a.tarih.slice(0,10))}</div><p class="bas">${kac(a.baslik||"")}</p><div class="kucuk">${tl(a.odenen)} · ${kac(a.tasarruf.metin)}</div><p><button class="ikincil" onclick="aldimGeriAl(${kac(JSON.stringify(a.ilan_id))})">Geri al</button></p></div>`).join("");
   if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
   if(!s.liste.length){h+=`<div class="kart bos"><b>Henüz uygun ilan yok.</b><br>Yukarıdaki "sahibinden'de aç" ile sonuçları açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, İndirilenler/ikinci-el klasöründeki yedeği "Ayarlar → Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri")+sorularKart(p.sorular);
@@ -179,6 +180,18 @@ function mesajKopyala(){if(!sonMesaj)return;if(window.Motor&&Motor.kopyala){Moto
 async function sorularGoster(id){const r=await cagir("satici_sorulari",id,"");if(r.hata){bilgi(r.hata);return}
   const d=document.createElement("div");d.innerHTML=`<div class="kart"><div class="etiket">${kac(r.baslik||"")}</div></div>`+sorularKart(r,true);
   $("#sonuc").prepend(...d.children);window.scrollTo({top:0,behavior:"smooth"})}
+// ---------------- Teslim kontrol listesi ve "Aldım" (V14, K-74) ----------------
+async function teslimGoster(id){const r=await cagir("teslim_listesi",id,aktif||"");if(r.hata){bilgi(r.hata);return}
+  const d=document.createElement("div");d.innerHTML=`<div class="kart" id="teslimKart"><div class="etiket">Teslim kontrol listesi</div><p class="bas">${kac(r.baslik||"")}</p><div class="kucuk">Ürünü almadan önce yerinde bakın. İşaretler bu cihazda saklanır.</div>
+  <ul class="maddeler">${r.maddeler.map(m=>`<li><label style="display:flex;gap:10px;align-items:flex-start;min-height:48px"><input type="checkbox" style="width:22px;height:22px;flex:none" data-teslim="${kac(m.kod)}" ${m.isaretli?"checked":""}><span>${kac(m.madde)}</span></label></li>`).join("")}</ul></div>`;
+  const eski=document.getElementById("teslimKart");if(eski)eski.remove();$("#sonuc").prepend(...d.children);
+  document.querySelectorAll("[data-teslim]").forEach(c=>c.onchange=()=>cagir("teslim_isaretle",id,c.dataset.teslim,c.checked?"1":"0"));
+  window.scrollTo({top:0,behavior:"smooth"})}
+async function aldimSor(id,fiyat){const v=prompt("Kaç TL ödediniz?",String(Math.round(fiyat)));if(v===null)return;
+  const r=await cagir("aldim",id,aktif||"",v);if(r.hata){bilgi(r.hata);return}bilgi(r.tasarruf.metin);if(aktif)goster(await cagir("sonuc",aktif),true)}
+async function aldimGeriAl(id){if(!confirm("Alım kaydı silinsin mi? İlan yeniden önerilere girer."))return;await cagir("aldim_geri_al",id);if(aktif)goster(await cagir("sonuc",aktif),true)}
+async function alimlarHtml(){const r=await cagir("alimlar_listesi");const l=r.alimlar||[];if(!l.length)return"";
+  return `<div class="kart"><div class="etiket">Aldıklarım (${l.length})</div><ul class="maddeler">${l.map(a=>`<li><span class="genis"><b>${kac(a.baslik||"")}</b><br><span class="kucuk">${tl(a.odenen)} · ${kac(a.tarih.slice(0,10))} · ${kac(a.tasarruf.metin)}</span></span></li>`).join("")}</ul>${r.toplam_medyana_gore?`<p class="kucuk">Toplam: ikinci el medyanına göre ${tl(r.toplam_medyana_gore)} ${r.toplam_medyana_gore>=0?"tasarruf":"fazla"}.</p>`:""}</div>`}
 function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele göre</b><div class="kucuk">Farklı ürünler birbiriyle kıyaslanmaz. Bir modele dokunun; o modelin en iyi teklifi çıkar.</div><ul class="maddeler">${m.map(x=>{const e=x.en_iyi,a=x.en_guclu_aday;return `<li class="model" data-q="${kac(x.ad)}"><span class="genis"><b>${kac(x.ad)}</b> · ${x.adet} ilan${x.combo_adet?` (${x.combo_adet} combo/paket)`:""}${x.medyan?` · medyan ${tl(x.medyan)}`:""}</span><span class="kucuk">${e?`En iyi: ${tl(e.fiyat)} (${e.puan} puan)`:a?`En güçlü aday: ${tl(a.fiyat)}${a.aciklama_var?"":", açıklaması okunmadı"}`:""}</span></li>`}).join("")}</ul></div>`}
 async function favoriDegistir(b){const r=await cagir("favori_degistir",b.dataset.fav,aktif||"");if(r.hata){bilgi(r.hata);return}
   b.textContent=r.favori?"★ Favoride":"☆ Favoriye ekle";if(aktif)goster(await cagir("sonuc",aktif),true)}
@@ -195,8 +208,8 @@ async function karsilastirAc(){const ids=[...document.querySelectorAll('[data-fa
     sat("Şüphe",k=>k.supheli||"—")+sat("Açıklama",k=>k.aciklama_var?"okundu":"okunmadı")+`</table></div>`;
   if(r.eksik.length)t+=`<p class="kucuk">${r.eksik.length} favori bu aramaya girmiyor: ${r.eksik.map(e=>kac(e.neden)).join(", ")}</p>`;
   $("#karsKart").innerHTML=`<div class="etiket">Karşılaştırma</div>${t}`;$("#karsKart").scrollIntoView({behavior:"smooth"})}
-async function favorilerGoster(){const r=await cagir("favoriler_listesi");const l=r.favoriler||[];
-  $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
+async function favorilerGoster(){const r=await cagir("favoriler_listesi");const l=r.favoriler||[];const alim=await alimlarHtml();
+  $("#sonuc").innerHTML=alim+`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
     <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" onclick="sorularGoster(${kac(JSON.stringify(f.id))})">Sorular</button><button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
 function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
   return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" onchange="izlemeAyarla(this.value)">${sec}</select></div>

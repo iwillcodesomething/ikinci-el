@@ -116,3 +116,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Motor hatası türü, işlevi ve yeriyle kaydedilir; mesajı yazılmaz | test_y11_teshis | hayır |
 | Skill (CLI) ve uygulama aynı fikstürde aynı öneri, puan, teklif aralığı, güven, sıra ve denetim; favori, karşılaştırma, izleme farkı ve eğilim komutları | test_y12_cli_esitleme | hayır |
 | Satıcıya sorulacaklar: ilanda yazan sorulmaz, kategoriye göre değişir, teklif sorusu aralığın alt ucuyla; mesaj kopyalanır, gönderilmez | test_y13_sorular | evet (kopyalama ve kart görünümü) |
+| Teslim kontrol listesi kategoriye göre, işaretler saklanır; "Aldım" tasarrufu o günkü medyan ve sıfıra göre, alınan ilan önerilmez, yedekte taşınır | test_y14_teslim | evet (liste, Aldım penceresi, Aldıklarım) |
