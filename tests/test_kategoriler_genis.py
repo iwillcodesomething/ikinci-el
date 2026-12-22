@@ -27,7 +27,7 @@ class GenisKategoriTest(unittest.TestCase):
             "ikea koltuk": "mobilya", "yemek masası": "mobilya",
             "lego 42143": "koleksiyon", "funko pop": "koleksiyon",
             "nike air force 42": "giyim", "north face mont": "giyim",
-            "iphone 15 kılıf": "genel", "honda civic araba": "genel",
+            "iphone 15 kılıf": "genel", "honda civic araba": "arac",  # V15 (K-75): araçlar kendi kurallarıyla
         }
         for q, k in beklenen.items():
             self.assertEqual(kategori.kategori_bul(q), k, q)

@@ -117,3 +117,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Skill (CLI) ve uygulama aynı fikstürde aynı öneri, puan, teklif aralığı, güven, sıra ve denetim; favori, karşılaştırma, izleme farkı ve eğilim komutları | test_y12_cli_esitleme | hayır |
 | Satıcıya sorulacaklar: ilanda yazan sorulmaz, kategoriye göre değişir, teklif sorusu aralığın alt ucuyla; mesaj kopyalanır, gönderilmez | test_y13_sorular | evet (kopyalama ve kart görünümü) |
 | Teslim kontrol listesi kategoriye göre, işaretler saklanır; "Aldım" tasarrufu o günkü medyan ve sıfıra göre, alınan ilan önerilmez, yedekte taşınır | test_y14_teslim | evet (liste, Aldım penceresi, Aldıklarım) |
+| Araç: yıl, km, Tramer, boya/değişen, ağır hasar ayrıştırılır; ağır hasar elenir, yüksek Tramer öneriden düşer, km düzeltmesi ±6; kıyas aynı yıl | test_y15_arac | evet (gerçek sahibinden vasıta sayfası gerekli) |
