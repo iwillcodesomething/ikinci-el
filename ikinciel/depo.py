@@ -111,6 +111,13 @@ class Depo:
             for alan in ("aciklama", "konum", "durum", "hafiza_gb"):
                 if not satir.get(alan) and onceki.get(alan):
                     satir[alan] = onceki[alan]
+            # Fotoğraf adresleri birleşir (V16): liste sayfası küçük resmi, ilan sayfası büyük resmi verir
+            try:
+                eski_g = json.loads(onceki.get("gorseller") or "[]")
+            except ValueError:
+                eski_g = []
+            yeni_g = json.loads(satir["gorseller"])
+            satir["gorseller"] = json.dumps((yeni_g + [g for g in eski_g if g not in yeni_g])[:12], ensure_ascii=False)
             guncel = [a for a in ALANLAR if a != "id"]
             self.db.execute(
                 f"UPDATE ilanlar SET {','.join(a + '=?' for a in guncel)}, son_gorulme=? WHERE id=?",
