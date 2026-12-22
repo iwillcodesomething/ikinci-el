@@ -38,12 +38,14 @@ def sorular(kart: Dict, ilan: Optional[Dict] = None, kategori: str = "genel") ->
         ekle("aciklama", "Ürünün genel durumu nasıl; çizik, ezik ya da arıza var mı?",
              "İlanın açıklaması okunmadı; hasar bilgisi yok.")
     g = _garanti(metin)
+    if kategori == "arac":
+        g = g or (0, "")  # araçta garanti/fatura soruları yerine Tramer ve ekspertiz
     if g is None:
         ekle("garanti", "Garantisi var mı, varsa ne zamana kadar ve fatura üzerinde mi?",
              "Garanti yazmıyor; garanti süresi değeri belirgin şekilde değiştirir.")
     elif "süresi yazmıyor" in g[1] or g[1] == "Garantisi var":
         ekle("garanti_sure", "Garantisi ne zamana kadar geçerli?", "Garanti var ama süresi yazmıyor.")
-    if not _var(r"fatura", metin):
+    if kategori != "arac" and not _var(r"fatura", metin):
         ekle("fatura", "Faturası var mı?", "Garanti ve kayıt için fatura gerekir; ilanda yazmıyor.")
 
     if kategori == "fotograf":
@@ -70,14 +72,28 @@ def sorular(kart: Dict, ilan: Optional[Dict] = None, kategori: str = "genel") ->
             ekle("pil", "Pil döngü sayısı ve sağlığı nedir?", "Dizüstü pili pahalı bir parça; ilanda yazmıyor.")
         if not _var(r"piksel|ekran (temiz|sorunsuz|kusursuz)", metin):
             ekle("ekran", "Ekranda ölü piksel, leke ya da çizik var mı?", "Ekran durumu yazmıyor.")
+    elif kategori == "arac":
+        from . import arac as _arac
+        if _arac.tramer_bul(metin) is None:
+            ekle("tramer", "Tramer (hasar) kaydı var mı, varsa tutarı ne kadar?", "Hasar kaydı fiyatı en çok etkileyen bilgi.")
+        h = _arac.hasar_bul(metin)
+        if "boyali" not in h or "degisen" not in h:
+            ekle("boya", "Boyalı ya da değişen parça var mı? Ekspertiz raporu paylaşabilir misiniz?",
+                 "Boya-değişen bilgisi eksik.")
+        if _arac.km_bul(ilan, metin) is None:
+            ekle("km", "Aracın kilometresi kaç?", "Kilometre yazmıyor.")
+        if not _var(r"bakim|servis", metin):
+            ekle("bakim", "Bakımları nerede yapıldı, kayıtları var mı?", "Bakım geçmişi yazmıyor.")
+        ekle("ekspertiz_izni", "Aracı istediğim bir ekspertize götürebilir miyim?", "Bağımsız kontrol en güvenli yol.")
     elif kategori == "konsol":
         if not _var(r"kol|kumanda|controller|gamepad", metin):
             ekle("kumanda", "Kaç kumanda dahil, kumandalarda kayma (drift) var mı?", "Kutu içeriği belli değil.")
         ekle("hesap", "Oyun hesabınızın konsolla bağlantısı kaldırıldı mı?", "Bağlı hesap sonradan sorun çıkarır.")
 
-    if not _var(r"kutu", metin):
+    if kategori != "arac" and not _var(r"kutu", metin):
         ekle("kutu", "Kutusu ve orijinal aksesuarları (şarj aleti, kablo) duruyor mu?", "Kutu içeriği yazmıyor.")
-    if not _var(r"hasar|cizik|kirik|darbe|dus(me|tu)|sivi|kusursuz|temiz|sorunsuz|tertemiz|sifir gibi", metin):
+    if kategori != "arac" and \
+            not _var(r"hasar|cizik|kirik|darbe|dus(me|tu)|sivi|kusursuz|temiz|sorunsuz|tertemiz|sifir gibi", metin):
         ekle("hasar", "Düşme, darbe ya da sıvı teması oldu mu?", "Hasar durumu yazmıyor.")
     if not _var(r"elden|yerinde (gor|dene|test)|gelip (gor|al|dene)", metin):
         ekle("elden", "Elden teslim ve yerinde deneme mümkün mü?", "Ürünü almadan çalışırken görmek en güvenli yol.")

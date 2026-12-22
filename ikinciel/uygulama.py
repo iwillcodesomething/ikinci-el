@@ -415,6 +415,13 @@ def _sifir_cek(sorgu: str) -> Dict:
     En çok 4 istek: arama sayfası (gövde yoksa bir kez "<sorgu> body" araması) ve doğrulanan en ucuz gövde ile kit
     ürün sayfası. Ürün adı ve adresi aranan modeli tam içermeli; ürün sayfasındaki ad yeniden doğrulanır."""
     from . import tur as _tur
+    from .kategori import kategori_bul
+    if kategori_bul(sorgu) == "arac":  # V15: Akakçe araç satmaz; ilk sonuç rastgele bir ürün olur
+        veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
+                "mesaj": "Araçlarda sıfır fiyatla karşılaştırma yapılmaz."}
+        with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False)
+        return veri
     if _tur.tur_sorgusu_mu(sorgu) or _tur.marka_sorgusu_mu(sorgu):
         # "elektrikli scooter", "dji": model yok, Akakçe'nin ilk sonucu rastgele bir ürün olur (K-54)
         veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),

@@ -53,6 +53,14 @@ KATEGORI = {
         ("hesap", "Satıcının hesabı konsoldan kaldırılmış mı?"),
         ("ban", "Çevrimiçi bağlanıyor mu (yasaklı konsol olmasın)?"),
     ],
+    "arac": [
+        ("ekspertiz", "Bağımsız bir ekspertize götürün; boya, değişen ve şasi kontrolü raporla görülsün."),
+        ("tramer", "Tramer (hasar) kaydını e-Devlet ya da Sigorta Bilgi Merkezi'nden kendiniz sorgulayın."),
+        ("sasi", "Ruhsattaki şasi ve motor numarası araçtakilerle aynı mı?"),
+        ("km", "Kilometre servis ve muayene kayıtlarıyla tutarlı mı?"),
+        ("borc", "Araçta rehin, haciz, vergi ya da trafik cezası borcu var mı? Satış noterde yapılır."),
+        ("surus", "Soğuk motorla çalıştırıp deneme sürüşü yapın; vites, fren, direksiyon ve klima çalışıyor mu?"),
+    ],
     "saat": [
         ("eslesme", "Saat sıfırlanmış ve önceki telefondan ayrılmış mı?"),
         ("sensor", "Nabız ve diğer sensörler ölçüm yapıyor mu? Kordon ve kilit sağlam mı?"),

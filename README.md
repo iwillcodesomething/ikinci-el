@@ -46,6 +46,7 @@ Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le ay
 - **Ana ekran widget'ı:** izlenen aramanın önerisi ve eğilimi.
 - **Satıcıya sorulacaklar:** ilanda yazmayan bilgiler için hazır mesaj; kopyalanır, uygulama göndermez.
 - **Teslim listesi ve "Aldım":** alırken bakılacaklar; ödenen fiyatla tasarruf hesabı.
+- **Araçlar:** yıl, km, Tramer, boya/değişen; ağır hasar kayıtlı ilan önerilmez.
 - **Teşhis dosyası:** Ayarlar → Sorun bildirimi. Sürüm, cihaz, sayaçlar ve hatalar; ilan metni ve satıcı bilgisi yazılmaz.
 - **Ayarlar ve Yardım:** sayfanın altındaki bağlantılardan. Yol haritası: docs/YOL-HARITASI-UYGULAMA.md.
 - **Paylaş:** sahibinden/letgo uygulamasında Paylaş → İkinci El; ilan eklenir ve sıralamadaki yeri gösterilir.

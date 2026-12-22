@@ -26,7 +26,8 @@ KATEGORI_ADI = {"telefon": "telefon", "tablet": "tablet", "dizustu": "dizüstü 
                 "masaustu": "masaüstü bilgisayar", "ekran_karti": "ekran kartı", "islemci": "işlemci",
                 "lens": "objektif / lens", "kulaklik": "kulaklık / ses", "tv": "televizyon", "monitor": "monitör",
                 "ev_aleti": "ev aleti", "bisiklet": "bisiklet / scooter", "mobilya": "mobilya",
-                "koleksiyon": "koleksiyon / oyuncak", "giyim": "giyim / ayakkabı", "genel": "genel ürün"}
+                "koleksiyon": "koleksiyon / oyuncak", "giyim": "giyim / ayakkabı", "arac": "araç (otomobil / motosiklet)",
+                "genel": "genel ürün"}
 
 TABLET = re.compile(r"\b(ipad|tablet|matepad|mi ?pad|xiaomi pad|redmi pad|galaxy tab|tab ?[sa]\d|lenovo tab|"
                     r"surface (pro|go))\b")
@@ -52,6 +53,10 @@ def kategori_bul(sorgu: str) -> str:
         return "genel"
     if AKSESUAR_SORGU.search(k):
         return "genel"  # aranan şeyin kendisi aksesuar (kılıf, kablo...): cihaz kuralları uygulanmaz (K-53)
+    from . import arac as _arac
+    if not re.search(r"\bbebek\b|\boyuncak\b|\bmaket\b|\bdiecast\b|\bhot ?wheels\b", k) and (
+            _arac.ARAC.search(k) or (_arac.MARKA.search(k) and (_arac.MODEL.search(k) or _arac.arac_sorgusu_mu(k)))):
+        return "arac"  # V15 (K-75): "ford puma 2020" giyim (puma), "yamaha r6" fotoğraf (r6) sayılmasın
     if TABLET.search(k):
         return "tablet"
     if DIZUSTU.search(k):
@@ -75,8 +80,8 @@ def kategori_bul(sorgu: str) -> str:
         return "lens"
     if FOTOGRAF.search(k):
         return "fotograf"
-    if ARAC.search(k):
-        return "genel"  # araçlar kapsam dışı: genel kurallar
+    if _arac.arac_sorgusu_mu(k):
+        return "arac"
     return "genel"
 
 
@@ -216,6 +221,10 @@ def sorgu_yapilandirmasi(sorgu: str, kat: str) -> Dict:
     if kat == "dizustu":
         y["cip"] = cip_bul(sorgu)
         y["ram"] = ram_bul(sorgu)
+    if kat == "arac":
+        m = re.search(r"\b(19[89]\d|20[0-3]\d)\b", _k(sorgu))
+        if m:
+            y["yil"] = int(m.group(1))
     if kat in ("giyim", "tv", "monitor", "lens", "ekran_karti", "bisiklet"):
         g = genis_yapilandirma({"baslik": sorgu}, kat)
         for alan in ("beden", "inc", "mount", "vram", "jant"):
@@ -385,7 +394,7 @@ def aksesuar_yolu_mu(kategori_yolu: Optional[str]) -> bool:
 # =====================================================================================================
 # K-53: geniş ürün yelpazesi. Ekrem: "HEEER türlü denk gelebilecek olası ürünleri düşünerek yap".
 # Her tür için: tanıma, yapılandırma (kıyas grubu), artı/eksi kuralları, sınır hesabı için en yüksek artı.
-# Tanınmayan ürün "genel" kurallarla çalışır. Araçlar (otomobil, motosiklet) kapsam dışıdır: genel kurallar.
+# Tanınmayan ürün "genel" kurallarla çalışır. Araçlar (otomobil, motosiklet) V15'ten beri kendi kurallarıyla (arac.py).
 # =====================================================================================================
 AKSESUAR_SORGU = re.compile(r"\b(kilif\w*|kablo(?!suz)\w*|sarj (aleti|cihazi|kablosu|adaptoru)|adaptor\w*|ekran koruyucu|"
                             r"temperli cam|kordon\w*|kayis\w*|lens kapag\w*|parasoley|powerbank)\b")
@@ -423,7 +432,7 @@ GENIS_SONRA = [
 ]
 
 ALAN_BICIM = {"tur": "{}", "marka": "{} marka", "guc": "{} motor", "vram": "{} GB VRAM", "mount": "{} yuvası", "inc": "{} inç", "coz": "{}", "hz": "{} Hz",
-              "jant": "{} jant", "beden": "beden {}"}
+              "jant": "{} jant", "beden": "beden {}", "yil": "{} model", "yil_bandi": "{} arası"}
 
 MOUNT = [("e", r"\b(sony )?(fe|e[- ]?mount|e yuvasi)\b"), ("rf", r"\brf\b|\brf-?s\b"), ("ef", r"\bef\b|\bef-?s\b"),
          ("z", r"\bnikon z\b|\bz ?mount\b|\bz yuvasi\b"), ("f", r"\bnikon f\b|\baf-?s\b|\baf-?p\b"),
@@ -456,6 +465,9 @@ def genis_yapilandirma(ilan: Dict, kat: str) -> Dict:
     if kat == "bisiklet":
         m = re.search(r"\b(\d{2}(?:[.,]5)?)\s*(jant|inc|\")", metin)
         y["jant"] = m.group(1).replace(",", ".") if m else None
+    if kat == "arac":
+        from . import arac as _arac
+        y.update(_arac.yapilandirma(ilan, metin))
     if kat == "giyim":
         m = re.search(r"\b(\d{2}(?:[.,]5)?)\s*(numara|no\b|beden)|\b(numara|beden|eu)\s*:?\s*(\d{2}(?:[.,]5)?)\b", metin)
         if m:
@@ -480,6 +492,7 @@ KIYAS_SEVIYELERI.update({
     "mobilya": [],
     "koleksiyon": [],
     "giyim": [("beden",)],
+    "arac": [("yil",), ("yil_bandi",)],
 })
 
 
@@ -599,6 +612,7 @@ EN_COK_ARTI.update({
     "mobilya": ORTAK_EN_COK + 2 + 2,
     "koleksiyon": ORTAK_EN_COK + 3 + 1,
     "giyim": ORTAK_EN_COK + 4,                 # etiketli (ya da giyilmedi +3)
+    "arac": 14 + 6 + 4 + 5 + 2,                # garanti, az km, Tramer yok, boyasız değişensiz, bakım
 })
 for _kural, _ekle in (("pil", {"kulaklik", "ev_aleti", "bisiklet"}),):
     KURALLAR[_kural] = KURALLAR[_kural] | _ekle
