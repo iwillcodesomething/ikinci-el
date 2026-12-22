@@ -150,7 +150,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(!kriterden)kriterYukle(p.sorgu);
   if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
   if(!s.liste.length){h+=`<div class="kart bos"><b>Henüz uygun ilan yok.</b><br>Yukarıdaki "sahibinden'de aç" ile sonuçları açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, İndirilenler/ikinci-el klasöründeki yedeği "Ayarlar → Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
-  else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri");
+  else{if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri")+sorularKart(p.sorular);
     if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
     if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;
     if(p.ilk_aday&&p.aday_sayisi)h+=`<div class="kart"><b>${p.aday_sayisi} adayın açıklaması okunmadı.</b><div class="kucuk">Öneri, bunlar okunmadan kesinleşmez. Garanti, deklanşör ve hasar bilgisi açıklamada yazar.</div><p><button onclick="adaylariAc(${kac(JSON.stringify(p.ilk_aday))})">Adayları aç (otomatik gez)</button></p></div>`;
@@ -169,6 +169,16 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   $("#sonuc").innerHTML=h;
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
   sonAramalar()}
+// ---------------- Satıcıya sorulacaklar (V13, K-73) ----------------
+let sonMesaj="";
+function sorularKart(q,acik){if(!q||!q.liste||!q.liste.length)return"";sonMesaj=q.mesaj||"";
+  return `<details class="kart" ${acik?"open":""}><summary><b>Satıcıya sorulacaklar (${q.liste.length})</b></summary><div class="kucuk">İlanda yazmayan ama fiyatı değiştiren bilgiler. Uygulama mesaj göndermez; kopyalayıp sitenin mesajlaşmasına yapıştırın.</div>
+  <ol class="maddeler" style="padding-left:20px">${q.liste.map(x=>`<li style="display:list-item"><b>${kac(x.soru)}</b><br><span class="kucuk">${kac(x.neden)}</span></li>`).join("")}</ol>
+  <p><button class="ikincil" onclick="mesajKopyala()">Mesajı kopyala</button></p></details>`}
+function mesajKopyala(){if(!sonMesaj)return;if(window.Motor&&Motor.kopyala){Motor.kopyala(sonMesaj)}else if(navigator.clipboard){navigator.clipboard.writeText(sonMesaj).then(()=>bilgi("Mesaj kopyalandı."))}}
+async function sorularGoster(id){const r=await cagir("satici_sorulari",id,"");if(r.hata){bilgi(r.hata);return}
+  const d=document.createElement("div");d.innerHTML=`<div class="kart"><div class="etiket">${kac(r.baslik||"")}</div></div>`+sorularKart(r,true);
+  $("#sonuc").prepend(...d.children);window.scrollTo({top:0,behavior:"smooth"})}
 function modelKart(m){if(!m.length)return"";return `<div class="kart"><b>Modele göre</b><div class="kucuk">Farklı ürünler birbiriyle kıyaslanmaz. Bir modele dokunun; o modelin en iyi teklifi çıkar.</div><ul class="maddeler">${m.map(x=>{const e=x.en_iyi,a=x.en_guclu_aday;return `<li class="model" data-q="${kac(x.ad)}"><span class="genis"><b>${kac(x.ad)}</b> · ${x.adet} ilan${x.combo_adet?` (${x.combo_adet} combo/paket)`:""}${x.medyan?` · medyan ${tl(x.medyan)}`:""}</span><span class="kucuk">${e?`En iyi: ${tl(e.fiyat)} (${e.puan} puan)`:a?`En güçlü aday: ${tl(a.fiyat)}${a.aciklama_var?"":", açıklaması okunmadı"}`:""}</span></li>`}).join("")}</ul></div>`}
 async function favoriDegistir(b){const r=await cagir("favori_degistir",b.dataset.fav,aktif||"");if(r.hata){bilgi(r.hata);return}
   b.textContent=r.favori?"★ Favoride":"☆ Favoriye ekle";if(aktif)goster(await cagir("sonuc",aktif),true)}
@@ -187,7 +197,7 @@ async function karsilastirAc(){const ids=[...document.querySelectorAll('[data-fa
   $("#karsKart").innerHTML=`<div class="etiket">Karşılaştırma</div>${t}`;$("#karsKart").scrollIntoView({behavior:"smooth"})}
 async function favorilerGoster(){const r=await cagir("favoriler_listesi");const l=r.favoriler||[];
   $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
-    <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
+    <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" onclick="sorularGoster(${kac(JSON.stringify(f.id))})">Sorular</button><button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
 function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
   return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" onchange="izlemeAyarla(this.value)">${sec}</select></div>
   ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}</div>`}

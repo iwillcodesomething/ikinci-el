@@ -549,6 +549,12 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
     _favori_isaretle(sonuc)
+    from . import sorular as _sorular
+    sorular = None
+    if sonuc.get("oneri"):
+        o = sonuc["oneri"]
+        liste = _sorular.sorular(o, next((i for i in ilanlar if i["id"] == o["id"]), None), sonuc.get("kategori") or "genel")
+        sorular = {"id": o["id"], "liste": liste, "mesaj": _sorular.mesaj(liste)}
     izl = _izleme_oku().get(_ist_anahtari(sorgu))
     _widget_yaz(sorgu, sonuc, egilim, izl)
     return {
@@ -563,6 +569,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "egilim": egilim,
         "sifir_egilim": sifir_egilim,
         "nesil": nesil_notu,
+        "sorular": sorular,
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
@@ -892,6 +899,32 @@ def favoriler_listesi() -> str:
                       "url": i.get("url"), "sorgu": f.get("sorgu"), "eklenme": f["eklenme"][:10],
                       "son_gorulme": (i.get("son_gorulme") or "")[:10]})
     return _json({"favoriler": liste})
+
+
+def satici_sorulari(ilan_id: str, sorgu: str = "") -> str:
+    """Bir ilan için satıcıya sorulacaklar ve kopyalanacak mesaj (V13, K-73). Arama verilirse ilanın o aramadaki
+    kartı (teklif aralığı, güven) kullanılır; yoksa ilanın kendi kategorisiyle."""
+    from . import sorular as _sorular
+    from .kategori import kategori_bul
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+        favoriler = depo.favoriler()
+    finally:
+        depo.kapat()
+    ilan = next((i for i in ilanlar if i["id"] == ilan_id), None)
+    if not ilan:
+        return _json({"hata": "İlan bulunamadı."})
+    sorgu = sorgu or (favoriler.get(ilan_id) or {}).get("sorgu") or ""
+    kart, kategori = None, None
+    if sorgu:
+        s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
+        kart = next((k for k in s["liste"] if k["id"] == ilan_id), None)
+        kategori = s.get("kategori")
+    kart = kart or {"id": ilan_id, "baslik": ilan.get("baslik"), "aciklama_var": bool(ilan.get("aciklama"))}
+    kategori = kategori or kategori_bul(ilan.get("baslik") or "")
+    liste = _sorular.sorular(kart, ilan, kategori or "genel")
+    return _json({"id": ilan_id, "baslik": ilan.get("baslik"), "liste": liste, "mesaj": _sorular.mesaj(liste)})
 
 
 KARSILASTIRMA_EN_COK = 3

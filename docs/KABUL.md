@@ -115,3 +115,4 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Teşhis dosyası: sürüm, cihaz, sayaçlar, öz denetim, olaylar, hatalar; ilan başlığı/açıklaması/adresi, telefon, e-posta, HTML parçası yok; denetimden geçer | test_y11_teshis | evet (dosya oluşturma ve klasöre kaydetme) |
 | Motor hatası türü, işlevi ve yeriyle kaydedilir; mesajı yazılmaz | test_y11_teshis | hayır |
 | Skill (CLI) ve uygulama aynı fikstürde aynı öneri, puan, teklif aralığı, güven, sıra ve denetim; favori, karşılaştırma, izleme farkı ve eğilim komutları | test_y12_cli_esitleme | hayır |
+| Satıcıya sorulacaklar: ilanda yazan sorulmaz, kategoriye göre değişir, teklif sorusu aralığın alt ucuyla; mesaj kopyalanır, gönderilmez | test_y13_sorular | evet (kopyalama ve kart görünümü) |

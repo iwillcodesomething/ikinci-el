@@ -233,6 +233,9 @@ def paket_markdown(p: dict, en_fazla: int = 10) -> str:
         ek.append(f"- Yeni nesil: {p['nesil']['metin']}")
     if (p.get("izleme") or {}).get("son_ozet"):
         ek.append(f"- İzleme: {p['izleme']['son_ozet'].get('metin')}")
+    q = p.get("sorular") or {}
+    if q.get("liste"):
+        ek.append("- Satıcıya sorulacaklar: " + " ".join(f"({n}) {x['soru']}" for n, x in enumerate(q["liste"], 1)))
     uyarilar = [d for d in p.get("denetim") or [] if d.get("seviye") in ("uyari", "tamam")]
     for d in uyarilar:
         ek.append(f"- {'Uyarı' if d['seviye'] == 'uyari' else 'Denetim'}: {d['metin']}"
@@ -314,6 +317,19 @@ def komut_karsilastir(a) -> int:
         print(f"Bu aramada yok: {e['id']} ({e['neden']})")
     if r.get("en_iyi"):
         print(f"\nEn yüksek puan: {r['en_iyi']}")
+    return 0
+
+
+def komut_sorular(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.satici_sorulari(a.ilan_id, a.sorgu or ""))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+    else:
+        print(r["mesaj"])
     return 0
 
 
@@ -470,6 +486,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("ilan_id", nargs="+")
     s.add_argument("--json", action="store_true")
     s.set_defaults(f=komut_karsilastir)
+
+    s = alt.add_parser("sorular", help="Satıcıya sorulacaklar ve kopyalanacak mesaj (mesaj gönderilmez)")
+    s.add_argument("ilan_id")
+    s.add_argument("--sorgu", default="")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_sorular)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")

@@ -171,6 +171,8 @@ class AnaActivity : Activity() {
         bekleyenDosyalar = emptyList()
     }
 
+    fun bilgiGoster(m: String) = bilgi(m)
+
     private fun bilgi(m: String) {
         web.evaluateJavascript("window.bilgi(${JSONObject.quote(m)})", null)
     }
@@ -237,7 +239,7 @@ class AnaActivity : Activity() {
             "kriter_tanimlari", "kriter_kaydet",
             "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
             "izleme_ayarla", "izlemeler",
-            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle")
+            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle", "satici_sorulari")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -253,6 +255,17 @@ class AnaActivity : Activity() {
         @JavascriptInterface
         fun disaAktar(sorgu: String) {
             act.runOnUiThread { act.disaAktar(sorgu) }
+        }
+
+        /** Satıcıya sorulacaklar mesajını panoya kopyalar (V13); uygulama mesaj göndermez. */
+        @JavascriptInterface
+        fun kopyala(metin: String) {
+            act.runOnUiThread {
+                val pano = act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                pano.setPrimaryClip(android.content.ClipData.newPlainText("Satıcıya sorular", metin))
+                // Android 13+ kopyalamayı kendisi gösterir; daha eskilerde kısa bilgi
+                if (android.os.Build.VERSION.SDK_INT < 33) act.bilgiGoster("Mesaj kopyalandı.")
+            }
         }
 
         @JavascriptInterface
