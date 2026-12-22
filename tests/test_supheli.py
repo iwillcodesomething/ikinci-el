@@ -45,8 +45,10 @@ class KuralTesti(unittest.TestCase):
         self.assertEqual(s["skor"], 40)
 
     def test_ayni_foto_adresi(self):
-        url = "https://ornek.test/foto.jpg"
-        veri = [ilan(i, gorseller=[url]) for i in range(3)] + [ilan(9, gorseller=["https://ornek.test/b.jpg"])]
+        # V16 (K-76): aynı başlık ve fiyatlı ilan yeniden açılmış sayılır, fotoğraf adı kimlik olacak kadar özgül olmalı
+        url = "https://ornek.test/photos/a1b2c3d4e5.jpg"
+        veri = [ilan(i, gorseller=[url], fiyat=40000.0 + 3000 * i) for i in range(3)] + \
+            [ilan(9, gorseller=["https://ornek.test/photos/f6g7h8i9j0.jpg"])]
         h = supheli.kopya_haritasi(veri)
         self.assertEqual(set(h), {"i0", "i1", "i2"})
         self.assertIn("stok", h["i0"][0]["gerekce"])

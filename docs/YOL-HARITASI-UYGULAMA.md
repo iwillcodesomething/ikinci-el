@@ -213,3 +213,4 @@ V1–V10 main'de (1.18.0). İkinci tur: önce telefondaki geri bildirimi hızlı
 - V13 (1.21.0): satıcıya sorulacaklar ve "Mesajı kopyala". Telefonda: kart görünümü, kopyalama, Favoriler → Sorular.
 - V14 (1.22.0): teslim kontrol listesi ve "Aldım" kaydı. Telefonda: işaretlerin kalması, Aldım penceresi (fiyat sorusu), Aldıklarım listesi.
 - V15 (1.23.0): araç kapsamı (sentetik fikstürle). Telefonda: bir vasıta araması (ör. "fiat egea 2018") ve dışa aktarımı; sahibinden vasıta sayfa alanlarının okunması için bu dışa aktarım gerekli.
+- V16 (1.24.0): kopya fotoğraf, fotoğraf adresinden (ek istek yok). Telefonda: bir taramanın dışa aktarımında "gorseller" alanının dolu gelmesi.
