@@ -28,9 +28,10 @@ URL_DESENI = re.compile(r"https?://[^\s<>\"']+")
 KAYNAK_SECENEKLERI = ["otomatik"] + [k for k in KAYNAKLAR if k != "diger"] + ["diger"]
 
 
-def baslat(veri_dizini: str) -> str:
+def baslat(veri_dizini: str, db_yolu: Optional[str] = None) -> str:
+    """Uygulama ve skill (CLI, V12) aynı motoru kullanır; CLI kendi veritabanı yolunu verebilir."""
     os.makedirs(veri_dizini, exist_ok=True)
-    _AYAR["db"] = os.path.join(veri_dizini, "ilanlar.db")
+    _AYAR["db"] = db_yolu or os.path.join(veri_dizini, "ilanlar.db")
     _AYAR["onbellek"] = os.path.join(veri_dizini, "onbellek")
     try:
         bakim()

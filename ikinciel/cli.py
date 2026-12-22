@@ -175,16 +175,174 @@ def komut_rapor(a) -> int:
     return 0
 
 
+# ---------------- Uygulamayla eşit komutlar (V12, K-72) ----------------
+def _uygulama(a):
+    """Uygulamanın motorunu CLI veritabanıyla başlatır: kriterler, fiyat hafızası, eğilim, favoriler, izlemeler
+    ve sıfır fiyat önbelleği veritabanının yanındaki klasörde tutulur (uygulamadaki dosyalarla aynı)."""
+    from . import uygulama
+    db = os.path.abspath(a.db or os.path.expanduser("~/.ikinciel/ilanlar.db"))
+    uygulama.baslat(os.path.dirname(db), db)
+    return uygulama
+
+
+def _tl(x) -> str:
+    from .teklif import tl_bicim
+    return tl_bicim(x) if x is not None else "—"
+
+
+def paket_markdown(p: dict, en_fazla: int = 10) -> str:
+    """Uygulamanın sonuç ekranındaki bilgiler, skill için Türkçe metin olarak."""
+    from .teklif import ozet_markdown
+    s = p["sonuc"]
+    out = [ozet_markdown(s, en_fazla)]
+    o = s.get("oneri")
+    ek = []
+    if o:
+        t = o.get("teklif_araligi") or {}
+        if t.get("durum") == "oner":
+            gerekce = t.get("gerekce")
+            gerekce = "; ".join(gerekce) if isinstance(gerekce, list) else (gerekce or "")
+            ek.append(f"- Önerilen teklif: {_tl(t['alt'])} – {_tl(t['ust'])} (%{t['indirim']} pazarlık)"
+                      + (f": {gerekce}" if gerekce else ""))
+        g = o.get("guven") or {}
+        if g:
+            nedenler = "; ".join(str(n) for n in g.get("nedenler") or [])
+            artilar = ", ".join(g.get("artilar") or [])
+            ek.append(f"- Güven: {g.get('seviye')}" + (f"; artılar: {artilar}" if artilar else "")
+                      + (f"; nedenler: {nedenler}" if nedenler else ""))
+        if o.get("fiyat_dususu"):
+            d = o["fiyat_dususu"]
+            ek.append(f"- Fiyatı düşürülmüş: {_tl(d.get('ilk'))} → {_tl(d.get('son'))}")
+        if o.get("favori"):
+            ek.append("- Favorilerde.")
+    e = p.get("egilim") or {}
+    if e.get("metin"):
+        ek.append(f"- Fiyat eğilimi: {e['metin']}")
+    z = p.get("sifir") or {}
+    if z.get("ozet"):
+        ek.append(f"- Sıfırla kıyas: {z['ozet']}")
+    elif z.get("en_iyi"):
+        b = z["en_iyi"]
+        ek.append(f"- En iyi sıfır: {b.get('satici') or 'Akakçe'}, bugünkü değerle {_tl(b.get('etkin_maliyet'))}")
+    elif z.get("neden"):
+        ek.append(f"- Sıfır kıyas yok: {z['neden']}".replace("Ara'ya basınca Akakçe okunur",
+                                                             "`en-iyi --sifir` ile Akakçe okunur"))
+    if (p.get("sifir_egilim") or {}).get("metin"):
+        ek.append(f"- Sıfır fiyat eğilimi: {p['sifir_egilim']['metin']}")
+    if (p.get("nesil") or {}).get("metin"):
+        ek.append(f"- Yeni nesil: {p['nesil']['metin']}")
+    if (p.get("izleme") or {}).get("son_ozet"):
+        ek.append(f"- İzleme: {p['izleme']['son_ozet'].get('metin')}")
+    uyarilar = [d for d in p.get("denetim") or [] if d.get("seviye") in ("uyari", "tamam")]
+    for d in uyarilar:
+        ek.append(f"- {'Uyarı' if d['seviye'] == 'uyari' else 'Denetim'}: {d['metin']}"
+                  + (f" {d['ne_yapmali']}" if d.get("ne_yapmali") else ""))
+    if ek:
+        out += ["", "## Ayrıntılar"] + ek
+    return "\n".join(out)
+
+
 def komut_en_iyi(a) -> int:
-    from .teklif import degerlendir as teklif_degerlendir, ozet_markdown
-    depo = Depo(a.db)
-    ilanlar = depo.ilanlar()
-    depo.kapat()
-    sonuc = teklif_degerlendir(ilanlar, a.sorgu)
+    """Uygulamanın sonuç ekranıyla aynı hesap (kriterler, kesinlik, teklif aralığı, güven, eğilim, sıfır kıyas)."""
+    u = _uygulama(a)
+    if a.sifir:  # Akakçe sıfır fiyatları: robots.txt, 5 sn aralık, 6 saat önbellek, en çok 4 istek (K-44)
+        d = u._sifir_cek(a.sorgu)
+        if d.get("mesaj") and not a.json:
+            print(f"Akakçe: {d['mesaj']}", file=sys.stderr)
+    p = json.loads(u.sonuc(a.sorgu))
     if a.json:
-        print(json.dumps(sonuc, ensure_ascii=False, indent=2))
+        print(json.dumps(p if a.tam else p["sonuc"], ensure_ascii=False, indent=2))
     else:
-        print(ozet_markdown(sonuc, a.en_fazla))
+        print(paket_markdown(p, a.en_fazla))
+    return 0
+
+
+def komut_egilim(a) -> int:
+    u = _uygulama(a)
+    p = json.loads(u.sonuc(a.sorgu))
+    e, z = p.get("egilim") or {}, p.get("sifir_egilim") or {}
+    if a.json:
+        print(json.dumps({"egilim": e, "sifir_egilim": z}, ensure_ascii=False, indent=2))
+        return 0
+    print(f"İkinci el: {e.get('metin') or 'eğilim yok'}")
+    if z:
+        print(f"Sıfır: {z.get('metin')}")
+    return 0
+
+
+def komut_favori(a) -> int:
+    u = _uygulama(a)
+    if a.ilan_id:
+        r = json.loads(u.favori_degistir(a.ilan_id, a.sorgu or ""))
+        if r.get("hata"):
+            print(r["hata"], file=sys.stderr)
+            return 1
+        print("Favorilere eklendi." if r.get("favori") else "Favorilerden çıkarıldı.")
+        return 0
+    r = json.loads(u.favoriler_listesi())
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    liste = r.get("favoriler") or []
+    if not liste:
+        print("Favori yok.")
+    for f in liste:
+        dusus = f" (eklendiğinden beri {_tl(f['ilk_fiyat'])} → {_tl(f['fiyat'])})" \
+            if f.get("ilk_fiyat") and f.get("fiyat") and f["fiyat"] != f["ilk_fiyat"] else ""
+        print(f"- {f.get('id')}: {f.get('baslik')} — {_tl(f.get('fiyat'))}{dusus}")
+    return 0
+
+
+def komut_karsilastir(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.karsilastir(json.dumps(a.ilan_id), a.sorgu))
+    if a.json or r.get("hata"):
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 1 if r.get("hata") else 0
+    k = r["kartlar"]
+    print(f"# Karşılaştırma: {r['sorgu']}")
+    print("| | " + " | ".join(x["baslik"][:40] for x in k) + " |")
+    print("|---|" + "---|" * len(k))
+    print("| Fiyat | " + " | ".join(_tl(x["fiyat"]) for x in k) + " |")
+    print("| Puan | " + " | ".join(str(x["puan"]) for x in k) + " |")
+    print("| Teklif | " + " | ".join((f"{_tl(x['teklif_araligi']['alt'])}–{_tl(x['teklif_araligi']['ust'])}"
+                                     if (x.get("teklif_araligi") or {}).get("durum") == "oner" else "—") for x in k) + " |")
+    print("| Güven | " + " | ".join((x.get("guven") or {}).get("seviye") or "—" for x in k) + " |")
+    for satir in r["satirlar"]:
+        print(f"| {satir['ad']} | " + " | ".join(satir["degerler"]) + " |")
+    for e in r["eksik"]:
+        print(f"Bu aramada yok: {e['id']} ({e['neden']})")
+    if r.get("en_iyi"):
+        print(f"\nEn yüksek puan: {r['en_iyi']}")
+    return 0
+
+
+def komut_izle(a) -> int:
+    """İzleme: arka planda sayfa çekilmez (K-64). --saat ile hatırlatma aralığı kaydedilir; --saat verilmezse, ilanlar
+    yeni eklendikten sonra (ekle/ara) önceki kontrolle farkı yazar."""
+    u = _uygulama(a)
+    if a.saat is not None:
+        r = json.loads(u.izleme_ayarla(a.sorgu, str(a.saat)))
+        if r.get("hata"):
+            print(r["hata"], file=sys.stderr)
+            return 1
+        print("İzleme kapatıldı." if not a.saat else f"{a.saat} saatte bir izleme kaydedildi.")
+        if a.saat:
+            print("Sayfalar arka planda çekilmez; bu adresi tarayıcıda açıp kaydedin, sonra `ekle` ve yeniden `izle <arama>`:")
+            print(u.izleme_adresi(a.sorgu))
+        return 0
+    r = json.loads(u.izleme_tamamlandi(a.sorgu))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    print(r.get("metin") or r.get("hata") or json.dumps(r, ensure_ascii=False))
+    for y in r.get("yeni") or []:
+        print(f"- yeni: {y['baslik']} — {_tl(y['fiyat'])} ({y['puan']} puan)")
+    for y in r.get("ucuzlayan") or []:
+        print(f"- ucuzladı: {y['baslik']} {_tl(y['onceki_fiyat'])} → {_tl(y['fiyat'])}")
     return 0
 
 
@@ -291,8 +449,33 @@ def main(argv: Optional[List[str]] = None) -> int:
     s = alt.add_parser("en-iyi", help="Sorguya uyan ilanları puanlar, en iyi teklifi gerekçesiyle verir")
     s.add_argument("sorgu")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--tam", action="store_true", help="JSON'da uygulamanın bütün sonuç paketi (eğilim, sıfır, denetim)")
+    s.add_argument("--sifir", action="store_true", help="Önce Akakçe'den sıfır fiyatları okur (en çok 4 istek)")
     s.add_argument("--en-fazla", type=int, default=10)
     s.set_defaults(f=komut_en_iyi)
+
+    s = alt.add_parser("egilim", help="Aramanın günlük medyan ve sıfır fiyat eğilimi")
+    s.add_argument("sorgu")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_egilim)
+
+    s = alt.add_parser("favori", help="İlanı favoriye ekler/çıkarır; kimlik verilmezse favorileri listeler")
+    s.add_argument("ilan_id", nargs="?")
+    s.add_argument("--sorgu", default="")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_favori)
+
+    s = alt.add_parser("karsilastir", help="2–3 ilanı aynı aramanın puanlamasıyla yan yana koyar")
+    s.add_argument("sorgu")
+    s.add_argument("ilan_id", nargs="+")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_karsilastir)
+
+    s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
+    s.add_argument("sorgu")
+    s.add_argument("--saat", type=int, choices=[0, 6, 12, 24], default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_izle)
 
     s = alt.add_parser("yeniden-puanla", help="Uygulamadan dışa aktarılan JSON'u güncel motorla yeniden puanlar")
     s.add_argument("dosya")

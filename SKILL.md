@@ -31,12 +31,15 @@ description: Türkiye ikinci el ilan pazarlarındaki (letgo, Dolap, Gardrops, he
    - Otomatik kaynak: `python3 $SKILL/calistir.py ara "galaxy s25+" --kaynak letgo,dolap`
    - Kullanıcı tarayıcıdaki arama adresini verdiyse: `python3 $SKILL/calistir.py ara --url "<adres>"`
    - Kayıtlı sayfa veya metin: `python3 $SKILL/calistir.py ekle dosya.html --kaynak sahibinden` ya da metni `--metin` ile stdin'den ver. Birden çok ilan metni `---` satırıyla ayrılır.
-2. En iyi teklif: `python3 $SKILL/calistir.py en-iyi "galaxy tab s10+"` her ilana gerekçeli artı/eksi puan verir ve önerilen ilanı seçer (JSON için `--json`). Fiyat özeti için: `python3 $SKILL/calistir.py rapor "galaxy s25+"`.
+2. En iyi teklif: `python3 $SKILL/calistir.py en-iyi "galaxy tab s10+"` Android uygulamasıyla aynı hesabı yapar: her ilana gerekçeli artı/eksi puan, önerilen ilan, önerilen teklif aralığı (pazarlık payı), güven seviyesi, fiyat eğilimi, yeni nesil notu ve öz denetim uyarıları. Sıfır fiyatla kıyas için `--sifir` ekle (Akakçe, robots.txt'ye uyar, en çok 4 istek). JSON için `--json` (uygulamanın bütün paketi için `--json --tam`). Fiyat özeti için: `python3 $SKILL/calistir.py rapor "galaxy s25+"`.
+   - Eğilim: `egilim "<arama>"`. Fiyat hafızası her `en-iyi` çalışmasında günlük kaydedilir; eğilim birkaç gün sonra çıkar.
+   - Favori: `favori <ilan_id>` ekler/çıkarır, `favori` listeler. Karşılaştırma: `karsilastir "<arama>" <id1> <id2> [id3]`.
+   - İzleme: `izle "<arama>" --saat 12` kaydeder ve en yeni ilanlar adresini verir; sayfalar arka planda çekilmez. Kullanıcı yeni sayfayı kaydedip `ekle` ile verince `izle "<arama>"` son kontrolden beri yeni ve ucuzlayan ilanları yazar.
    - "Bu ilan değer mi?" sorusunda: `python3 $SKILL/calistir.py incele ilan.html` veya metni `incele --metin` ile ver. Önce aynı model için `ara`/`ekle` ile ilan toplanmışsa karşılaştırma daha güvenilir olur.
    - Kullanıcı ilan fotoğraflarını dosya olarak verdiyse: `python3 $SKILL/calistir.py foto <ilan_id> foto1.jpg ...` (Pillow gerekir; yoksa bu adımı atla).
    - Getmobil yalnızca telefonlarda çalışır (marka ve model sorguda olmalı, ör. "iphone 13"). letgo, Dolap, Gardrops, hepsiburada ve n11 çoğu zaman engel döndürür; o zaman doğrudan kayıtlı sayfa veya metin iste.
    - `ara` çıktısında `ENGEL` görürsen o kaynağı yeniden deneme; kullanıcıdan sayfayı kaydetmesini veya metni yapıştırmasını iste.
-3. Kullanıcıya kısa Türkçe özet ver: fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru ve şüphe skoru tahmindir; kesin hüküm gibi sunma, şüphe gerekçelerini aynen aktar.
+3. Kullanıcıya kısa Türkçe özet ver: önerilen ilan ve teklif aralığı, güven seviyesi ve nedenleri, fiyat aralığı (medyan, çeyrekler), öne çıkan fırsatlar (beklenen fiyat ve indirim yüzdesiyle), piyasanın çok altındaki fiyatlar, fiyat düşürenler, hangi kaynakların okunamadığı. Fırsat skoru ve şüphe skoru tahmindir; kesin hüküm gibi sunma, şüphe gerekçelerini aynen aktar.
 
 ## Kaynak listesi ve eklentiler
 
