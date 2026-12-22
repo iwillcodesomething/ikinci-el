@@ -122,6 +122,7 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | 600 dp üstünde iki sütun ve seçili ilan paneli; döndürmede sayfa korunur; yazı ölçeğine uyum; 48 dp dokunma alanı; etiketsiz düğme ve giriş yok | test_y17_erisilebilirlik | evet (Tab S10+ dikey/yatay, TalkBack, büyük yazı) |
 | Kararlı sürüm: sürüm notu var, değişiklik günlüğü güncel, kabul listesindeki test dosyaları var, karar numaraları tekil | test_y18_kararli | hayır |
 | Yayından kalkmış ilan (tam taramada görülmeyen ya da 21 günden uzun süredir görülmeyen) önerilmez; eksik/filtreli taramada karar yok; saat dilimi doğru | test_y19_kalkan | evet (tam bir taramadan sonra) |
+| Hedef fiyat: şartı sağlamayan (düşük puan, şüpheli, başka grup) alarm vermez; aynı ilan bir kez yeni; izleme bildirimi yeni/ucuzlayan/hedef sayılarıyla | test_y20_hedef | evet (izleme bildirimi) |
 
 ## Telefonda doğrulanacaklar (2.0.0 denetimi, 2026-12-22)
 

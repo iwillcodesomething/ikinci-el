@@ -231,6 +231,8 @@ def paket_markdown(p: dict, en_fazla: int = 10) -> str:
         ek.append(f"- Sıfır fiyat eğilimi: {p['sifir_egilim']['metin']}")
     if (p.get("nesil") or {}).get("metin"):
         ek.append(f"- Yeni nesil: {p['nesil']['metin']}")
+    if (p.get("hedef") or {}).get("metin"):
+        ek.append(f"- Hedef fiyat: {p['hedef']['metin']}")
     if (p.get("izleme") or {}).get("son_ozet"):
         ek.append(f"- İzleme: {p['izleme']['son_ozet'].get('metin')}")
     q = p.get("sorular") or {}
@@ -330,6 +332,22 @@ def komut_sorular(a) -> int:
         print(json.dumps(r, ensure_ascii=False, indent=2))
     else:
         print(r["mesaj"])
+    return 0
+
+
+def komut_hedef(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.hedef_ayarla(a.sorgu, str(a.fiyat), str(a.puan or "")))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if not r["hedef"]:
+        print("Hedef fiyat kaldırıldı.")
+        return 0
+    p = json.loads(u.sonuc(a.sorgu))
+    print((p.get("hedef") or {}).get("metin") or "Hedef kaydedildi.")
+    for x in (p.get("hedef") or {}).get("eslesen") or []:
+        print(f"- {_tl(x['fiyat'])} · {x['puan']} puan · {x['baslik']}")
     return 0
 
 
@@ -492,6 +510,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--sorgu", default="")
     s.add_argument("--json", action="store_true")
     s.set_defaults(f=komut_sorular)
+
+    s = alt.add_parser("hedef", help="Hedef fiyat alarmı: altına inen iyi ilanları gösterir (0 kaldırır)")
+    s.add_argument("sorgu")
+    s.add_argument("fiyat")
+    s.add_argument("--puan", type=int, default=None)
+    s.set_defaults(f=komut_hedef)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")
