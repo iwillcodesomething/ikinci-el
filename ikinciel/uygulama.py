@@ -546,6 +546,14 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     alinan = {a["ilan_id"] for a in alimlar}
     if alinan:  # alınan ilan bir daha önerilmez (V14)
         ilanlar = [i for i in ilanlar if i["id"] not in alinan]
+    from . import kalkan as _kalkan
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(sorgu))
+    kalkan_kayit = []
+    if kalkanlar:  # yayından kalkmış ilan puanlamaya girmez (V19)
+        kalkan_kayit = [{"id": i["id"], "baslik": i.get("baslik"), "fiyat": i.get("fiyat"),
+                         "son_gorulme": (i.get("son_gorulme") or "")[:10], "neden": kalkanlar[i["id"]]}
+                        for i in ilanlar if i["id"] in kalkanlar]
+        ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
     from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     egilim = _egilim_guncelle(sorgu, sonuc)
@@ -581,6 +589,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "sifir_egilim": sifir_egilim,
         "nesil": nesil_notu,
         "sorular": sorular,
+        "kalkan": kalkan_kayit,
         "alimlar": [dict(a, tasarruf=_alim_tasarruf(a)) for a in alimlar
                     if _ist_anahtari(a.get("sorgu") or "") == _ist_anahtari(sorgu)],
         "sifir_zaman": sifir.get("zaman"),
@@ -1751,6 +1760,22 @@ def _ist_bul(aramalar: Dict, sorgu: str):
     if a in aramalar:
         return a
     return next((k for k in aramalar if _ist_anahtari(k) == a), None)
+
+
+def _taramalar(sorgu: str) -> List[Dict]:
+    """Aramanın şimdiki ve bir önceki taramasının sayaçları (V19: tam tarama ikisinden birinde olabilir)."""
+    try:
+        with open(_istatistik_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for bolum in ("aramalar", "onceki"):
+        d = veri.get(bolum) or {}
+        k = _ist_bul(d, sorgu)
+        if k and d.get(k):
+            out.append(d[k])
+    return out
 
 
 def tarama_istatistigi(sorgu: str, onceki: bool = False) -> Dict:

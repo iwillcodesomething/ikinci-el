@@ -2,6 +2,7 @@
 
 Her sürümün ayrıntısı docs/surumler/ altında; kararların gerekçesi docs/KARARLAR.md'de. Bu sayfa `python araclar/gunluk.py` ile üretilir.
 
+- **v2.1.0** · Yol haritası V19: yayından kalkmış ilanlar: Sitede artık olmayan ilanlar önerilmez. Bir taramada sitedeki bütün ilanlar görüldüyse orada olmayan ilanlar, ya da 21 günden uzun süredir hiçbir sayfada görülmeyenler "Yayından kalkmış" listesine ayrılır.
 - **v2.0.0** · Kararlı sürüm: İkinci el ilanlar arasında tek en iyi teklifi bulan Android uygulaması ve aynı motoru kullanan Claude skill'i. 1.0.0'dan (yalnızca skill) bu yana 1.x boyunca birikenler bu sürümde toplandı. Ayrıntı:…
 - **v1.25.0** · Yol haritası V17: tablet ve erişilebilirlik: Tablette (geniş ekran) sonuçlar iki sütun: solda öneri ve özet, sağda tüm ilanlar. Listeden bir ilana dokununca solda büyük kartı açılır.
 - **v1.24.0** · Yol haritası V16: kopya fotoğraf: Sonuç sayfasında zaten yüklenen küçük resimlerin adresleri kaydediliyor (ek istek yok). Aynı fotoğraf başka bir ilanda farklı fiyatla kullanılıyorsa güven satırında yazar ve şüphe puanı artar.

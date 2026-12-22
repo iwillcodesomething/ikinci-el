@@ -216,3 +216,36 @@ V1–V10 main'de (1.18.0). İkinci tur: önce telefondaki geri bildirimi hızlı
 - V16 (1.24.0): kopya fotoğraf, fotoğraf adresinden (ek istek yok). Telefonda: bir taramanın dışa aktarımında "gorseller" alanının dolu gelmesi.
 - V17 (1.25.0): tablet iki sütun ve erişilebilirlik. Tab S10+'ta (dikey ve yatay) ve telefonda büyük yazıyla denenmeli.
 - V18 (2.0.0): kararlı sürüm hazır (sürüm notu, değişiklik günlüğü, kabul denetimi). Yayın Ekrem'in onayıyla: birleştirme sonrası Actions → yayin.
+
+# V19 ve sonrası (2026-12-22)
+
+Ekrem: "olabildiğince iş yapsınlar", "beklemeden geliştirmeye devam etsinler". Yalnızca gerçekten değer katan fikirler; fikir biterse yol haritası biter. Kurallar aynı: her sürüm kendi dalında, yığılı taslak PR'da; birleştirme ve yayın Ekrem'in onayıyla.
+
+## V19 · Yayından kalkmış ilanları ayıklama (2.1.0)
+**Neden:** Depodaki eski ilan, sitede artık yoksa da öneri olabiliyordu; kullanıcı açınca "ilan yayında değil" görür.
+
+**Neler var:** Tam bir taramada (sitedeki bütün ilanlar görüldü, kullanıcı filtresi yok) görülmeyen ve fiyat aralığı içindeki ilan, ya da 21 günden uzun süredir görülmeyen ilan "yayından kalkmış" sayılır; puanlamaya girmez, ayrı listede gösterilir.
+
+**Kabul:** Eksik, filtreli ya da fiyat aralığı dışı taramada karar verilmez; saat dilimi farkı yanlış karar vermez.
+
+## V20 · Hedef fiyat alarmı (2.2.0)
+**Neden:** Kullanıcı çoğu zaman belli bir fiyatın altına inmesini bekler.
+
+**Neler var:** Aramaya hedef fiyat ve en düşük puan; tarama ya da izleme kontrolünde bu şartı sağlayan (kalkmamış, şüpheli olmayan) ilan çıkarsa sonuçta vurgulanır ve izleme bildiriminde yazar.
+
+**Kabul:** Şartı sağlamayan ilan alarm vermez; aynı ilan için alarm bir kez verilir.
+
+## V21 · "Ne kadara satarım" (2.3.0)
+**Neden:** Aynı veri, kullanıcının kendi ürününü satarken de işe yarar.
+
+**Neler var:** Ürün ve durumu (garanti, kutu, hasar, deklanşör/pil) girilince aynı grup ilanlarından hızlı satış, olağan ve sabırlı satış fiyatı; puan kuralları tersine çevrilmeden aynı maddelerle düzeltme. Kopyalanacak ilan metni taslağı (kişisel bilgi içermez).
+
+**Kabul:** Fiyatlar kıyas grubunun çeyrekleriyle tutarlı; az ilanda "veri az" denir.
+
+## V22 · İki modeli karşılaştırma (2.4.0)
+**Neden:** "A7C mi A7 III mü" gibi kararlar iki ayrı arama arasında gidip gelmeyi gerektiriyor.
+
+**Neler var:** İki aramanın en iyi teklifi, medyanı, ilan sayısı, sıfır fiyatı, eğilimi ve fiyat farkı yan yana; ağa gitmeden depodaki ilanlarla.
+
+**Kabul:** İki aramanın sonuçları tek başlarına çalıştırılanlarla aynı.
+
