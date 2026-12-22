@@ -209,13 +209,17 @@ async function ayarlarGoster(){const r=await cagir("ayarlar_ozeti");if(r.hata){b
    <div class="kr"><div class="ad">Aylık fırsat maliyeti<small>Taksitlerin bugünkü değeri bu oranla hesaplanır.</small></div><input id="aOran" type="number" step="0.5" min="0" max="20" value="${(a.aylik_oran*100).toFixed(1)}" style="width:5em"></div></div>
   <div class="kart"><div class="etiket">Veriler</div>
    <p class="kucuk">${k.ilan} kayıtlı ilan (${k.aciklamali} tanesinin açıklaması okunmuş) · ${k.favori} favori · ${k.arama} son arama · ${k.fiyat_ozeti} günlük fiyat kaydı. Her taramadan sonra İndirilenler/ikinci-el klasörüne yedek yazılır.</p>
-   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="ikincil" id="aGecmis">Arama geçmişini temizle</button><button class="ikincil" id="aFiyat">Fiyat eğilimi kayıtlarını sil</button><button class="ikincil" onclick="Motor.iceAktar()">Yedeği içe aktar</button><button class="ikincil" id="aIlan" style="color:var(--eksi)">Kayıtlı tüm ilanları sil</button></p></div>`;
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="ikincil" id="aGecmis">Arama geçmişini temizle</button><button class="ikincil" id="aFiyat">Fiyat eğilimi kayıtlarını sil</button><button class="ikincil" onclick="Motor.iceAktar()">Yedeği içe aktar</button><button class="ikincil" id="aIlan" style="color:var(--eksi)">Kayıtlı tüm ilanları sil</button></p></div>
+  <div class="kart"><div class="etiket">Sorun bildirimi</div>
+   <p class="kucuk">Bir şey ters giderse teşhis dosyası oluşturup gönderin. Dosyada sürüm, cihaz modeli, ayarlar, sayılar, tarama sayaçları, site olayları ve motor hataları vardır; ilan başlığı, açıklaması, ilan adresi ve satıcı bilgisi yazılmaz.</p>
+   <p><button class="ikincil" id="aTeshis">Teşhis dosyası oluştur</button></p></div>`;
   $("#aHiz").onchange=e=>Motor.tercihYaz(JSON.stringify({hiz:+e.target.value}));
   $("#aSaat").onchange=e=>Motor.tercihYaz(JSON.stringify({saatlik_sinir:e.target.checked}));
   $("#aOran").onchange=async e=>{const v=parseFloat(e.target.value);if(!isNaN(v))await cagir("ayar_kaydet",JSON.stringify({aylik_oran:v/100}))};
   $("#sonuc").querySelectorAll("[data-izl]").forEach(e=>e.onchange=async()=>{const r2=await cagir("izleme_ayarla",e.dataset.izl,e.value);if(!r2.hata&&Motor.izlemeZamanla)Motor.izlemeZamanla(JSON.stringify(r2.izlemeler||[]));ayarlarGoster()});
   $("#aGecmis").onclick=async()=>{if(confirm("Arama geçmişi temizlensin mi? Kayıtlı ilanlar silinmez.")){await cagir("arama_gecmisini_temizle");sonAramalar();ayarlarGoster()}};
   $("#aFiyat").onclick=async()=>{if(confirm("Fiyat eğilimi kayıtları silinsin mi? İlanlar ve favoriler kalır.")){await cagir("fiyat_hafizasini_sil");ayarlarGoster()}};
+  $("#aTeshis").onclick=()=>{if(window.Motor&&Motor.teshisOlustur)Motor.teshisOlustur()};
   $("#aIlan").onclick=async()=>{if(confirm("Kayıtlı tüm ilanlar silinsin mi? Okunmuş açıklamalar da silinir; yedek dosyası kalır.")){await cagir("kayitlari_sil");ayarlarGoster()}};
   window.scrollTo({top:0,behavior:"smooth"})}
 const YARDIM=`<div class="kart"><div class="etiket">Nasıl çalışır?</div>

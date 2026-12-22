@@ -228,3 +228,99 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
                      ("Öneri görülen ilanlar arasında kesin: okunmamış hiçbiri öneriyi geçemez. Sitenin toplam ilan "
                       "sayısı okunamadığı için tüm ilanların görüldüğü doğrulanamadı.")})
     return d
+
+
+# ---------------- Motor hataları ve teşhis dosyası (V11, K-71) ----------------
+EN_COK_HATA = 20
+
+
+def hata_kaydet(dizin: str, islev: str, hata: BaseException) -> None:
+    """Köprü çağrısında yakalanan hata: türü, işlev adı ve son altı çağrı yeri (dosya adı, satır, işlev). Hata
+    mesajı yazılmaz; mesaj ilan metninden parça taşıyabilir. Aynı yerdeki aynı hata tek kayıtta sayılır."""
+    import traceback
+    kareler = [f"{os.path.basename(k.filename)}:{k.lineno} {k.name}"
+               for k in traceback.extract_tb(hata.__traceback__)][-6:]
+    simdi = datetime.now().isoformat(timespec="seconds")
+    v = oku(dizin)
+    liste = v.setdefault("hatalar", [])
+    for x in liste:
+        if x.get("islev") == islev and x.get("tur") == type(hata).__name__ and x.get("yer", [])[-1:] == kareler[-1:]:
+            x["adet"] = int(x.get("adet") or 1) + 1
+            x["son"] = simdi
+            break
+    else:
+        liste.append({"zaman": simdi, "son": simdi, "islev": str(islev)[:60], "tur": type(hata).__name__,
+                      "yer": kareler, "adet": 1})
+    v["hatalar"] = liste[-EN_COK_HATA:]
+    _yaz(dizin, v)
+
+
+def adres_genel(adres: str) -> str:
+    """Teşhis için adresin genel hali: alan adı ve ilk yol parçası; ilan sayfası yalnızca "/ilan/…" olur
+    (ilan adresinin geri kalanı başlığı taşır)."""
+    from urllib.parse import urlparse
+    a = str(adres or "")
+    p = urlparse(a if "//" in a else "//" + a)
+    parca = [x for x in (p.path or "").split("/") if x]
+    if not parca:
+        return p.netloc
+    if parca[0] in ("ilan", "listing") or re.search(r"\d{6,}", parca[0]):
+        return f"{p.netloc}/{parca[0] if parca[0] in ('ilan', 'listing') else '…'}/…"
+    return f"{p.netloc}/{parca[0][:60]}" + ("/…" if len(parca) > 1 else "")
+
+
+YASAK_ANAHTARLAR = {"parca", "ipucu", "aciklama", "baslik", "satici", "telefon", "html", "metin", "url", "link",
+                    "adres_tam", "kayitlar", "diger_ilanlar", "foto", "fotolar", "resim", "kimden", "konum",
+                    "ilce", "il", "ozellikler", "sayfa_kumeleri", "sayfalama_baglantilari", "gorulen"}
+EN_UZUN_METIN = 300
+_TELEFON = re.compile(r"(?:\+?90[\s-]?|0)?5\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
+_SABIT = re.compile(r"(?:\+?90[\s-]?|0)[2-4]\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
+_EPOSTA = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+_ADRES = re.compile(r"(?:https?://)?(?:[\w-]+\.)+(?:com|net|org|tr|io)(?:\.tr)?(?:/[^\s\"']*)?", re.I)
+
+
+def teshis_temizle(veri):
+    """Teşhis verisinden ilan metni ve kişisel veri taşıyabilecek her şeyi çıkarır: yasak anahtarlar düşer,
+    adresler genelleşir, telefon/e-posta maskelenir, uzun metin kısaltılır."""
+    if isinstance(veri, dict):
+        return {k: teshis_temizle(v) for k, v in veri.items() if str(k).lower() not in YASAK_ANAHTARLAR}
+    if isinstance(veri, (list, tuple)):
+        return [teshis_temizle(x) for x in veri]
+    if isinstance(veri, str):
+        s = maskele(veri)
+        s = _ADRES.sub(lambda m: adres_genel(m.group(0)), s)
+        return s if len(s) <= EN_UZUN_METIN else s[:EN_UZUN_METIN] + "…"
+    return veri
+
+
+def teshis_denetle(veri, yasak_metinler=()) -> List[str]:
+    """Teşhis dosyası yazılmadan önceki son kontrol. Bulunan her sorun "yol: neden" olarak döner; boşsa geçti.
+    yasak_metinler: depodaki ilan başlıkları ve açıklama başları (dosyada geçmemeli)."""
+    sorunlar: List[str] = []
+    yasak = [y for y in (str(x).strip() for x in yasak_metinler) if len(y) >= 15]
+
+    def gez(x, yol):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if str(k).lower() in YASAK_ANAHTARLAR:
+                    sorunlar.append(f"{yol}.{k}: yasak alan")
+                gez(v, f"{yol}.{k}")
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                gez(v, f"{yol}[{i}]")
+        elif isinstance(x, str):
+            if len(x) > EN_UZUN_METIN + 1:
+                sorunlar.append(f"{yol}: uzun metin")
+            if _TELEFON.search(x) or _SABIT.search(x):
+                sorunlar.append(f"{yol}: telefon")
+            if _EPOSTA.search(x):
+                sorunlar.append(f"{yol}: e-posta")
+            if re.search(r"/(?:ilan|listing)/[\w%-]{3,}", x):
+                sorunlar.append(f"{yol}: ilan adresi")
+            for y in yasak:
+                if y in x:
+                    sorunlar.append(f"{yol}: ilan metni")
+                    break
+
+    gez(veri, "$")
+    return sorunlar

@@ -112,3 +112,5 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Widget özeti: boşken uyarı, izlenen arama önce, son bakılan yedek, marka araması yazılmaz | test_y8_widget | evet (widget görünümü) |
 | Ayarlar sayfası verisi; fiyat eğilimi kayıtları silinir, ilanlar kalır; karşılama bir kez | test_y9_ayarlar | evet (sayfa ve karşılama) |
 | 10.000 ilanda puanlama (O(n²) geri dönüşü yakalanır), önbellek sonucu değiştirmez; günlük bakım eski önbellek ve ziyaretleri siler | test_y10_performans | hayır |
+| Teşhis dosyası: sürüm, cihaz, sayaçlar, öz denetim, olaylar, hatalar; ilan başlığı/açıklaması/adresi, telefon, e-posta, HTML parçası yok; denetimden geçer | test_y11_teshis | evet (dosya oluşturma ve klasöre kaydetme) |
+| Motor hatası türü, işlevi ve yeriyle kaydedilir; mesajı yazılmaz | test_y11_teshis | hayır |

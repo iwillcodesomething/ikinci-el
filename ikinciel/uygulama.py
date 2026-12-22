@@ -8,6 +8,7 @@ import html as _html
 from datetime import datetime
 import json
 import os
+import sys
 import re
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
@@ -591,6 +592,135 @@ def fiyat_hafizasini_sil() -> str:
     finally:
         depo.kapat()
     return _json({"mesaj": "Fiyat eğilimi kayıtları silindi."})
+
+
+# ---------------- Teşhis dosyası ve hata kaydı (V11, K-71) ----------------
+def guvenli(islev: str, *arg):
+    """Kotlin'in bütün motor çağrıları buradan geçer: hata olursa türü ve yeri teşhise yazılır, sonra hata
+    aynen yükselir (Kotlin "Hata: …" gösterir)."""
+    f = globals().get(islev)
+    if islev.startswith("_") or islev == "guvenli" or not callable(f):
+        raise AttributeError(f"Bilinmeyen işlev: {islev}")
+    try:
+        return f(*arg)
+    except Exception as e:
+        try:
+            from . import denetim
+            if _AYAR.get("db"):
+                denetim.hata_kaydet(_dizin(), islev, e)
+        except Exception:
+            pass
+        raise
+
+
+TESHIS_ARAMA = 5  # teşhise girecek en son arama sayısı
+
+
+def _teshis_arama(q: str, ilanlar: List[Dict]) -> Dict:
+    ist = tarama_istatistigi(q, onceki=True)
+    tarama = {k: v for k, v in ist.items() if isinstance(v, (int, float, bool)) or
+              (isinstance(v, str) and len(v) < 200)}
+    sayfalar = ist.get("sayfalar") or []
+    tarama["sayfa_sayisi"] = len(sayfalar)
+    tarama["siralama_uygulanmadi"] = sum(1 for x in sayfalar if isinstance(x, dict) and x.get("siralama_uygulandi") is False)
+    tarama["gorulen_sayi"] = len(ist.get("gorulen") or []) if not isinstance(ist.get("gorulen"), int) else ist["gorulen"]
+    d = {"sorgu": q, "tarama": tarama}
+    try:
+        s = _olasi_duzelt(teklif.degerlendir(ilanlar, q, kriterler=_kriterler(q)))
+    except Exception as e:  # teşhis hiçbir zaman hatadan dolayı eksik çıkmasın
+        d["hesap_hatasi"] = type(e).__name__
+        return d
+    o = s.get("oneri") or {}
+    d.update({"kategori": s.get("kategori"), "uygun_ilan": len(s.get("liste") or []),
+              "kesin_degil": bool(s.get("kesin_degil")), "marka_sorgusu": bool(s.get("marka_sorgusu")),
+              "olasi_birinci_okunmadi": len(s.get("olasi_birinci_okunmadi") or []),
+              "okunamayan": len(s.get("okunamayan") or []),
+              "oneri": {"puan": o.get("puan"), "fiyat": o.get("fiyat"), "grup": o.get("grup"),
+                        "aciklama_var": bool(o.get("aciklama_var")), "guven": (o.get("guven") or {}).get("seviye")}
+              if o else None})
+    from . import denetim
+    d["oz_denetim"] = [{"seviye": x.get("seviye"), "kod": x.get("kod"), "not": x.get("metin")}
+                       for x in denetim.oz_denetim(s, dict(ist), None, denetim.oku(_dizin()))]
+    return d
+
+
+def teshis_dosyasi(cihaz_json: str = "") -> str:
+    """Sorun bildirmek için küçük dosya: sürüm, cihaz, ayarlar, sayılar, son aramaların tarama sayaçları ve öz
+    denetimi, tarayıcı olayları, ayrıştırma uyarılarının yapı ipuçları, motor hataları. İlan başlığı, açıklaması,
+    ilan adresi, satıcı bilgisi ve HTML parçası yazılmaz; dosya yazılmadan önce denetlenir (V11, K-71)."""
+    from . import __version__, denetim
+    try:
+        cihaz = json.loads(cihaz_json) if cihaz_json else {}
+        cihaz = cihaz if isinstance(cihaz, dict) else {}
+    except ValueError:
+        cihaz = {}
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+        tablolar = {t: depo.db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                    for t in ("ilanlar", "fiyat_gecmisi", "foto_ozetleri", "ziyaretler", "fiyat_ozeti", "favoriler")}
+        tablolar["aciklamali"] = depo.db.execute(
+            "SELECT COUNT(*) FROM ilanlar WHERE aciklama IS NOT NULL AND aciklama != ''").fetchone()[0]
+    finally:
+        depo.kapat()
+    kaynaklar: Dict[str, int] = {}
+    for i in ilanlar:
+        kaynaklar[i.get("kaynak") or "?"] = kaynaklar.get(i.get("kaynak") or "?", 0) + 1
+    t = denetim.oku(_dizin())
+    olaylar = [{"zaman": o.get("zaman"), "tur": o.get("tur"), "mesaj": o.get("mesaj"),
+                "yer": denetim.adres_genel(o.get("adres") or "")} for o in t.get("olaylar") or []]
+    ayristirma = [{"zaman": a.get("zaman"), "tur": a.get("tur"), "neden": a.get("neden"),
+                   "yer": denetim.adres_genel(a.get("adres") or ""), "html_boyu": a.get("html_boyu"),
+                   "siniflar": a.get("siniflar")} for a in t.get("ayristirma") or []]
+    try:
+        db_boyu = os.path.getsize(_AYAR["db"])
+    except OSError:
+        db_boyu = None
+    onbellek = len(os.listdir(_AYAR["onbellek"])) if _AYAR.get("onbellek") and os.path.isdir(_AYAR["onbellek"]) else 0
+    try:
+        with open(os.path.join(_dizin(), "bakim.txt"), encoding="utf-8") as f:
+            son_bakim = f.read().strip()[:25]
+    except OSError:
+        son_bakim = None
+    veri = {
+        "tur": "ikinci-el-teshis", "olusturma": datetime.now().isoformat(timespec="seconds"),
+        "uygulama_surumu": __version__, "motor_surumu": teklif.MOTOR_SURUMU,
+        "python": sys.version.split()[0], "cihaz": cihaz,
+        "ayar": json.loads(ayar_oku()),
+        "kayit": {**tablolar, "kaynaklar": kaynaklar, "veritabani_bayt": db_boyu, "onbellek_dosyasi": onbellek,
+                  "son_bakim": son_bakim},
+        "izlemeler": [{"sorgu": z.get("sorgu"), "saat": z.get("saat"), "son_kontrol": z.get("son_kontrol")}
+                      for z in _izleme_listesi(_izleme_oku())],
+        "aramalar": [_teshis_arama(q, ilanlar) for q in json.loads(son_aramalar())[:TESHIS_ARAMA]],
+        "olaylar": olaylar, "ayristirma_uyarilari": ayristirma, "hatalar": t.get("hatalar") or [],
+    }
+    veri = denetim.teshis_temizle(veri)
+    yasak = []
+    for i in ilanlar:
+        yasak.append((i.get("baslik") or "")[:60])
+        yasak.append((i.get("aciklama") or "")[:40])
+    sorunlar = denetim.teshis_denetle(veri, yasak)
+    if sorunlar:  # temizlemeden geçen bir şey kaldıysa o değer çıkarılır, dosya yine yazılır
+        veri = _teshis_cikar(veri, set(x.split(":")[0] for x in sorunlar))
+        sorunlar = denetim.teshis_denetle(veri, yasak)
+    veri["denetim"] = {"sonuc": "geçti" if not sorunlar else "sorunlu", "sorun": len(sorunlar)}
+    dizin = os.path.join(_dizin(), "disa")
+    os.makedirs(dizin, exist_ok=True)
+    yol = os.path.join(dizin, f"ikinci-el-teshis-{datetime.now().strftime('%Y%m%d-%H%M')}.json")
+    with open(yol, "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=1)
+    return _json({"dosyalar": [yol], "denetim": veri["denetim"]["sonuc"]})
+
+
+def _teshis_cikar(veri, yollar: set, yol: str = "$"):
+    """Denetimde sorunlu çıkan değerleri "[çıkarıldı]" yapar (yasak alanlar zaten temizlemede düşmüştür)."""
+    if yol in yollar:
+        return "[çıkarıldı]"
+    if isinstance(veri, dict):
+        return {k: _teshis_cikar(v, yollar, f"{yol}.{k}") for k, v in veri.items()}
+    if isinstance(veri, list):
+        return [_teshis_cikar(v, yollar, f"{yol}[{i}]") for i, v in enumerate(veri)]
+    return veri
 
 
 # ---------------- Ana ekran widget'ı (V8, K-68) ----------------

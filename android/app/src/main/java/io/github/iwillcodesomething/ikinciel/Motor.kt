@@ -29,7 +29,7 @@ object Motor {
         val app = ctx.applicationContext
         isci.execute {
             val metin = try {
-                modul(app).callAttr(islev, *arg).toString()
+                modul(app).callAttr("guvenli", islev, *arg).toString() // hata olursa teşhise yazılır (V11)
             } catch (e: Throwable) {
                 org.json.JSONObject().put("hata", "Hata: " + (e.message ?: e.toString())).toString()
             }
