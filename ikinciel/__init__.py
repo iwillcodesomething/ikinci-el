@@ -1,3 +1,3 @@
 """ikinci-el: Türkiye ikinci el ilanlarını toplayan ve analiz eden skill."""
 
-__version__ = "2.2.0"
+__version__ = "2.4.0"
