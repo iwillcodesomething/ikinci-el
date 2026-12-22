@@ -177,7 +177,7 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     h+=izlemeKart(p);
     const ust=h;h="";kartHaritasi={};s.liste.forEach(k=>kartHaritasi[k.id]=k);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar (${kac(s.kategori_adi||"")}): ${s.kategori==="fotograf"||s.kategori==="genel"?"önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)":"önce öneri, sonra puana göre; fiyat aynı yapılandırmadaki ilanlarla kıyaslanır"}</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
-    h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
+    h+=`<p style="text-align:center;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="ikincil" onclick="modelKarsilastirSor()">Başka modelle karşılaştır</button><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
     if(p.kalkan&&p.kalkan.length)h+=`<details class="kart"><summary>Yayından kalkmış ${p.kalkan.length} ilan (önerilmez)</summary><ul class="maddeler">${p.kalkan.map(e=>`<li><span class="genis">${kac(e.baslik||"")} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`;
     if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`;
     // V17 (K-77): geniş ekranda solda öneri ve özet (seçili ilan üstte), sağda tüm ilanlar; telefonda alt alta
@@ -238,6 +238,23 @@ async function hedefKaydet(){if(!aktif)return;const v=$("#hedefFiyat").value.tri
   bilgi(r.hedef?"Hedef fiyat kaydedildi.":"Hedef fiyat kaldırıldı.");goster(await cagir("sonuc",aktif),true)}
 function hedefKart(p){const h=p.hedef;if(!h||!h.eslesen||!h.eslesen.length)return"";
   return `<div class="kart oneri"><div class="etiket">Hedef fiyatın altında</div><p class="bas">${kac(h.metin)}</p><ul class="maddeler">${h.eslesen.slice(0,5).map(x=>`<li><span class="genis">${kac(x.baslik||"")}${h.yeni&&h.yeni.includes(x.id)?' <span class="rozet ok">yeni</span>':""}</span><span class="kucuk">${tl(x.fiyat)} · ${x.puan} puan</span></li>`).join("")}</ul></div>`}
+// ---------------- İki modeli karşılaştırma (V22, K-82) ----------------
+async function modelKarsilastirSor(){if(!aktif)return;const q=prompt(`"${aktif}" hangi ürünle karşılaştırılsın?`,"");if(!q||!q.trim())return;
+  const r=await cagir("modelleri_karsilastir",aktif,q.trim());if(r.hata){bilgi(r.hata);return}
+  const m=r.modeller,h=(ad,f)=>`<tr><td class="kucuk">${ad}</td>${m.map(x=>`<td>${f(x)}</td>`).join("")}</tr>`;
+  const o=x=>x.oneri;const t=`<div class="kart oneri" id="modelKiyas"><div class="etiket">Karşılaştırma</div>
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th></th>${m.map(x=>`<th style="text-align:left">${kac(x.sorgu)}</th>`).join("")}</tr>
+   ${h("En iyi teklif",x=>o(x)?`<b>${tl(o(x).fiyat)}</b><br><span class="kucuk">${o(x).puan} puan · ${kac(o(x).baslik||"")}</span>`:"—")}
+   ${h("Önerilen teklif",x=>o(x)&&o(x).teklif&&o(x).teklif.durum==="oner"?`${tl(o(x).teklif.alt)} – ${tl(o(x).teklif.ust)}`:"—")}
+   ${h("Garanti",x=>o(x)&&o(x).garanti?kac(o(x).garanti):"—")}
+   ${h("Güven",x=>o(x)&&o(x).guven?kac(o(x).guven):"—")}
+   ${h("Medyan",x=>x.medyan?tl(x.medyan):"—")}
+   ${h("İlan sayısı",x=>x.ilan_sayisi)}
+   ${h("En iyi sıfır",x=>x.sifir?tl(x.sifir):"—")}
+   ${h("Eğilim",x=>x.egilim?`<span class="kucuk">${kac(x.egilim)}</span>`:"—")}</table></div>
+   ${r.ozet.map(z=>`<p class="kucuk">${kac(z)}</p>`).join("")}
+   <p style="display:flex;gap:8px;flex-wrap:wrap">${m.map(x=>`<button class="ikincil" onclick="ara(${kac(JSON.stringify(x.sorgu))})">${kac(x.sorgu)} sonucunu aç</button>`).join("")}</p></div>`;
+  const eski=document.getElementById("modelKiyas");if(eski)eski.remove();const d=document.createElement("div");d.innerHTML=t;$("#sonuc").prepend(...d.children);window.scrollTo({top:0,behavior:"smooth"})}
 // ---------------- Ne kadara satarım (V21, K-81) ----------------
 function satGoster(){$("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Ne kadara satarım?</div>
   <p class="kucuk">Kayıtlı ilanlardan, ürününüzün durumuna göre satış fiyatı önerir. Önce aynı ürünü aratıp sahibinden'de birkaç sayfa açın.</p>
