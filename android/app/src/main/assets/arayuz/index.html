@@ -48,19 +48,30 @@ textarea{width:100%;min-height:110px;border:1px solid var(--cizgi);border-radius
 .kr select,.kr input{font:inherit;padding:5px 6px;border-radius:8px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--yazi);max-width:52%}
 .kr .ad{flex:1}.kr .ad small{display:block;color:var(--ikincil)}
 a{color:var(--vurgu)}
+/* V17 (K-77): dokunma alanları en az 48 dp, odak görünür, geniş ekranda iki sütun */
+button,.kr select,.kr input[type=number]{min-height:48px}.cip{min-height:48px;display:inline-flex;align-items:center;padding:0 14px;cursor:pointer}
+.cip .sil{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:48px;margin-left:2px}
+details summary{min-height:44px;display:flex;align-items:center}
+:focus-visible{outline:3px solid var(--uyari);outline-offset:2px}
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (min-width:600px){main{max-width:1280px;padding:18px 22px 80px}
+ .iki{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+ .iki>.sol{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;padding-right:4px}
+ .iki .liste .kart{cursor:pointer}.iki .liste .kart.secili{outline:3px solid var(--vurgu)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main>
   <h1>İkinci <span>El</span></h1>
-  <form class="arama" id="form"><input id="q" placeholder="Ne arıyorsunuz? ör. Galaxy Tab S10+" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>
+  <form class="arama" id="form" role="search"><input id="q" aria-label="Aranacak ürün" placeholder="Ne arıyorsunuz? ör. Galaxy Tab S10+" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>
   <div class="cipler" id="son"></div>
   <details class="kart" id="kriterPanel" style="display:none"><summary>Benim için önemli <span class="kucuk">(isteğe bağlı)</span></summary><div id="kriterler"></div></details>
   <div class="yukleniyor" id="yuk"></div>
   <div id="sonuc"></div>
   <details class="kart" id="yapistir"><summary>İlan metni yapıştırarak ekle</summary>
     <p class="kucuk">Başlık, fiyat ve açıklamayı yapıştırın. Birden çok ilanı --- satırıyla ayırabilirsiniz.</p>
-    <textarea id="metin"></textarea><p><button class="ikincil" id="ekleBtn">Ekle ve puanla</button></p></details>
+    <textarea id="metin" aria-label="İlan metni"></textarea><p><button class="ikincil" id="ekleBtn">Ekle ve puanla</button></p></details>
   <p class="kucuk" style="text-align:center;margin-top:28px">Satıcı adı, telefonu ve profil bilgisi kaydedilmez. Bot koruması aşılmaz.<br>
   <a href="#" id="ayarBtn">Ayarlar</a> · <a href="#" id="yardimBtn">Yardım</a> · <a href="#" id="favBtn">Favoriler</a> · <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
 </main>
@@ -74,7 +85,7 @@ function cagir(islev,...arg){return new Promise(r=>{const id="c"+(++sira);bekley
 window.cevap=(id,metin)=>{const r=bekleyen[id];delete bekleyen[id];let v;try{v=JSON.parse(metin)}catch(e){v={hata:metin}}r&&r(v)};
 function yukleniyor(v){$("#yuk").style.display=v?"block":"none"}
 function puanRengi(p){return p>=65?"var(--arti)":p>=45?"var(--uyari)":"var(--eksi)"}
-function halka(p){return `<div class="halka" style="--p:${p};--renk:${puanRengi(p)}"><b>${p}</b></div>`}
+function halka(p){return `<div class="halka" role="img" aria-label="Puan ${p} / 100" style="--p:${p};--renk:${puanRengi(p)}"><b aria-hidden="true">${p}</b></div>`}
 function maddeler(ms,sinir){let l=[...ms].sort((a,b)=>Math.abs(b.puan)-Math.abs(a.puan));if(sinir)l=l.filter(m=>m.puan).slice(0,sinir);
   return `<ul class="maddeler">${l.map(m=>`<li><span class="p ${m.puan>0?"a":m.puan<0?"e":"n"}">${m.puan>0?"+":m.puan<0?"−":"·"}${m.puan?Math.abs(m.puan):""}</span><span>${kac(m.metin)}</span></li>`).join("")}</ul>`}
 function farkRozet(k){if(k.fiyat_farki==null)return"";const f=k.fiyat_farki;return `<span class="rozet ${f<=-3?"ok":f>=5?"kt":""}">${f<0?"%"+(-f)+" ucuz":f>0?"%"+f+" pahalı":"ortalama"}</span>`}
@@ -123,7 +134,7 @@ function sifirKart(p){const z=p.sifir;if(!z)return"";if(!z.en_iyi)return z.neden
   ${p.sifir_egilim&&p.sifir_egilim.durum==="tamam"?`<p class="kucuk" style="margin:6px 0 0">${kac(p.sifir_egilim.metin)}${p.sifir_egilim.fark_metni?" "+kac(p.sifir_egilim.fark_metni):""}</p>`:""}
   <details><summary>Taksitler ve diğer teklifler (${z.teklif_sayisi})</summary><p class="kucuk">${plan(e)}</p>
   <ul class="maddeler">${(z.ilk_teklifler||[]).map(t=>`<li><span class="genis">${kac(t.satici)} · ${tl(t.toplam_pesin)}</span><span class="kucuk">${tl(t.etkin_maliyet)} (${kac(t.en_iyi_odeme)})</span></li>`).join("")}</ul>
-  <p class="kucuk">Varsayımlar: aylık fırsat maliyeti %<input id="oran" type="number" step="0.5" min="0" max="20" value="${(z.varsayimlar.aylik_oran*100).toFixed(1)}" style="width:4.5em">,
+  <p class="kucuk">Varsayımlar: aylık fırsat maliyeti %<input id="oran" aria-label="Aylık fırsat maliyeti yüzdesi" type="number" step="0.5" min="0" max="20" value="${(z.varsayimlar.aylik_oran*100).toFixed(1)}" style="width:4.5em">,
   eksik her garanti ayı yeni fiyatın %${(z.varsayimlar.garanti_ay_degeri*100).toFixed(1)}'i, sıfır marjı %${(z.varsayimlar.sifir_marji*100).toFixed(0)}.
   <button class="ikincil" onclick="oranKaydet()">Kaydet</button></p></details></div>`}
 function denetimKart(d){if(!d||!d.length)return"";const r={uyari:"var(--uyari)",tamam:"var(--arti)",bilgi:"var(--ikincil,#888)"};
@@ -134,9 +145,9 @@ async function kriterYukle(q){const t=await cagir("kriter_tanimlari",q);if(t.hat
   const s=t.secimler||{};$("#kriterPanel").style.display="block";
   $("#kriterler").innerHTML=`<p class="kucuk">${kac(t.kategori_adi)} için. Seçmezseniz olağan puanlama kullanılır. "Kabul etmem" o ilanları eler, "Önemli değil" o eksiyi yok sayar.</p>`+
   t.tanimlar.map(d=>{const v=s[d.id];let g;
-    if(d.tur==="uc_durum")g=`<select data-k="${d.id}">${["varsayilan",...d.secenekler.filter(x=>x!=="varsayilan")].map(o=>`<option value="${o}" ${(v||"varsayilan")===o?"selected":""}>${KR_ADI[o]||o}</option>`).join("")}</select>`;
-    else if(d.tur==="sayi")g=`<input data-k="${d.id}" type="number" inputmode="numeric" placeholder="${kac(d.birim)}" value="${v??""}">`;
-    else g=`<input data-k="${d.id}" placeholder="${kac(d.ipucu||"")}" value="${kac(v??"")}">`;
+    if(d.tur==="uc_durum")g=`<select data-k="${d.id}" aria-label="${kac(d.ad||d.id)}">${["varsayilan",...d.secenekler.filter(x=>x!=="varsayilan")].map(o=>`<option value="${o}" ${(v||"varsayilan")===o?"selected":""}>${KR_ADI[o]||o}</option>`).join("")}</select>`;
+    else if(d.tur==="sayi")g=`<input data-k="${d.id}" aria-label="${kac(d.ad||d.id)}" type="number" inputmode="numeric" placeholder="${kac(d.birim)}" value="${v??""}">`;
+    else g=`<input data-k="${d.id}" aria-label="${kac(d.ad||d.id)}" placeholder="${kac(d.ipucu||"")}" value="${kac(v??"")}">`;
     return `<div class="kr"><div class="ad">${kac(d.ad)}${d.aciklama?`<small>${kac(d.aciklama)}</small>`:""}</div>${g}</div>`}).join("")+
   `<p style="text-align:right;margin:10px 0 0"><button class="ikincil" onclick="kriterSifirla()">Hepsini kaldır</button></p>`;
   $("#kriterler").querySelectorAll("[data-k]").forEach(e=>e.onchange=kriterKaydet)}
@@ -164,9 +175,12 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
     h+=egilimKart(p.egilim);
     if(p.nesil)h+=`<div class="kart kucuk"><b>Yeni nesil:</b> ${kac(p.nesil.metin)}</div>`;
     h+=izlemeKart(p);
+    const ust=h;h="";kartHaritasi={};s.liste.forEach(k=>kartHaritasi[k.id]=k);
     h+=dagilim(s);h+=`<div class="kucuk" style="margin:16px 4px 0">Tüm ilanlar (${kac(s.kategori_adi||"")}): ${s.kategori==="fotograf"||s.kategori==="genel"?"önce öneri, sonra gövdeler, kit lensli setler ve ek lensli setler (her grup kendi içinde puana göre)":"önce öneri, sonra puana göre; fiyat aynı yapılandırmadaki ilanlarla kıyaslanır"}</div><div class="liste">${s.liste.map(k=>ilanKart(k,k.id===(s.oneri&&s.oneri.id)?"Öneri":"")).join("")}</div>`;
     h+=`<p style="text-align:center"><button class="ikincil" onclick="Motor.disaAktar(${kac(JSON.stringify(p.sorgu))})">Sonucu dışa aktar (JSON + CSV)</button></p>`;
-    if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`}
+    if(s.elenen.length)h+=`<details class="kart"><summary>Elenen ${s.elenen.length} ilan</summary><ul class="maddeler">${s.elenen.map(e=>`<li><span class="genis">${kac(e.baslik)} · ${tl(e.fiyat)}</span><span class="kucuk">${kac(e.neden)}</span></li>`).join("")}</ul></details>`;
+    // V17 (K-77): geniş ekranda solda öneri ve özet (seçili ilan üstte), sağda tüm ilanlar; telefonda alt alta
+    h=`<div class="iki"><div class="sol"><div id="secili" aria-live="polite"></div>${ust}</div><div class="sag">${h}</div></div>`}
   $("#sonuc").innerHTML=h;
   if(p.vurgula){const e=document.getElementById("k-"+p.vurgula);if(e){e.classList.add("vurgulu");e.scrollIntoView({behavior:"smooth",block:"center"})}}
   sonAramalar()}
@@ -212,7 +226,7 @@ async function favorilerGoster(){const r=await cagir("favoriler_listesi");const 
   $("#sonuc").innerHTML=alim+`<div class="kart"><div class="etiket">Favoriler (${l.length})</div>${l.length?`<ul class="maddeler">${l.map(f=>`<li><span class="genis"><b>${kac(f.baslik)}</b><br><span class="kucuk">${tl(f.fiyat)}${f.degisim_yuzde?` · eklediğinizden beri %${Math.abs(f.degisim_yuzde)} ${f.degisim_yuzde<0?"düştü":"arttı"}`:""} · ${kac(f.sorgu||"")} · son görülme ${kac(f.son_gorulme)}</span></span>
     <span style="display:flex;gap:6px">${f.url?`<button class="ikincil" onclick="Motor.ac(${kac(JSON.stringify(f.url))})">Aç</button>`:""}<button class="ikincil" onclick="sorularGoster(${kac(JSON.stringify(f.id))})">Sorular</button><button class="ikincil" data-favsil="${kac(f.id)}">Kaldır</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz favori yok. İlan kartlarındaki "☆ Favoriye ekle" ile ekleyebilirsiniz.</p>`}</div>`}
 function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
-  return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" onchange="izlemeAyarla(this.value)">${sec}</select></div>
+  return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" aria-label="İzleme hatırlatma sıklığı" onchange="izlemeAyarla(this.value)">${sec}</select></div>
   ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}</div>`}
 async function izlemeAyarla(saat){if(!aktif)return;const r=await cagir("izleme_ayarla",aktif,saat);if(r.hata){bilgi(r.hata);return}
   if(window.Motor&&Motor.izlemeZamanla)Motor.izlemeZamanla(JSON.stringify(r.izlemeler||[]));goster(await cagir("sonuc",aktif),true)}
@@ -222,14 +236,14 @@ async function izlemeSimdi(){const r=await cagir("izlemeler");const z=(r.izlemel
 const HIZ_ADI=["Yavaş: 10 sn aralık, 30 sayfa (önerilen)","Orta: 6 sn aralık, 50 sayfa","Hızlı: 4 sn aralık, 80 sayfa"];
 async function ayarlarGoster(){const r=await cagir("ayarlar_ozeti");if(r.hata){bilgi(r.hata);return}
   const t=window.Motor&&Motor.tercihOku?JSON.parse(Motor.tercihOku()):{hiz:0,saatlik_sinir:false,bildirim_izni:true};const a=r.ayar,k=r.kayit;
-  const izl=r.izlemeler.length?r.izlemeler.map(z=>`<div class="kr"><div class="ad">${kac(z.sorgu)}<small>${z.son_kontrol?"son kontrol "+kac(z.son_kontrol.replace("T"," ")):"henüz kontrol yok"}</small></div><select data-izl="${kac(z.sorgu)}">${[0,6,12,24].map(x=>`<option value="${x}" ${z.saat===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("")}</select></div>`).join(""):`<p class="kucuk">İzlenen arama yok. Bir aramanın sonuç ekranındaki "Aramayı izle" ile ekleyebilirsiniz.</p>`;
+  const izl=r.izlemeler.length?r.izlemeler.map(z=>`<div class="kr"><div class="ad">${kac(z.sorgu)}<small>${z.son_kontrol?"son kontrol "+kac(z.son_kontrol.replace("T"," ")):"henüz kontrol yok"}</small></div><select data-izl="${kac(z.sorgu)}" aria-label="${kac(z.sorgu)} izleme sıklığı">${[0,6,12,24].map(x=>`<option value="${x}" ${z.saat===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("")}</select></div>`).join(""):`<p class="kucuk">İzlenen arama yok. Bir aramanın sonuç ekranındaki "Aramayı izle" ile ekleyebilirsiniz.</p>`;
   $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Otomatik gezme</div>
-   <div class="kr"><div class="ad">Hız<small>Otomatik gezme açılırken önce bu seçili gelir.</small></div><select id="aHiz">${HIZ_ADI.map((x,i)=>`<option value="${i}" ${t.hiz===i?"selected":""}>${x}</option>`).join("")}</select></div>
-   <div class="kr"><div class="ad">Saatlik sınır<small>Site başına saatte en çok 60 sayfa. Açmak engel riskini azaltır.</small></div><input type="checkbox" id="aSaat" ${t.saatlik_sinir?"checked":""} style="width:22px;height:22px"></div>
+   <div class="kr"><div class="ad">Hız<small>Otomatik gezme açılırken önce bu seçili gelir.</small></div><select id="aHiz" aria-label="Otomatik gezme hızı">${HIZ_ADI.map((x,i)=>`<option value="${i}" ${t.hiz===i?"selected":""}>${x}</option>`).join("")}</select></div>
+   <div class="kr"><div class="ad">Saatlik sınır<small>Site başına saatte en çok 60 sayfa. Açmak engel riskini azaltır.</small></div><input type="checkbox" id="aSaat" aria-label="Saatlik sınır" ${t.saatlik_sinir?"checked":""} style="width:22px;height:22px"></div>
    <p class="kucuk">Doğrulama ya da 403/429 görülünce otomatik gezme her zaman durur ve bir süre yeniden başlamaz.</p></div>
   <div class="kart"><div class="etiket">İzlenen aramalar</div>${izl}${t.bildirim_izni?"":`<p class="kucuk uyari" style="padding:8px;border-radius:10px">Bildirim izni kapalı; izleme hatırlatmaları gelmez. <button class="ikincil" onclick="Motor.bildirimIzniIste()">İzin ver</button></p>`}</div>
   <div class="kart"><div class="etiket">Sıfırla karşılaştırma</div>
-   <div class="kr"><div class="ad">Aylık fırsat maliyeti<small>Taksitlerin bugünkü değeri bu oranla hesaplanır.</small></div><input id="aOran" type="number" step="0.5" min="0" max="20" value="${(a.aylik_oran*100).toFixed(1)}" style="width:5em"></div></div>
+   <div class="kr"><div class="ad">Aylık fırsat maliyeti<small>Taksitlerin bugünkü değeri bu oranla hesaplanır.</small></div><input id="aOran" aria-label="Aylık fırsat maliyeti yüzdesi" type="number" step="0.5" min="0" max="20" value="${(a.aylik_oran*100).toFixed(1)}" style="width:5em"></div></div>
   <div class="kart"><div class="etiket">Veriler</div>
    <p class="kucuk">${k.ilan} kayıtlı ilan (${k.aciklamali} tanesinin açıklaması okunmuş) · ${k.favori} favori · ${k.arama} son arama · ${k.fiyat_ozeti} günlük fiyat kaydı. Her taramadan sonra İndirilenler/ikinci-el klasörüne yedek yazılır.</p>
    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="ikincil" id="aGecmis">Arama geçmişini temizle</button><button class="ikincil" id="aFiyat">Fiyat eğilimi kayıtlarını sil</button><button class="ikincil" onclick="Motor.iceAktar()">Yedeği içe aktar</button><button class="ikincil" id="aIlan" style="color:var(--eksi)">Kayıtlı tüm ilanları sil</button></p></div>
@@ -271,7 +285,17 @@ $("#son").onclick=async e=>{const d=e.target.dataset||{};
   if(d.q)ara(d.q)};
 $("#son").addEventListener("contextmenu",async e=>{const q=e.target.dataset&&e.target.dataset.q;if(!q)return;e.preventDefault();
   if(confirm(`"${q}" geçmişten silinsin mi?`)){await cagir("aramayi_sil",q);sonAramalar()}});
+let kartHaritasi={};
+const genisEkran=()=>window.matchMedia("(min-width:600px)").matches;
+function seciliGoster(id){const k=kartHaritasi[id];const y=document.getElementById("secili");if(!k||!y)return;
+  document.querySelectorAll(".liste .kart.secili").forEach(x=>x.classList.remove("secili"));
+  const kk=document.querySelector(`.liste [id="k-${CSS.escape(id)}"]`);if(kk)kk.classList.add("secili");
+  y.innerHTML=ilanKart(k,"Seçili ilan","oneri").replace('<div class="etiket">','<p style="margin:0 0 6px;text-align:right"><button class="ikincil" onclick="seciliKapat()" aria-label="Seçili ilanı kapat">Kapat</button></p><div class="etiket">');
+  const sol=y.closest(".sol");if(sol)sol.scrollTo({top:0,behavior:"smooth"})}
+function seciliKapat(){const y=document.getElementById("secili");if(y)y.innerHTML="";document.querySelectorAll(".liste .kart.secili").forEach(x=>x.classList.remove("secili"))}
 $("#sonuc").addEventListener("click",async e=>{const t=e.target;if(t.dataset&&t.dataset.fav){favoriDegistir(t);return}
+  if(genisEkran()&&t.closest&&!t.closest("button,a,summary,details,input,select,label")){const kk=t.closest(".liste .kart");
+    if(kk&&kk.id&&kk.id.startsWith("k-")){seciliGoster(kk.id.slice(2));return}}
   if(t.dataset&&t.dataset.favsil){await cagir("favori_degistir",t.dataset.favsil,"");favorilerGoster();return}
   const li=t.closest&&t.closest("li.model");if(li&&li.dataset.q)modelSec(li.dataset.q)});
 $("#favBtn").onclick=e=>{e.preventDefault();favorilerGoster()};

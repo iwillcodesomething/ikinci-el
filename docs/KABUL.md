@@ -119,3 +119,44 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Teslim kontrol listesi kategoriye göre, işaretler saklanır; "Aldım" tasarrufu o günkü medyan ve sıfıra göre, alınan ilan önerilmez, yedekte taşınır | test_y14_teslim | evet (liste, Aldım penceresi, Aldıklarım) |
 | Araç: yıl, km, Tramer, boya/değişen, ağır hasar ayrıştırılır; ağır hasar elenir, yüksek Tramer öneriden düşer, km düzeltmesi ±6; kıyas aynı yıl | test_y15_arac | evet (gerçek sahibinden vasıta sayfası gerekli) |
 | Aynı fotoğraf (farklı boyut adresi) farklı fiyatlı iki ilanda işaretlenir; mağazanın kendi ilanları ve yeniden açılan ilan sayılmaz; yer tutucu atılır; ek istek yok | test_y16_foto | evet (gerçek sahibinden küçük resim adresleri) |
+| 600 dp üstünde iki sütun ve seçili ilan paneli; döndürmede sayfa korunur; yazı ölçeğine uyum; 48 dp dokunma alanı; etiketsiz düğme ve giriş yok | test_y17_erisilebilirlik | evet (Tab S10+ dikey/yatay, TalkBack, büyük yazı) |
+| Kararlı sürüm: sürüm notu var, değişiklik günlüğü güncel, kabul listesindeki test dosyaları var, karar numaraları tekil | test_y18_kararli | hayır |
+
+## Telefonda doğrulanacaklar (2.0.0 denetimi, 2026-12-22)
+
+Otomatik testleri geçen ama gerçek sitede ya da telefonda henüz denenmemiş maddeler. Telefon denemesinden gelen her hata regresyon testiyle ara sürüm olur.
+
+1. Liste sayfaları 50'lik ve fiyata göre artan açılır
+2. Site aynı sayfayı tekrar gösterirse "liste bitti" denmez; sayfalama hatası yazılır, durulur
+3. Sitenin toplam ilan sayısı okunur; görülen tekil ilan bundan azsa öneri "kesin değil"
+4. Site sıralamayı uygulamazsa erken durma kapanır, en çok 10 sayfa okunur
+5. Elle gezerken kaydırınca yeni yüklenen ilanlar okunur
+6. Üst sınırı öneriyi geçebilen ilanlar "olası birinci" listesindedir ve sırayla açılır
+7. "Öneri kesin" yalnızca: sayfalama tam, görülen ≥ %90 site toplamı, okunmamış olası birinci yok
+8. Doğrulama/403/429 görülünce otomatik gezme durur; 30 dk → 8 saat bekleme
+9. Saatlik sınır (60 sayfa) isteğe bağlı, varsayılan kapalı; yavaş yanıtta aralık iki katına çıkar
+10. Sıfır ürün önerinin hafıza/yapılandırmasıyla çelişmez (telefon/tablet)
+11. Telefon: başka sürüm (Pro, Plus) ve başka hafıza elenir
+12. Tablet: Ultra/FE ve aynı adlı telefon elenir; "Galaxy" yazmayan "Tab S10+" kalır; Wi-Fi/hücresel ayrı kıyaslanır
+13. Dizüstü: RAM depolama sanılmaz; başka işlemci/seri elenir; kıyas aynı işlemci+RAM+depolamada
+14. "Tarama denetimi" kartı her sonuçta; uyarı yoksa "Öneri kesin"
+15. İlan kartında yapılandırma (işlemci, RAM, hafıza, bağlantı) görünür
+16. Boş sonuç, Akakçe hatası ve sıfır yok durumunda metin var, boş kart yok
+17. Otomatik yedek yazılır (boş sorguda hata vermez); tarayıcı kapanınca da alınır
+18. Yalnızca marka araması ("dji"): tek genel öneri yok, modele göre liste; modele dokununca o modelin en iyisi
+19. Okunmamış aday varsa "Adayları aç" düğmesi otomatik gezmeyi en güçlü adaydan başlatır
+20. Ara'ya yeniden basınca CSV özetindeki istek ve ilan sayıları kaybolmaz; arama büyük/küçük harfe duyarsız
+21. Arama geçmişinden tek arama ya da tümü silinir; kayıtlı ilanlar kalır
+22. Günlük fiyat özeti saklanır; 7/30 günlük medyan eğilimi gösterilir, az ilanlı gün sayılmaz
+23. Fiyatı düşürülmüş ilan kartında düşüş görünür; yedek fiyat geçmişini taşır
+24. Önerilen ilan için teklif aralığı ve gerekçesi; "son fiyat" daraltır, uzun süre ve fiyat düşüşü genişletir; en ucuz benzerin %90'ının altına inmez
+25. Favori ekle/çıkar; favoriden beri fiyat düşüşü; 2–3 ilan karşılaştırması aynı puanlamayla; yedek favorileri taşır
+26. İzleme 6/12/24 saat ya da kapalı; en yeni ilanlar adresi; fark özeti (yeni, ucuzlayan, öneri) (bildirim ve hatırlatma)
+27. Widget özeti: boşken uyarı, izlenen arama önce, son bakılan yedek, marka araması yazılmaz (widget görünümü)
+28. Ayarlar sayfası verisi; fiyat eğilimi kayıtları silinir, ilanlar kalır; karşılama bir kez (sayfa ve karşılama)
+29. Teşhis dosyası: sürüm, cihaz, sayaçlar, öz denetim, olaylar, hatalar; ilan başlığı/açıklaması/adresi, telefon, e-posta, HTML parçası yok; denetimden geçer (dosya oluşturma ve klasöre kaydetme)
+30. Satıcıya sorulacaklar: ilanda yazan sorulmaz, kategoriye göre değişir, teklif sorusu aralığın alt ucuyla; mesaj kopyalanır, gönderilmez (kopyalama ve kart görünümü)
+31. Teslim kontrol listesi kategoriye göre, işaretler saklanır; "Aldım" tasarrufu o günkü medyan ve sıfıra göre, alınan ilan önerilmez, yedekte taşınır (liste, Aldım penceresi, Aldıklarım)
+32. Araç: yıl, km, Tramer, boya/değişen, ağır hasar ayrıştırılır; ağır hasar elenir, yüksek Tramer öneriden düşer, km düzeltmesi ±6; kıyas aynı yıl (gerçek sahibinden vasıta sayfası gerekli)
+33. Aynı fotoğraf (farklı boyut adresi) farklı fiyatlı iki ilanda işaretlenir; mağazanın kendi ilanları ve yeniden açılan ilan sayılmaz; yer tutucu atılır; ek istek yok (gerçek sahibinden küçük resim adresleri)
+34. 600 dp üstünde iki sütun ve seçili ilan paneli; döndürmede sayfa korunur; yazı ölçeğine uyum; 48 dp dokunma alanı; etiketsiz düğme ve giriş yok (Tab S10+ dikey/yatay, TalkBack, büyük yazı)

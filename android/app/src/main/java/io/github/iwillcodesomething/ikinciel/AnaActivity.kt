@@ -29,6 +29,8 @@ class AnaActivity : Activity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Sistem yazı boyutu ayarına uyum (V17): WebView kendiliğinden izlemez
+            settings.textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(85, 200)
             // confirm()/alert() WebChromeClient olmadan gösterilmez, confirm hep "hayır" döner (K-60)
             webChromeClient = android.webkit.WebChromeClient()
             addJavascriptInterface(Kopru(this@AnaActivity), "Motor")
@@ -70,6 +72,12 @@ class AnaActivity : Activity() {
     override fun onStop() {
         super.onStop()
         IkinciElWidget.guncelle(this) // sonuç ekranında değişen öneri ana ekrana yansısın
+    }
+
+    override fun onConfigurationChanged(yeni: android.content.res.Configuration) {
+        super.onConfigurationChanged(yeni)
+        // Döndürme ve tablet pencere boyutu değişiminde sayfa yeniden yüklenmez; yazı ölçeği değiştiyse uygulanır
+        web.settings.textZoom = (yeni.fontScale * 100).toInt().coerceIn(85, 200)
     }
 
     override fun onResume() {
