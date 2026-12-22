@@ -1,0 +1,49 @@
+# Değişiklik günlüğü
+
+Her sürümün ayrıntısı docs/surumler/ altında; kararların gerekçesi docs/KARARLAR.md'de. Bu sayfa `python araclar/gunluk.py` ile üretilir.
+
+- **v2.4.0** · Yol haritası V22: iki modeli karşılaştırma: Sonuç ekranında "Başka modelle karşılaştır": ör. A7C ile A7 III'ün en iyi teklifi, önerilen pazarlık aralığı, garanti, güven, medyan, ilan sayısı, en iyi sıfır fiyatı ve eğilimi yan yana. Ağa gitmez; iki arama da…
+- **v2.3.0** · Yol haritası V21: ne kadara satarım: Sayfanın altında "Ne kadara satarım?": ürününüzü ve durumunu (kalan garanti, fatura, kutu, hasar, deklanşör, pil) girince kayıtlı ilanlardan hızlı satış, olağan ve sabırlı satış fiyatı önerilir.
+- **v2.2.0** · Yol haritası V20: hedef fiyat alarmı: "Aramayı izle" kartında hedef fiyat: bu fiyatın altına inen iyi ilan (en az 55 puan, şüphesiz) sonucun en üstünde gösterilir ve izleme bildiriminde yazar. Aynı ilan için bir kez haber verilir.
+- **v2.1.0** · Yol haritası V19: yayından kalkmış ilanlar: Sitede artık olmayan ilanlar önerilmez. Bir taramada sitedeki bütün ilanlar görüldüyse orada olmayan ilanlar, ya da 21 günden uzun süredir hiçbir sayfada görülmeyenler "Yayından kalkmış" listesine ayrılır.
+- **v2.0.0** · Kararlı sürüm: İkinci el ilanlar arasında tek en iyi teklifi bulan Android uygulaması ve aynı motoru kullanan Claude skill'i. 1.0.0'dan (yalnızca skill) bu yana 1.x boyunca birikenler bu sürümde toplandı. Ayrıntı:…
+- **v1.25.0** · Yol haritası V17: tablet ve erişilebilirlik: Tablette (geniş ekran) sonuçlar iki sütun: solda öneri ve özet, sağda tüm ilanlar. Listeden bir ilana dokununca solda büyük kartı açılır.
+- **v1.24.0** · Yol haritası V16: kopya fotoğraf: Sonuç sayfasında zaten yüklenen küçük resimlerin adresleri kaydediliyor (ek istek yok). Aynı fotoğraf başka bir ilanda farklı fiyatla kullanılıyorsa güven satırında yazar ve şüphe puanı artar.
+- **v1.23.0** · Yol haritası V15: araç kapsamı: Otomobil ve motosiklet aramaları artık kendi kurallarıyla puanlanır: model yılı, kilometre (yaşına göre), Tramer (hasar kaydı) tutarı, boyalı ve değişen parça sayısı, bakım.
+- **v1.22.0** · Yol haritası V14: teslim kontrol listesi ve "Aldım": Öneri kartında "Teslim listesi": ürünü alırken yerinde bakılacaklar, ürün türüne göre (fotoğraf makinesinde deklanşör ve sensör testi, telefonda IMEI ve hesap çıkışı gibi). İşaretler saklanır.
+- **v1.21.0** · Yol haritası V13: satıcıya sorulacaklar: Öneri kartının altında "Satıcıya sorulacaklar": ilanda yazmayan ama fiyatı değiştiren bilgiler (garanti süresi, fatura, deklanşör, pil sağlığı, IMEI kaydı, kutu, hasar, elden teslim) ve önerilen teklif.
+- **v1.20.0** · Yol haritası V12: skill ile uygulama eşit: Skill'in `en-iyi` komutu uygulamanın sonuç ekranıyla aynı hesabı yapar: önerilen teklif aralığı, güven seviyesi, fiyat eğilimi, yeni nesil notu, sıfırla kıyas ve öz denetim uyarıları. `--sifir` Akakçe'yi okur.
+- **v1.19.0** · Yol haritası V11: teşhis dosyası: Ayarlar → Sorun bildirimi → "Teşhis dosyası oluştur". Dosya seçtiğiniz klasöre kaydedilir. İçinde sürüm, cihaz modeli, Android ve WebView sürümü, ayarlar, kayıt sayıları, son 5 aramanın tarama sayaçları ve öz…
+- **v1.18.0** · Yol haritası V10: performans, bakım, genel denetim: 10.000 ilanlık depoda puanlama hızlandı: A7C aramasında 2,7 sn → 0,9 sn, 2.202 eşleşen ilanlı en ağır aramada 6,3 sn → 1,9 sn (geliştirme makinesi); aynı aramanın yeniden hesaplanması ≈ 0,5–0,9 sn. Sonuçlar değişmedi.
+- **v1.17.0** · Yol haritası V9: karşılama, ayarlar, yardım: İlk açılışta üç adımlık "Hoş geldiniz" (ürünü yazın, sahibinden'de açın, Adayları aç); bir kez görünür. Alttaki "Yardım" her zaman açar: puanın nasıl hesaplandığı, "kesin değil" ne demek, teklif ve güven.
+- **v1.16.0** · Yol haritası V8: ana ekran widget'ı: Ana ekrana "İkinci El" widget'ı eklenebilir: izlenen arama (yoksa son bakılan) için önerinin fiyatı, puanı, başlığı ve son izleme özeti ya da fiyat eğilimi (↓/↑).
+- **v1.15.0** · Yol haritası V7: sıfır fiyat geçmişi ve yeni nesil etkisi: Akakçe'deki en iyi sıfır teklifin bugünkü değeri günlük saklanır; sıfır kartında "En iyi sıfır fiyat son 10 günde %6 düştü" ve "Sıfır ile ikinci el öneri arasındaki fark kapandı/açıldı" satırları.
+- **v1.14.0** · Yol haritası V6: yapılandırmaya göre değer: Aynı yapılandırmada (ör. 512 GB) yeterli ilan yoksa ilan, bütün ilanların medyanıyla ve yapılandırma farkı düzeltilerek kıyaslanır. Fark artık ilanlardan öğreniliyor: "hafıza için +3.400 TL (iki katı ≈ %20,…
+- **v1.13.0** · Yol haritası V5: ilan güven sinyalleri: Her ilan kartında "Güven: iyi / orta / dikkat" satırı: artılar (mağaza, faturalı, elden teslim, garanti) ve en güçlü üç şüphe nedeni.
+- **v1.12.0** · Yol haritası V4: kayıtlı arama izleme: Sonuç ekranında "Aramayı izle": Kapalı / 6 / 12 / 24 saatte bir. Varsayılan kapalı.
+- **v1.11.0** · Yol haritası V3: favoriler ve yan yana karşılaştırma: Her ilan kartında "☆ Favoriye ekle". Favoriler aramadan bağımsız saklanır; alttaki "Favoriler" bağlantısı hepsini, eklendiğinden beri fiyat değişimiyle gösterir.
+- **v1.10.0** · Yol haritası V2: pazarlık payı ve teklif fiyatı önerisi: Önerilen ilanın kartında "Önerilen teklif: 36.750 TL – 37.500 TL" ve gerekçesi; diğer ilanlarda "Pazarlık" satırında.
+- **v1.9.0** · Yol haritası V1: fiyat hafızası ve eğilim: Her arama için günlük fiyat özeti (kıyas medyanı, en düşük, ilan sayısı, öneri fiyatı) cihazda saklanır.
+- **v1.8.5**: Arama geçmişi: son aramalarda her aramanın yanında × var (dokununca o arama silinir; aramaya uzun basmak da sorar). Listenin sonunda "Geçmişi temizle" tümünü bir onayla siler.
+- **v1.8.4**: Deklanşör: sahibinden'in "Çekim Sayısı" alanı ile açıklama farklıysa yüksek olan kullanılır ve kartta iki sayı da yazar; çelişkili ilan deklanşörden artı puan almaz (A7 III'te alan 3.000, açıklama 119 bin).
+- **v1.8.3**: Uygulama içi tarayıcıda sitenin kendi düğmeleri (sahibinden "Filtrele" paneli gibi) tam tarayıcıdaki gibi çalışacak şekilde ayarlandı: sitenin uyarı/onay pencereleri, açılır pencere istekleri ve görüntü alanı ayarı.
+- **v1.8.2**: Otomatik gezmede saatlik sınır (site başına saatte 60 sayfa) isteğe bağlı oldu, varsayılan kapalı. "Aç" penceresindeki kutuyla açılır; açmak engel riskini azaltır.
+- **v1.8.1**: Deklanşör sayısı kalan ömre göre değerleniyor ve TL karşılığı yazıyor (ör. 75.600 çekim: ömrün %38'i, ≈ 4.800 TL değer kaybı).
+- **v1.8.0**: Ürün türü aramaları ("elektrikli scooter", "robot süpürge", "oyun bilgisayarı"…): parça, aksesuar, takas ve kiralık ilanlar ayıklanıyor; çocuk ürünü, hoverboard, ofis modeli gibi farklı türler aynı ortalamaya…
+- **v1.7.0**: Yeni ürün türleri: ekran kartı, işlemci, masaüstü, objektif, kulaklık/ses, televizyon, monitör, ev aleti, bisiklet/scooter, mobilya, koleksiyon/oyuncak, giyim/ayakkabı. Her birinde türe özel artı/eksi ve doğru kıyas…
+- **v1.6.0**: "Benim için önemli" paneli (isteğe bağlı): ürün türüne göre kriterler. "Kabul etmem" o ilanları eler, "Önemli değil" o eksiyi yok sayar.
+- **v1.5.3**: Dışa aktar artık "hangi klasöre?" diye soruyor (paylaş menüsü değil); son klasör hatırlanıyor.
+- **v1.5.2**: Telefonda "17 promax", "17 pm", "ıphone" gibi yazımlar artık doğru modele sayılıyor.
+- **v1.5.1**: Otomatik yedek artık gerçekten yazılıyor: önceki sürümlerde bir hata yüzünden hiç yazılmıyordu. Tarayıcı kapanınca da yedek alınıyor.
+- **v1.5.0**: Telefon, tablet, dizüstü, fotoğraf makinesi, oyun konsolu ve akıllı saat için ayrı kurallar; ürün adından kendiliğinden seçiliyor.
+- **v1.4.3**: Sonuç ekranında "Tarama denetimi" kartı: tekrar eden sayfa, görülmeyen ilan, okunmamış olası birinci, sıfır fiyat eksikliği, engel gibi sorunları sade Türkçeyle ve ne yapılacağıyla listeliyor. Sorun yoksa "Öneri…
+- **v1.4.2**: Site aynı sayfayı tekrar gösterirse (sayfalama çalışmazsa) tarama bunu "liste bitti" saymıyor; durup nedenini yazıyor.
+- **v1.4.1**: Akakçe'de yanlış ürün seçilmesi düzeldi: bir ürünün adı başka bir ürünün adresiyle (USB hub) karışıyordu. Ürün adı ve sayfası aranan modelle doğrulanıyor; sıfır fiyat bulunamazsa nedeni yazıyor.
+- **v1.4.0**: Sıfırla karşılaştırma: "Ara" denince Akakçe'den aynı ürünün yeni fiyatları kendiliğinden okunuyor. Satıcı başına fiyat, kargo ve taksit bilgisi geliyor; Akakçe izin veriyor, sahibinden'e ek istek gitmiyor.
+- **v1.3.3**: Olası birinci güvencesi artık uygulamada da çalışıyor. 1.3.2'de detay sınırı kodda 15'te kalmıştı ve okunan ilandan sonra kuyruk büyümüyordu. Şimdi okununca öneriyi geçebilecek ilanların hepsi açılıyor; bir taramada…
+- **v1.3.2**: Hiçbir olası birinci okunmadan kalmıyor. Açıklaması okunmamış ilanın okununca ulaşabileceği en yüksek puan hesaplanıyor. Bu puanla öneriyi geçebilecek her ilan açılıyor; arama başına en çok 40 sayfa, saatlik sınır ve…
+- **v1.3.1**: Öneri ve birinci olabilecek ilanlar önerilmeden önce açılıyor. sahibinden ilan sayfası artık liste sanılmıyor (benzer ilanlar şeridi). Her okunan ilandan sonra sıra yeniden hesaplanıyor; arama başına en çok 15 ilan…
+- **v1.3.0**: sahibinden'den çok daha az istekle tarama. Arama 50'lik sayfa ve fiyata göre artan sıralamayla açılır. Önce yalnızca liste sayfaları okunur, ilan detayı sadece en iyi 10 aday için açılır. Birinci olamayacak pahalı…
+- **v1.2.0**: "En iyi teklif" sürümü: ürünü yazın, uygulama bulduğu ilanları okuyup puanlar ve en mantıklı ilanı gerekçesiyle önerir.
+- **v1.1.0**: Android uygulaması ve skill kullanılabilirlik düzeltmeleri.
+- **v1.0.0**: İlk gerçek sürüm. Türkiye ikinci el ilan pazarlarındaki ilanları toplayan, karşılaştıran ve inceleyen Claude skill'i.

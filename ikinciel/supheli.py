@@ -113,20 +113,42 @@ def fiyat_kurallari(ilan: Dict) -> List[Dict]:
 
 
 def kopya_haritasi(ilanlar: List[Dict], fotolar: Optional[Dict[str, List[int]]] = None) -> Dict[str, List[Dict]]:
-    """Farklı ilanlarda aynı fotoğraf adresi veya benzer algısal özet."""
+    """Farklı ilanlarda aynı fotoğraf (V16, K-76: aynı fotoğrafın farklı boyutlu adresleri tek kimlik) veya benzer
+    algısal özet. Sayılmayanlar: iki ilan da mağazanınsa (mağaza kendi ürün fotoğrafını tekrar kullanır) ve aynı
+    başlık ±%2 fiyatla yeniden açılmış ilan (o ayrı bir güven kuralı)."""
+    from .foto import foto_kimligi
     harita = defaultdict(list)
     adres = defaultdict(set)
+    bilgi = {i["id"]: i for i in ilanlar}
     for i in ilanlar:
         for g in i.get("gorseller") or []:
-            if isinstance(g, str) and g.startswith("http"):
-                adres[g].add(i["id"])
+            k = foto_kimligi(g)
+            if k:
+                adres[k].add(i["id"])
+
+    def magaza(i):
+        return MAGAZA_MI(_a(f"{i.get('baslik') or ''} {i.get('aciklama') or ''}"))
+
+    def ayni_ilan(a, b):
+        return _a(a.get("baslik") or "").strip() == _a(b.get("baslik") or "").strip() and \
+            abs((a.get("fiyat") or 0) - (b.get("fiyat") or 0)) <= 0.02 * max(a.get("fiyat") or 1, 1)
+
+    sayac = defaultdict(set)
     for g, idler in adres.items():
-        if len(idler) > 1:
-            stok = len(idler) >= 3
-            for iid in idler:
-                harita[iid].append({"kural": "foto", "puan": 30 if stok else 25,
-                                    "gerekce": f"Aynı fotoğraf {len(idler) - 1} başka ilanda da var"
-                                               + (" (stok/kopya fotoğraf olabilir)." if stok else ".")})
+        if len(idler) < 2:
+            continue
+        for iid in idler:
+            bu = bilgi[iid]
+            for diger in idler - {iid}:
+                o = bilgi[diger]
+                if (magaza(bu) and magaza(o)) or ayni_ilan(bu, o):
+                    continue
+                sayac[iid].add(diger)
+    for iid, digerleri in sayac.items():
+        stok = len(digerleri) >= 2
+        harita[iid].append({"kural": "foto", "puan": 25 if stok else 20,
+                            "gerekce": f"Aynı fotoğraf {len(digerleri)} başka ilanda da var"
+                                       + (" (stok/kopya fotoğraf olabilir)." if stok else ".")})
     if fotolar:
         ozetler = [(iid, o) for iid, liste in fotolar.items() for o in liste]
         benzer = defaultdict(set)

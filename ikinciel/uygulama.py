@@ -415,6 +415,13 @@ def _sifir_cek(sorgu: str) -> Dict:
     En çok 4 istek: arama sayfası (gövde yoksa bir kez "<sorgu> body" araması) ve doğrulanan en ucuz gövde ile kit
     ürün sayfası. Ürün adı ve adresi aranan modeli tam içermeli; ürün sayfasındaki ad yeniden doğrulanır."""
     from . import tur as _tur
+    from .kategori import kategori_bul
+    if kategori_bul(sorgu) == "arac":  # V15: Akakçe araç satmaz; ilk sonuç rastgele bir ürün olur
+        veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
+                "mesaj": "Araçlarda sıfır fiyatla karşılaştırma yapılmaz."}
+        with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False)
+        return veri
     if _tur.tur_sorgusu_mu(sorgu) or _tur.marka_sorgusu_mu(sorgu):
         # "elektrikli scooter", "dji": model yok, Akakçe'nin ilk sonucu rastgele bir ürün olur (K-54)
         veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
@@ -533,8 +540,20 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     depo = _depo()
     try:
         ilanlar = depo.ilanlar()
+        alimlar = depo.alimlar()
     finally:
         depo.kapat()
+    alinan = {a["ilan_id"] for a in alimlar}
+    if alinan:  # alınan ilan bir daha önerilmez (V14)
+        ilanlar = [i for i in ilanlar if i["id"] not in alinan]
+    from . import kalkan as _kalkan
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(sorgu))
+    kalkan_kayit = []
+    if kalkanlar:  # yayından kalkmış ilan puanlamaya girmez (V19)
+        kalkan_kayit = [{"id": i["id"], "baslik": i.get("baslik"), "fiyat": i.get("fiyat"),
+                         "son_gorulme": (i.get("son_gorulme") or "")[:10], "neden": kalkanlar[i["id"]]}
+                        for i in ilanlar if i["id"] in kalkanlar]
+        ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
     from . import denetim
     sonuc = _olasi_duzelt(teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)))
     egilim = _egilim_guncelle(sorgu, sonuc)
@@ -549,6 +568,12 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     adaylar = sorted([k for k in sonuc["liste"] if k["id"] in olasi and k.get("url")],
                      key=lambda k: (-k.get("ust_sinir", 0), -k["puan"]))
     _favori_isaretle(sonuc)
+    from . import sorular as _sorular
+    sorular = None
+    if sonuc.get("oneri"):
+        o = sonuc["oneri"]
+        liste = _sorular.sorular(o, next((i for i in ilanlar if i["id"] == o["id"]), None), sonuc.get("kategori") or "genel")
+        sorular = {"id": o["id"], "liste": liste, "mesaj": _sorular.mesaj(liste)}
     izl = _izleme_oku().get(_ist_anahtari(sorgu))
     _widget_yaz(sorgu, sonuc, egilim, izl)
     return {
@@ -563,6 +588,11 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
         "egilim": egilim,
         "sifir_egilim": sifir_egilim,
         "nesil": nesil_notu,
+        "sorular": sorular,
+        "hedef": _hedef_isle(sorgu, sonuc),
+        "kalkan": kalkan_kayit,
+        "alimlar": [dict(a, tasarruf=_alim_tasarruf(a)) for a in alimlar
+                    if _ist_anahtari(a.get("sorgu") or "") == _ist_anahtari(sorgu)],
         "sifir_zaman": sifir.get("zaman"),
         "kaynak_durumu": kaynak_durumu,
         "tarayici": _tarayici_adresleri(sorgu),
@@ -836,12 +866,153 @@ def izleme_tamamlandi(sorgu: str) -> str:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
+    from . import kalkan as _kalkan
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(kayit["sorgu"]))
+    ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
     s = teklif.degerlendir(ilanlar, kayit["sorgu"], kriterler=_kriterler(kayit["sorgu"]))
     simdi = izleme.anlik(s)
     ozet = izleme.fark(kayit.get("anlik"), simdi, s)
+    h = _hedef_isle(kayit["sorgu"], s)
+    if h and h["yeni"]:  # V20: hedefin altına yeni inen ilan bildirimin başında yazar
+        ozet = dict(ozet, metin=h["metin"] + " " + ozet["metin"])
     kayit.update(anlik=simdi, son_ozet=ozet, son_kontrol=datetime.now().isoformat(timespec="minutes"))
     _izleme_yaz(veri)
-    return _json(dict(ozet, sorgu=kayit["sorgu"]))
+    # Kotlin bildirimi bu sayılara bakar (V20 öncesinde bu alanlar yoktu, yalnızca "daha iyi öneri" bildiriliyordu)
+    return _json(dict(ozet, sorgu=kayit["sorgu"], yeni_sayisi=len(ozet.get("yeni") or []),
+                      ucuzlayan_sayisi=len(ozet.get("ucuzlayan") or []), hedef_yeni=len((h or {}).get("yeni") or [])))
+
+
+# ---------------- İki modeli karşılaştırma (V22, K-82) ----------------
+def _model_ozeti(sorgu: str, ilanlar: List[Dict], alinan: set) -> Dict:
+    """Bir aramanın yan yana gösterilecek özeti; sonuç ekranıyla aynı hesap, ama hiçbir şey yazmaz."""
+    from . import egilim as eg, kalkan as _kalkan
+    adaylar = [i for i in ilanlar if i["id"] not in alinan]
+    k = _kalkan.bul(adaylar, _taramalar(sorgu))
+    s = _olasi_duzelt(teklif.degerlendir([i for i in adaylar if i["id"] not in k], sorgu, kriterler=_kriterler(sorgu)))
+    o = s.get("oneri") or {}
+    st = s.get("istatistik") or {}
+    sifir = _sifir_karsilastir(s, _sifir_oku(sorgu), sorgu) if o else {}
+    d = _depo()
+    try:
+        e = eg.hesapla(d.ozetler(_ist_anahtari(sorgu)))
+    finally:
+        d.kapat()
+    return {"sorgu": sorgu, "kategori": s.get("kategori"), "ilan_sayisi": s.get("ilan_sayisi") or 0,
+            "medyan": st.get("medyan"), "en_dusuk": st.get("en_dusuk"), "kesin_degil": bool(s.get("kesin_degil")),
+            "marka_sorgusu": bool(s.get("marka_sorgusu") or s.get("tur_sorgusu")),
+            "oneri": {"id": o.get("id"), "baslik": o.get("baslik"), "fiyat": o.get("fiyat"), "puan": o.get("puan"),
+                      "url": o.get("url"), "teklif": o.get("teklif_araligi"), "guven": (o.get("guven") or {}).get("seviye"),
+                      "garanti": " · ".join(m["metin"] for m in o.get("maddeler") or [] if m.get("tur") == "garanti") or None}
+            if o else None,
+            "sifir": ((sifir or {}).get("en_iyi") or {}).get("etkin_maliyet"),
+            "sifir_karar": (sifir or {}).get("karar"),
+            "egilim": e.get("metin") if e.get("durum") != "yok" else None}
+
+
+def modelleri_karsilastir(sorgu1: str, sorgu2: str) -> str:
+    """İki aramanın en iyi teklifi, medyanı, ilan sayısı, sıfır fiyatı ve eğilimi yan yana (ağa gitmez)."""
+    sorgular = [(sorgu1 or "").strip(), (sorgu2 or "").strip()]
+    if not all(sorgular) or _ist_anahtari(sorgular[0]) == _ist_anahtari(sorgular[1]):
+        return _json({"hata": "Karşılaştırmak için iki farklı ürün yazın."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+        alinan = {a["ilan_id"] for a in depo.alimlar()}
+    finally:
+        depo.kapat()
+    a, b = (_model_ozeti(q, ilanlar, alinan) for q in sorgular)
+    satirlar = []
+    if a["oneri"] and b["oneri"]:
+        fark = b["oneri"]["fiyat"] - a["oneri"]["fiyat"]
+        ucuz, pahali = (a, b) if fark >= 0 else (b, a)
+        satirlar.append(f"En iyi teklifler arasında {teklif.tl_bicim(abs(fark))} fark var; "
+                        f"{ucuz['sorgu']} %{round(100 * abs(fark) / pahali['oneri']['fiyat'])} daha ucuz.")
+    if a["medyan"] and b["medyan"]:
+        satirlar.append(f"Medyanlar: {a['sorgu']} {teklif.tl_bicim(a['medyan'])}, {b['sorgu']} {teklif.tl_bicim(b['medyan'])}.")
+    for x in (a, b):
+        if x["ilan_sayisi"] < 8:
+            satirlar.append(f"{x['sorgu']} için yalnızca {x['ilan_sayisi']} ilan var; önce o aramayı tarayın.")
+        elif x["kesin_degil"]:
+            satirlar.append(f"{x['sorgu']} önerisi kesin değil (okunmamış güçlü aday ya da görülmemiş ilan var).")
+    return _json({"modeller": [a, b], "ozet": satirlar})
+
+
+# ---------------- Ne kadara satarım (V21, K-81) ----------------
+def satis_fiyati(sorgu: str, durum_json: str = "{}") -> str:
+    """Kendi ürününü satarken fiyat önerisi ve ilan metni taslağı; ağa gitmez, depodaki ilanlarla."""
+    from . import satis
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Satacağınız ürünü yazın."})
+    try:
+        durum = json.loads(durum_json or "{}")
+        durum = durum if isinstance(durum, dict) else {}
+    except ValueError:
+        return _json({"hata": "Durum bilgisi okunamadı."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    from . import kalkan as _kalkan
+    k = _kalkan.bul(ilanlar, _taramalar(sorgu))
+    s = teklif.degerlendir([i for i in ilanlar if i["id"] not in k], sorgu)  # kişisel kriterler satışta uygulanmaz
+    return _json(satis.oner(s, sorgu, durum))
+
+
+# ---------------- Hedef fiyat alarmı (V20, K-80) ----------------
+def _hedef_yolu() -> str:
+    return os.path.join(_dizin(), "hedefler.json")
+
+
+def _hedefler() -> Dict:
+    try:
+        with open(_hedef_yolu(), encoding="utf-8") as f:
+            v = json.load(f)
+            return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _hedefler_yaz(v: Dict) -> None:
+    with open(_hedef_yolu(), "w", encoding="utf-8") as f:
+        json.dump(v, f, ensure_ascii=False)
+
+
+def hedef_ayarla(sorgu: str, fiyat="", puan="") -> str:
+    """Hedef fiyat (TL) ve isteğe bağlı en düşük puan; fiyat boş ya da 0 ise hedef kaldırılır."""
+    from .normalize import fiyat_coz
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Önce bir arama yapın."})
+    v = _hedefler()
+    a = _ist_anahtari(sorgu)
+    f = fiyat_coz(fiyat) if str(fiyat or "").strip() not in ("", "0") else None
+    if not f:
+        v.pop(a, None)
+        _hedefler_yaz(v)
+        return _json({"hedef": None})
+    try:
+        p = int(puan) if str(puan or "").strip() else None
+    except ValueError:
+        return _json({"hata": "Puan 0–100 arası bir sayı olmalı."})
+    eski = v.get(a) or {}
+    v[a] = {"sorgu": sorgu, "fiyat": round(f), "puan": p,
+            # hedef değişince önceki bildirimler sıfırlanır (yeni şart, yeni haber)
+            "bildirilen": eski.get("bildirilen") if eski.get("fiyat") == round(f) and eski.get("puan") == p else []}
+    _hedefler_yaz(v)
+    return _json({"hedef": {k: v[a][k] for k in ("sorgu", "fiyat", "puan")}})
+
+
+def _hedef_isle(sorgu: str, sonuc: Dict, isaretle: bool = True) -> Optional[Dict]:
+    from . import hedef as _hedef
+    v = _hedefler()
+    h = v.get(_ist_anahtari(sorgu))
+    d = _hedef.degerlendir(sonuc, h)
+    if d and d["yeni"] and isaretle:
+        _hedef.isaretle(h, d["yeni"])
+        _hedefler_yaz(v)
+    return d
 
 
 # ---------------- Favoriler ve karşılaştırma (V3, K-63) ----------------
@@ -892,6 +1063,128 @@ def favoriler_listesi() -> str:
                       "url": i.get("url"), "sorgu": f.get("sorgu"), "eklenme": f["eklenme"][:10],
                       "son_gorulme": (i.get("son_gorulme") or "")[:10]})
     return _json({"favoriler": liste})
+
+
+def satici_sorulari(ilan_id: str, sorgu: str = "") -> str:
+    """Bir ilan için satıcıya sorulacaklar ve kopyalanacak mesaj (V13, K-73). Arama verilirse ilanın o aramadaki
+    kartı (teklif aralığı, güven) kullanılır; yoksa ilanın kendi kategorisiyle."""
+    from . import sorular as _sorular
+    from .kategori import kategori_bul
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+        favoriler = depo.favoriler()
+    finally:
+        depo.kapat()
+    ilan = next((i for i in ilanlar if i["id"] == ilan_id), None)
+    if not ilan:
+        return _json({"hata": "İlan bulunamadı."})
+    sorgu = sorgu or (favoriler.get(ilan_id) or {}).get("sorgu") or ""
+    kart, kategori = None, None
+    if sorgu:
+        s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
+        kart = next((k for k in s["liste"] if k["id"] == ilan_id), None)
+        kategori = s.get("kategori")
+    kart = kart or {"id": ilan_id, "baslik": ilan.get("baslik"), "aciklama_var": bool(ilan.get("aciklama"))}
+    kategori = kategori or kategori_bul(ilan.get("baslik") or "")
+    liste = _sorular.sorular(kart, ilan, kategori or "genel")
+    return _json({"id": ilan_id, "baslik": ilan.get("baslik"), "liste": liste, "mesaj": _sorular.mesaj(liste)})
+
+
+# ---------------- Teslim kontrol listesi ve "Aldım" (V14, K-74) ----------------
+def _teslim_yolu() -> str:
+    return os.path.join(_dizin(), "teslim.json")
+
+
+def _teslim_oku() -> Dict:
+    try:
+        with open(_teslim_yolu(), encoding="utf-8") as f:
+            v = json.load(f)
+            return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _ilan_ve_kart(ilan_id: str, sorgu: str):
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+    finally:
+        depo.kapat()
+    ilan = next((i for i in ilanlar if i["id"] == ilan_id), None)
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu)) if sorgu else None
+    kart = next((k for k in (s or {}).get("liste") or [] if k["id"] == ilan_id), None)
+    return ilan, kart, s
+
+
+def teslim_listesi(ilan_id: str, sorgu: str = "") -> str:
+    from . import teslim
+    from .kategori import kategori_bul
+    ilan, _, s = _ilan_ve_kart(ilan_id, sorgu)
+    if not ilan:
+        return _json({"hata": "İlan bulunamadı."})
+    kategori = (s or {}).get("kategori") or kategori_bul(ilan.get("baslik") or "")
+    return _json({"id": ilan_id, "baslik": ilan.get("baslik"), "kategori": kategori,
+                  "maddeler": teslim.kontrol_listesi(kategori, _teslim_oku().get(ilan_id))})
+
+
+def teslim_isaretle(ilan_id: str, kod: str, durum) -> str:
+    v = _teslim_oku()
+    isaret = set(v.get(ilan_id) or [])
+    (isaret.add if str(durum).lower() in ("1", "true", "evet") else isaret.discard)(kod)
+    v[ilan_id] = sorted(isaret)
+    with open(_teslim_yolu(), "w", encoding="utf-8") as f:
+        json.dump(v, f, ensure_ascii=False)
+    return _json({"id": ilan_id, "isaretli": v[ilan_id]})
+
+
+def _alim_tasarruf(a: Dict) -> Dict:
+    from . import teslim
+    return teslim.tasarruf(a["odenen"], a.get("medyan"), a.get("sifir_bugunku"))
+
+
+def aldim(ilan_id: str, sorgu: str = "", odenen=None) -> str:
+    """Alım kaydı: ödenen fiyat (verilmezse ilanın fiyatı), o günkü kıyas medyanı ve en iyi sıfır teklifin bugünkü
+    değeri saklanır; tasarruf bunlardan hesaplanır. Alınan ilan bir daha önerilmez."""
+    ilan, kart, s = _ilan_ve_kart(ilan_id, sorgu)
+    if not ilan:
+        return _json({"hata": "İlan bulunamadı."})
+    from .normalize import fiyat_coz
+    tutar = fiyat_coz(odenen) if odenen not in (None, "") else ilan.get("fiyat")
+    if not tutar:
+        return _json({"hata": "Ödenen fiyat okunamadı."})
+    medyan = (kart or {}).get("kiyas") or ((s or {}).get("istatistik") or {}).get("medyan")
+    sifir_bugunku = None
+    if s and kart:
+        k = _sifir_karsilastir(dict(s, oneri=kart), _sifir_oku(sorgu), sorgu)
+        sifir_bugunku = ((k or {}).get("en_iyi") or {}).get("etkin_maliyet")
+    depo = _depo()
+    try:
+        depo.alim_kaydet(ilan_id, float(tutar), datetime.now().isoformat(timespec="minutes"), sorgu,
+                         ilan.get("baslik") or "", medyan, sifir_bugunku)
+        kayit = next(a for a in depo.alimlar() if a["ilan_id"] == ilan_id)
+    finally:
+        depo.kapat()
+    return _json(dict(kayit, tasarruf=_alim_tasarruf(kayit)))
+
+
+def aldim_geri_al(ilan_id: str) -> str:
+    depo = _depo()
+    try:
+        silindi = depo.alim_sil(ilan_id)
+    finally:
+        depo.kapat()
+    return _json({"silindi": silindi})
+
+
+def alimlar_listesi() -> str:
+    depo = _depo()
+    try:
+        liste = [dict(a, tasarruf=_alim_tasarruf(a)) for a in depo.alimlar()]
+    finally:
+        depo.kapat()
+    toplam = sum(a["tasarruf"]["medyana_gore"] or 0 for a in liste)
+    return _json({"alimlar": liste, "toplam_medyana_gore": toplam})
 
 
 KARSILASTIRMA_EN_COK = 3
@@ -1609,6 +1902,22 @@ def _ist_bul(aramalar: Dict, sorgu: str):
     if a in aramalar:
         return a
     return next((k for k in aramalar if _ist_anahtari(k) == a), None)
+
+
+def _taramalar(sorgu: str) -> List[Dict]:
+    """Aramanın şimdiki ve bir önceki taramasının sayaçları (V19: tam tarama ikisinden birinde olabilir)."""
+    try:
+        with open(_istatistik_yolu(), encoding="utf-8") as f:
+            veri = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for bolum in ("aramalar", "onceki"):
+        d = veri.get(bolum) or {}
+        k = _ist_bul(d, sorgu)
+        if k and d.get(k):
+            out.append(d[k])
+    return out
 
 
 def tarama_istatistigi(sorgu: str, onceki: bool = False) -> Dict:

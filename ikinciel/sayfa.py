@@ -158,6 +158,27 @@ def _ipucunda(sahip: Dugum, kart: Dugum, desen) -> bool:
     return False
 
 
+def _gorseller(d: Dugum, taban_url: str, en_cok: int = 3) -> List[str]:
+    """Kartta zaten yüklenen küçük resimlerin adresleri (V16, K-76): ek istek yapılmaz, yalnızca adres saklanır.
+    Tembel yüklemede asıl adres data-src / data-original içindedir; yer tutucular atılır."""
+    from .foto import foto_kimligi
+    out: List[str] = []
+    for x in d.dugumler():
+        if x.etiket not in ("img", "source"):
+            continue
+        for anahtar in ("data-src", "data-original", "data-lazy", "src", "srcset", "data-srcset"):
+            v = str(x.oz.get(anahtar) or "").strip().split(",")[0].split(" ")[0]
+            if not v or v.startswith("data:"):
+                continue
+            v = urljoin(taban_url, v) if taban_url else v
+            if foto_kimligi(v) and v not in out:
+                out.append(v)
+                break
+        if len(out) >= en_cok:
+            break
+    return out
+
+
 def _kart_bilgisi(d: Dugum, taban_url: str) -> Optional[Dict]:
     metin = d.metin()
     if not (10 <= len(metin) <= 600):
@@ -183,7 +204,7 @@ def _kart_bilgisi(d: Dugum, taban_url: str) -> Optional[Dict]:
         "para_birimi": "TRY",
         "aciklama": "",
         "url": urljoin(taban_url, baslik_linki.oz["href"]) if taban_url else baslik_linki.oz["href"],
-        "gorseller": [],
+        "gorseller": _gorseller(d, taban_url),
         "durum_ham": "",
         "konum": konum,
     }

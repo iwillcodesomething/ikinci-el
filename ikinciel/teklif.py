@@ -324,6 +324,22 @@ def ozellik_puanlari(ilan: Dict, kat: str = "genel") -> List[Dict]:
     """Başlık + açıklamadan artı/eksi maddeler (fiyat ve şüphe hariç). kat: ürün kategorisi (K-48)."""
     metin = _katla(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}")
     maddeler = []
+    if kat == "arac":  # V15 (K-75): yıl, km, Tramer, boya/değişen; elektronik kuralları uygulanmaz
+        from . import arac as arac_mod
+        maddeler = arac_mod.puanlar(ilan, metin)
+        g = _garanti(metin)
+        if g:
+            maddeler.append({"puan": g[0], "metin": g[1], "tur": "garanti"})
+        for desen, gerekce in NOTLAR:
+            if re.search(desen, metin):
+                maddeler.append({"puan": 0, "metin": gerekce, "tur": "not"})
+        dusus = egilim_mod.ilan_dususu(ilan.get("fiyat_gecmisi") or [])
+        if dusus:
+            maddeler.append({"puan": 0, "metin": f"Fiyatı düşürülmüş: {tl_bicim(dusus['ilk'])} → {tl_bicim(dusus['son'])} "
+                                                f"({dusus['kez']} kez, ilk kayıt {dusus['ilk_zaman']})", "tur": "gecmis"})
+        if not (ilan.get("aciklama") or "").strip():
+            maddeler.append({"puan": -2, "metin": "Açıklama okunmadı; hasar kaydı bilinmiyor", "tur": "bilgi"})
+        return maddeler
     hasarlar, olumsuzlanan = _hasar_bul(metin, kat)
     for _, puan, gerekce in hasarlar:
         maddeler.append({"puan": puan, "metin": gerekce, "tur": "hasar"})
@@ -486,6 +502,11 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
         return marka_eleme_nedeni(ilan, mk)
     if tur_mod.tur_sorgusu_mu(sorgu):
         return tur_eleme_nedeni(ilan, sorgu)
+    if kat_mod.kategori_bul(sorgu) == "arac":
+        from . import arac as arac_mod
+        neden = arac_mod.eleme(ilan, _katla(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}"))
+        if neden:
+            return neden
     if aksesuar_mi(baslik) and not aksesuar_mi(_katla(sorgu)):
         return "Aksesuar veya parça ilanı"
     if not tur_mod.parca_mi(sorgu, []):
@@ -512,6 +533,17 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
         if beden:
             # Sorgudaki numara/beden model kelimesi değil; aşağıda yapılandırma olarak denetlenir (K-53)
             q = [w for w in q if w != str(beden).lower().replace(".", "")] or q
+        if kat_mod.kategori_bul(sorgu) == "arac":
+            # V15 (K-75): model yılı başlıkta değil ilanın Yıl alanında olabilir; marka başlıkta yazmayabilir
+            from . import arac as arac_mod
+            qy = kat_mod.sorgu_yapilandirmasi(sorgu, "arac").get("yil")
+            if qy:
+                q = [w for w in q if w != str(qy)] or q
+                iy = arac_mod.yil_bul(ilan, _katla(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}"))
+                if iy and iy != qy:
+                    return f"Farklı model yılı ({iy})"
+            if any(arac_mod.MODEL.search(w) for w in q):
+                q = [w for w in q if not arac_mod.MARKA.fullmatch(w)] or q
         b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
         eksik = [w for w in q if not re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)]
         # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)

@@ -279,7 +279,8 @@ class TarayiciActivity : Activity() {
             Motor.calistir(this, "sonuc", sorgu) { IkinciElWidget.guncelle(this) } // widget.json yenilensin
             val metin = j.optString("metin")
             durum.text = metin
-            if (j.optBoolean("daha_iyi") || j.optInt("yeni_sayisi") > 0 || j.optInt("ucuzlayan_sayisi") > 0) {
+            if (j.optBoolean("daha_iyi") || j.optInt("yeni_sayisi") > 0 || j.optInt("ucuzlayan_sayisi") > 0 ||
+                j.optInt("hedef_yeni") > 0) {
                 TaramaServisi.sonucBildir(this, "“$sorgu” izleme sonucu", metin, AnaActivity::class.java)
             }
             AlertDialog.Builder(this).setTitle("“$sorgu” izleme").setMessage(metin).setPositiveButton("Tamam", null).show()

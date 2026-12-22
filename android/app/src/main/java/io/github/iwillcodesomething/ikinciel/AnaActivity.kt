@@ -29,6 +29,8 @@ class AnaActivity : Activity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Sistem yazı boyutu ayarına uyum (V17): WebView kendiliğinden izlemez
+            settings.textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(85, 200)
             // confirm()/alert() WebChromeClient olmadan gösterilmez, confirm hep "hayır" döner (K-60)
             webChromeClient = android.webkit.WebChromeClient()
             addJavascriptInterface(Kopru(this@AnaActivity), "Motor")
@@ -70,6 +72,12 @@ class AnaActivity : Activity() {
     override fun onStop() {
         super.onStop()
         IkinciElWidget.guncelle(this) // sonuç ekranında değişen öneri ana ekrana yansısın
+    }
+
+    override fun onConfigurationChanged(yeni: android.content.res.Configuration) {
+        super.onConfigurationChanged(yeni)
+        // Döndürme ve tablet pencere boyutu değişiminde sayfa yeniden yüklenmez; yazı ölçeği değiştiyse uygulanır
+        web.settings.textZoom = (yeni.fontScale * 100).toInt().coerceIn(85, 200)
     }
 
     override fun onResume() {
@@ -171,6 +179,8 @@ class AnaActivity : Activity() {
         bekleyenDosyalar = emptyList()
     }
 
+    fun bilgiGoster(m: String) = bilgi(m)
+
     private fun bilgi(m: String) {
         web.evaluateJavascript("window.bilgi(${JSONObject.quote(m)})", null)
     }
@@ -237,7 +247,8 @@ class AnaActivity : Activity() {
             "kriter_tanimlari", "kriter_kaydet",
             "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
             "izleme_ayarla", "izlemeler",
-            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle")
+            "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle", "satici_sorulari",
+            "teslim_listesi", "teslim_isaretle", "aldim", "aldim_geri_al", "alimlar_listesi", "hedef_ayarla", "satis_fiyati", "modelleri_karsilastir")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -253,6 +264,17 @@ class AnaActivity : Activity() {
         @JavascriptInterface
         fun disaAktar(sorgu: String) {
             act.runOnUiThread { act.disaAktar(sorgu) }
+        }
+
+        /** Satıcıya sorulacaklar mesajını panoya kopyalar (V13); uygulama mesaj göndermez. */
+        @JavascriptInterface
+        fun kopyala(metin: String) {
+            act.runOnUiThread {
+                val pano = act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                pano.setPrimaryClip(android.content.ClipData.newPlainText("Satıcıya sorular", metin))
+                // Android 13+ kopyalamayı kendisi gösterir; daha eskilerde kısa bilgi
+                if (android.os.Build.VERSION.SDK_INT < 33) act.bilgiGoster("Mesaj kopyalandı.")
+            }
         }
 
         @JavascriptInterface

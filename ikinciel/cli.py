@@ -231,8 +231,13 @@ def paket_markdown(p: dict, en_fazla: int = 10) -> str:
         ek.append(f"- Sıfır fiyat eğilimi: {p['sifir_egilim']['metin']}")
     if (p.get("nesil") or {}).get("metin"):
         ek.append(f"- Yeni nesil: {p['nesil']['metin']}")
+    if (p.get("hedef") or {}).get("metin"):
+        ek.append(f"- Hedef fiyat: {p['hedef']['metin']}")
     if (p.get("izleme") or {}).get("son_ozet"):
         ek.append(f"- İzleme: {p['izleme']['son_ozet'].get('metin')}")
+    q = p.get("sorular") or {}
+    if q.get("liste"):
+        ek.append("- Satıcıya sorulacaklar: " + " ".join(f"({n}) {x['soru']}" for n, x in enumerate(q["liste"], 1)))
     uyarilar = [d for d in p.get("denetim") or [] if d.get("seviye") in ("uyari", "tamam")]
     for d in uyarilar:
         ek.append(f"- {'Uyarı' if d['seviye'] == 'uyari' else 'Denetim'}: {d['metin']}"
@@ -314,6 +319,75 @@ def komut_karsilastir(a) -> int:
         print(f"Bu aramada yok: {e['id']} ({e['neden']})")
     if r.get("en_iyi"):
         print(f"\nEn yüksek puan: {r['en_iyi']}")
+    return 0
+
+
+def komut_sorular(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.satici_sorulari(a.ilan_id, a.sorgu or ""))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+    else:
+        print(r["mesaj"])
+    return 0
+
+
+def komut_hedef(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.hedef_ayarla(a.sorgu, str(a.fiyat), str(a.puan or "")))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if not r["hedef"]:
+        print("Hedef fiyat kaldırıldı.")
+        return 0
+    p = json.loads(u.sonuc(a.sorgu))
+    print((p.get("hedef") or {}).get("metin") or "Hedef kaydedildi.")
+    for x in (p.get("hedef") or {}).get("eslesen") or []:
+        print(f"- {_tl(x['fiyat'])} · {x['puan']} puan · {x['baslik']}")
+    return 0
+
+
+def komut_sat(a) -> int:
+    u = _uygulama(a)
+    d = {"garanti_ay": a.garanti_ay, "fatura": a.fatura, "kutu": a.kutu, "hasar": a.hasar, "shutter": a.shutter,
+         "pil": a.pil}
+    r = json.loads(u.satis_fiyati(a.sorgu, json.dumps({k: v for k, v in d.items() if v not in (None, False)})))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    print(r["metin"])
+    if r.get("durum") == "tamam":
+        print(f"\nİlan metni taslağı:\n{r['ilan_metni']['baslik']}\n{r['ilan_metni']['aciklama']}")
+    return 0
+
+
+def komut_kiyasla(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.modelleri_karsilastir(a.sorgu1, a.sorgu2))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    m = r["modeller"]
+    print(f"# {m[0]['sorgu']} mı {m[1]['sorgu']} mı?")
+    print("| | " + " | ".join(x["sorgu"] for x in m) + " |")
+    print("|---|---|---|")
+    print("| En iyi teklif | " + " | ".join(f"{_tl(x['oneri']['fiyat'])} ({x['oneri']['puan']} puan)" if x["oneri"]
+                                            else "—" for x in m) + " |")
+    print("| Medyan | " + " | ".join(_tl(x["medyan"]) for x in m) + " |")
+    print("| İlan sayısı | " + " | ".join(str(x["ilan_sayisi"]) for x in m) + " |")
+    print("| En iyi sıfır | " + " | ".join(_tl(x["sifir"]) for x in m) + " |")
+    for z in r["ozet"]:
+        print(f"- {z}")
     return 0
 
 
@@ -470,6 +544,35 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("ilan_id", nargs="+")
     s.add_argument("--json", action="store_true")
     s.set_defaults(f=komut_karsilastir)
+
+    s = alt.add_parser("sorular", help="Satıcıya sorulacaklar ve kopyalanacak mesaj (mesaj gönderilmez)")
+    s.add_argument("ilan_id")
+    s.add_argument("--sorgu", default="")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_sorular)
+
+    s = alt.add_parser("hedef", help="Hedef fiyat alarmı: altına inen iyi ilanları gösterir (0 kaldırır)")
+    s.add_argument("sorgu")
+    s.add_argument("fiyat")
+    s.add_argument("--puan", type=int, default=None)
+    s.set_defaults(f=komut_hedef)
+
+    s = alt.add_parser("sat", help="Ne kadara satarım: kendi ürününüz için satış fiyatı önerisi ve ilan metni")
+    s.add_argument("sorgu")
+    s.add_argument("--garanti-ay", type=int, default=None)
+    s.add_argument("--fatura", action="store_true")
+    s.add_argument("--kutu", action="store_true")
+    s.add_argument("--hasar", choices=["yok", "hafif", "var"], default=None)
+    s.add_argument("--shutter", type=int, default=None)
+    s.add_argument("--pil", type=int, default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_sat)
+
+    s = alt.add_parser("kiyasla", help="İki modeli yan yana karşılaştırır (ör. \"a7c\" \"a7 iii\")")
+    s.add_argument("sorgu1")
+    s.add_argument("sorgu2")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_kiyasla)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")

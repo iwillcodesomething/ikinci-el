@@ -44,8 +44,14 @@ Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le ay
 - **Favoriler ve karşılaştırma:** 2–3 ilanı tek tabloda karşılaştırma.
 - **Aramayı izle:** 6/12/24 saatte bir hatırlatma; dokununca en yeni ilanlar okunur ve yeni/ucuzlayan ilanlar özetlenir. Arka planda sayfa açılmaz.
 - **Ana ekran widget'ı:** izlenen aramanın önerisi ve eğilimi.
+- **Satıcıya sorulacaklar:** ilanda yazmayan bilgiler için hazır mesaj; kopyalanır, uygulama göndermez.
+- **Teslim listesi ve "Aldım":** alırken bakılacaklar; ödenen fiyatla tasarruf hesabı.
+- **Araçlar:** yıl, km, Tramer, boya/değişen; ağır hasar kayıtlı ilan önerilmez.
+- **Tablet:** geniş ekranda iki sütun; yazı boyutu ve TalkBack desteği.
+- **Ne kadara satarım:** kendi ürününüz için satış fiyatı önerisi ve ilan metni taslağı.
+- **İki modeli karşılaştırma:** "A mı B mi" kararı için en iyi teklifler ve medyanlar yan yana.
 - **Teşhis dosyası:** Ayarlar → Sorun bildirimi. Sürüm, cihaz, sayaçlar ve hatalar; ilan metni ve satıcı bilgisi yazılmaz.
-- **Ayarlar ve Yardım:** sayfanın altındaki bağlantılardan. Yol haritası: docs/YOL-HARITASI-UYGULAMA.md.
+- **Ayarlar ve Yardım:** sayfanın altındaki bağlantılardan. Değişiklik günlüğü: docs/DEGISIKLIK-GUNLUGU.md. Yol haritası: docs/YOL-HARITASI-UYGULAMA.md.
 - **Paylaş:** sahibinden/letgo uygulamasında Paylaş → İkinci El; ilan eklenir ve sıralamadaki yeri gösterilir.
 - Satıcı adı, telefonu ve profil bilgisi kaydedilmez; bot koruması aşılmaz.
 
