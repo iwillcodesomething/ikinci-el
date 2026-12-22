@@ -95,23 +95,49 @@ class AnaActivity : Activity() {
      * seçicisi açılır (paylaş menüsü değil). Son seçilen klasör hatırlanır ve seçici orada açılır.
      */
     fun disaAktar(sorgu: String) {
-        Motor.calistir(this, "disa_aktar", sorgu) { sonuc ->
-            val j = JSONObject(sonuc)
-            if (j.has("hata")) {
-                web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.getString("hata"))})", null)
-                return@calistir
-            }
-            val dosyalar = j.getJSONArray("dosyalar")
-            bekleyenDosyalar = (0 until dosyalar.length()).map { File(dosyalar.getString(it)) }
-            val secici = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                sonKlasor()?.let { putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, it) }
-            }
-            try {
-                startActivityForResult(secici, KLASOR_SEC)
-            } catch (e: Exception) {
-                bilgi("Klasör seçici açılamadı: ${e.message}")
-            }
+        Motor.calistir(this, "disa_aktar", sorgu) { klasoreSor(it) }
+    }
+
+    /**
+     * Teşhis dosyası (V11, K-71): sürüm, cihaz, ayarlar, sayılar, hatalar; ilan metni ve satıcı bilgisi yok.
+     * Cihaz bilgisi buradan verilir (Python Android'i göremez), dosya dışa aktarım gibi seçilen klasöre yazılır.
+     */
+    fun teshisOlustur() {
+        val t = getSharedPreferences("tarama", MODE_PRIVATE)
+        val m = resources.displayMetrics
+        val webview = try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.versionName else null
+        } catch (e: Exception) { null }
+        val surum = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { null }
+        val bildirim = android.os.Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val cihaz = JSONObject()
+            .put("uretici", android.os.Build.MANUFACTURER).put("model", android.os.Build.MODEL)
+            .put("android", android.os.Build.VERSION.RELEASE).put("sdk", android.os.Build.VERSION.SDK_INT)
+            .put("webview", webview).put("apk_surumu", surum)
+            .put("ekran_dp", "${(m.widthPixels / m.density).toInt()}x${(m.heightPixels / m.density).toInt()}")
+            .put("yazi_olcegi", resources.configuration.fontScale.toDouble())
+            .put("tercih", JSONObject().put("hiz", t.getInt("hiz", 0))
+                .put("saatlik_sinir", t.getBoolean("saatlik_sinir_acik", false)).put("bildirim_izni", bildirim))
+        Motor.calistir(this, "teshis_dosyasi", cihaz.toString()) { klasoreSor(it) }
+    }
+
+    private fun klasoreSor(sonuc: String) {
+        val j = JSONObject(sonuc)
+        if (j.has("hata")) {
+            web.evaluateJavascript("window.bilgi(${JSONObject.quote(j.getString("hata"))})", null)
+            return
+        }
+        val dosyalar = j.getJSONArray("dosyalar")
+        bekleyenDosyalar = (0 until dosyalar.length()).map { File(dosyalar.getString(it)) }
+        val secici = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            sonKlasor()?.let { putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, it) }
+        }
+        try {
+            startActivityForResult(secici, KLASOR_SEC)
+        } catch (e: Exception) {
+            bilgi("Klasör seçici açılamadı: ${e.message}")
         }
     }
 
@@ -163,7 +189,7 @@ class AnaActivity : Activity() {
         @Suppress("DEPRECATION") super.onActivityResult(istek, sonucKodu, veri)
         if (istek == KLASOR_SEC) {
             val agac = veri?.data
-            if (sonucKodu == RESULT_OK && agac != null) klasoreYaz(agac) else bilgi("Dışa aktarım iptal edildi.")
+            if (sonucKodu == RESULT_OK && agac != null) klasoreYaz(agac) else bilgi("Kaydetme iptal edildi.")
             return
         }
         if (istek != ICE_AKTAR || sonucKodu != RESULT_OK) return
@@ -227,6 +253,11 @@ class AnaActivity : Activity() {
         @JavascriptInterface
         fun disaAktar(sorgu: String) {
             act.runOnUiThread { act.disaAktar(sorgu) }
+        }
+
+        @JavascriptInterface
+        fun teshisOlustur() {
+            act.runOnUiThread { act.teshisOlustur() }
         }
 
         @JavascriptInterface

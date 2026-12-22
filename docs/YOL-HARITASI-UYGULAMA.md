@@ -146,3 +146,67 @@ Kartta tek satırlık "Güven" özeti ve "neden" listesi görünür. Satıcı ad
 
 ## Durum (2026-12-21)
 V1–V10 uygulandı (1.9.0–1.18.0, PR #17–#26, her biri bir öncekinin üstüne). Ölçülen performans: 10.000 ilanlık depoda en ağır arama 1,9 sn (geliştirme makinesi). Telefonda denenmesi gerekenler: izleme bildirimi ve hatırlatmalar, widget, ayarlar sayfası, karşılama, favori/karşılaştırma ekranları.
+
+# V11–V18 (2026-12-22)
+
+V1–V10 main'de (1.18.0). İkinci tur: önce telefondaki geri bildirimi hızlı toplamak, sonra skill ile uygulamayı eşitlemek, alım öncesi ve sonrası adımları eklemek, araç kapsamı ve kararlı 2.0.0. Kurallar aynı: her sürüm kendi dalında ve taslak PR'ında, önizleme APK aynı bağlantıda ve aynı sertifikayla; main'e birleştirme ve yayın Ekrem'in onayıyla. Bot koruması aşılmaz, satıcı bilgisi saklanmaz, dış API yok.
+
+## V11 · Teşhis dosyası ve geri bildirim turu (1.19.0)
+**Neden:** Telefonda görülen bir hatayı düzeltmek için şimdiye kadar tam dışa aktarım (ilan metinleriyle) gerekiyordu.
+
+**Neler var:** Ayarlar'da "Teşhis dosyası oluştur": sürüm, cihaz ve Android sürümü, ayarlar, kayıt sayıları, son aramaların tarama sayaçları ve öz denetim maddeleri, tarayıcı olayları, ayrıştırma uyarılarının yalnızca yapı ipuçları (class adları, boyut) ve yakalanan motor hataları (hata türü, dosya ve satır). İlan başlığı, açıklaması, ilan adresi, satıcı bilgisi ve HTML parçası yazılmaz; dosya yazılmadan önce bunu bir denetim süzgecinden geçirir. Motor çağrılarındaki hatalar artık kaydedilir. Telefon denemesinden gelen her hata bir regresyon testiyle ara sürüm olarak eklenir.
+
+**Kabul:** Teşhis dosyası denetimden geçer (testte başlık, açıklama, telefon ve ilan adresi içeren depoyla). Yakalanan hata türü ve satırıyla görünür.
+
+## V12 · Skill ile uygulamanın eşitlenmesi (1.20.0)
+**Neden:** V1–V10'un özellikleri yalnızca uygulamada; skill (CLI) eski çıktıyı veriyor.
+
+**Neler var:** CLI'ye eğilim, teklif aralığı, güven, favori, karşılaştırma ve izleme farkı komutları. SKILL.md güncellenir.
+
+**Kabul:** Aynı fikstürde uygulama ve CLI aynı öneriyi, puanı, teklif aralığını ve güven seviyesini verir.
+
+## V13 · Satıcıya sorulacaklar (1.21.0)
+**Neden:** İlanda yazmayan ama fiyatı değiştiren bilgiler (garanti süresi, deklanşör, pil, fatura, kutu, hasar) alım öncesi sorulmalı.
+
+**Neler var:** Önerilen ve favori ilan için eksik bilgilere göre sıralı soru listesi ve "Kopyala". Uygulama satıcıya mesaj göndermez.
+
+**Kabul:** İlanda yazan bilgi sorulmaz; kategoriye göre sorular değişir.
+
+## V14 · Teslim kontrol listesi ve "Aldım" kaydı (1.22.0)
+**Neden:** Alım anında kontrol edilecekler kategoriye göre değişir; alınan fiyat da tasarruf kıyası için gerekir.
+
+**Neler var:** Kategoriye göre teslim kontrol listesi (işaretlenebilir). "Aldım": ödenen fiyat ve tarih kaydedilir; o günkü medyana ve en iyi sıfır teklife göre tasarruf gösterilir. Alınan ilan önerilerden çıkar.
+
+**Kabul:** Liste kategoriye göre değişir; tasarruf kaydedilen fiyattan hesaplanır ve yedekte taşınır.
+
+## V15 · Araç kapsamı (1.23.0)
+**Neden:** Vasıta ilanlarının değeri yıl, kilometre ve hasar kaydına bağlı; şu anki kurallar elektronik için.
+
+**Neler var:** Yıl, km, Tramer tutarı, boyalı/değişen parça, ağır hasar kaydı ayrıştırılır; kıyas aynı model ve yıl aralığında, km'ye göre düzeltilir. Gerçek vasıta sayfası örneği gelene kadar ayrıştırıcı sentetik fikstürle test edilir.
+
+**Kabul:** Sentetik fikstürde ağır hasar kaydı ve yüksek Tramer öneriden düşer; km düzeltmesi sınırlıdır.
+
+## V16 · Kopya ve stok fotoğraf tespiti (1.24.0)
+**Neden:** Aynı fotoğrafın farklı ilanlarda kullanılması dolandırıcılık işaretidir.
+
+**Neler var:** Zaten yüklenen sayfalardaki fotoğraf adreslerinden ve (varsa) yerel önbellekten benzerlik; farklı satıcı ve fiyatlı ilanlarda aynı fotoğraf güven sinyali olur. Ek ağ isteği yapılmaz.
+
+**Kabul:** Aynı fotoğraf farklı fiyatlı iki ilanda işaretlenir; mağazanın kendi ilanları sayılmaz.
+
+## V17 · Tablet ve erişilebilirlik (1.25.0)
+**Neden:** Galaxy Tab S10+ geniş ekranında tek sütun boş kalıyor.
+
+**Neler var:** Geniş ekranda iki sütun (liste ve seçili ilan), yazı boyutu ayarına uyum, dokunma alanları en az 48 dp, ekran okuyucu etiketleri.
+
+**Kabul:** 600 dp üstünde iki sütun; erişilebilirlik denetiminde etiketsiz düğme kalmaz.
+
+## V18 · Kararlı sürüm (2.0.0)
+**Neden:** 1.x boyunca birikenleri tek kararlı sürümde toplamak.
+
+**Neler var:** KABUL.md baştan denetlenir, değişiklik günlüğü yazılır, taslak release hazırlanır (yayın Ekrem'in onayıyla).
+
+**Kabul:** Bütün testler geçer; KABUL.md'de telefonda denenmemiş satırlar ayrıca listelenir.
+
+## Durum (2026-12-22)
+- V11 (1.19.0): teşhis dosyası ve motor hata kaydı uygulandı. Telefonda: dosyanın oluşup seçilen klasöre kaydedilmesi.
+- V12 (1.20.0): skill komutları uygulamayla eşit (aynı fikstürde aynı sonuç testli). Uygulamada görünür değişiklik yok.
