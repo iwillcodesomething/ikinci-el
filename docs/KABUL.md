@@ -124,6 +124,7 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Yayından kalkmış ilan (tam taramada görülmeyen ya da 21 günden uzun süredir görülmeyen) önerilmez; eksik/filtreli taramada karar yok; saat dilimi doğru | test_y19_kalkan | evet (tam bir taramadan sonra) |
 | Hedef fiyat: şartı sağlamayan (düşük puan, şüpheli, başka grup) alarm vermez; aynı ilan bir kez yeni; izleme bildirimi yeni/ucuzlayan/hedef sayılarıyla | test_y20_hedef | evet (izleme bildirimi) |
 | Ne kadara satarım: hızlı ≤ olağan ≤ sabırlı, grubun çeyrekleriyle tutarlı (±%10 durum düzeltmesi), iyi durum daha pahalı, az ilanda "veri az", ilan metni motorca okunur ve kişisel bilgi içermez | test_y21_satis | evet (sayfa ve kopyalama) |
+| İki model karşılaştırması tek başına aramalarla aynı öneri, puan, medyan ve ilan sayısını verir; dosya yazmaz; az ilanda uyarır | test_y22_kiyas | evet (karşılaştırma kartı) |
 
 ## Telefonda doğrulanacaklar (2.0.0 denetimi, 2026-12-22)
 

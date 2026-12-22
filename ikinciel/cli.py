@@ -368,6 +368,29 @@ def komut_sat(a) -> int:
     return 0
 
 
+def komut_kiyasla(a) -> int:
+    u = _uygulama(a)
+    r = json.loads(u.modelleri_karsilastir(a.sorgu1, a.sorgu2))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    m = r["modeller"]
+    print(f"# {m[0]['sorgu']} mı {m[1]['sorgu']} mı?")
+    print("| | " + " | ".join(x["sorgu"] for x in m) + " |")
+    print("|---|---|---|")
+    print("| En iyi teklif | " + " | ".join(f"{_tl(x['oneri']['fiyat'])} ({x['oneri']['puan']} puan)" if x["oneri"]
+                                            else "—" for x in m) + " |")
+    print("| Medyan | " + " | ".join(_tl(x["medyan"]) for x in m) + " |")
+    print("| İlan sayısı | " + " | ".join(str(x["ilan_sayisi"]) for x in m) + " |")
+    print("| En iyi sıfır | " + " | ".join(_tl(x["sifir"]) for x in m) + " |")
+    for z in r["ozet"]:
+        print(f"- {z}")
+    return 0
+
+
 def komut_izle(a) -> int:
     """İzleme: arka planda sayfa çekilmez (K-64). --saat ile hatırlatma aralığı kaydedilir; --saat verilmezse, ilanlar
     yeni eklendikten sonra (ekle/ara) önceki kontrolle farkı yazar."""
@@ -544,6 +567,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("--pil", type=int, default=None)
     s.add_argument("--json", action="store_true")
     s.set_defaults(f=komut_sat)
+
+    s = alt.add_parser("kiyasla", help="İki modeli yan yana karşılaştırır (ör. \"a7c\" \"a7 iii\")")
+    s.add_argument("sorgu1")
+    s.add_argument("sorgu2")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_kiyasla)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")

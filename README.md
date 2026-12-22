@@ -49,6 +49,7 @@ Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le ay
 - **Araçlar:** yıl, km, Tramer, boya/değişen; ağır hasar kayıtlı ilan önerilmez.
 - **Tablet:** geniş ekranda iki sütun; yazı boyutu ve TalkBack desteği.
 - **Ne kadara satarım:** kendi ürününüz için satış fiyatı önerisi ve ilan metni taslağı.
+- **İki modeli karşılaştırma:** "A mı B mi" kararı için en iyi teklifler ve medyanlar yan yana.
 - **Teşhis dosyası:** Ayarlar → Sorun bildirimi. Sürüm, cihaz, sayaçlar ve hatalar; ilan metni ve satıcı bilgisi yazılmaz.
 - **Ayarlar ve Yardım:** sayfanın altındaki bağlantılardan. Değişiklik günlüğü: docs/DEGISIKLIK-GUNLUGU.md. Yol haritası: docs/YOL-HARITASI-UYGULAMA.md.
 - **Paylaş:** sahibinden/letgo uygulamasında Paylaş → İkinci El; ilan eklenir ve sıralamadaki yeri gösterilir.
