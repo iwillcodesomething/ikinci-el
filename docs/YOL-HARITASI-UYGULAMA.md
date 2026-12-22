@@ -215,3 +215,4 @@ V1–V10 main'de (1.18.0). İkinci tur: önce telefondaki geri bildirimi hızlı
 - V15 (1.23.0): araç kapsamı (sentetik fikstürle). Telefonda: bir vasıta araması (ör. "fiat egea 2018") ve dışa aktarımı; sahibinden vasıta sayfa alanlarının okunması için bu dışa aktarım gerekli.
 - V16 (1.24.0): kopya fotoğraf, fotoğraf adresinden (ek istek yok). Telefonda: bir taramanın dışa aktarımında "gorseller" alanının dolu gelmesi.
 - V17 (1.25.0): tablet iki sütun ve erişilebilirlik. Tab S10+'ta (dikey ve yatay) ve telefonda büyük yazıyla denenmeli.
+- V18 (2.0.0): kararlı sürüm hazır (sürüm notu, değişiklik günlüğü, kabul denetimi). Yayın Ekrem'in onayıyla: birleştirme sonrası Actions → yayin.
