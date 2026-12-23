@@ -14,7 +14,7 @@ SAATLER = (6, 12, 24)
 # Canlı izleme (V23, K-83): kullanıcı açınca, tarayıcı ekranında en yeni ilanlar sayfası bu aralıkla yeniden
 # yüklenir (otomatik gezmenin en yavaş adımı 10 sn; burada en az 5 dk) ve seçilen süre dolunca kendiliğinden durur.
 CANLI_DAKIKALAR = (5, 10, 15, 30)
-CANLI_SAATLER = (1, 2, 4, 8)
+CANLI_SAATLER = (1, 2, 4, 6)  # Android 15 hedefinde veri eşitleme ön plan hizmeti günde en çok 6 saat
 
 
 def anlik(sonuc: Dict) -> Dict:
