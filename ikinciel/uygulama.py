@@ -853,33 +853,94 @@ def izlemeler() -> str:
     return _json({"izlemeler": _izleme_listesi(_izleme_oku())})
 
 
-def izleme_tamamlandi(sorgu: str) -> str:
-    """İzleme sayfası okununca: önceki kontrolle fark, yeni anlık durum kaydedilir."""
+def _izleme_farki(sorgu: str, onceki_anlik: Optional[Dict]):
+    """İzleme ve canlı izleme için ortak hesap: kalkan ilanlar düşülür, önceki anlık durumla fark, hedef."""
     from . import izleme
-    veri = _izleme_oku()
-    a = _ist_anahtari(sorgu)
-    kayit = veri.get(a)
-    if not kayit:
-        return _json({"hata": "Bu arama izlenmiyor."})
     depo = _depo()
     try:
         ilanlar = depo.ilanlar()
     finally:
         depo.kapat()
     from . import kalkan as _kalkan
-    kalkanlar = _kalkan.bul(ilanlar, _taramalar(kayit["sorgu"]))
+    kalkanlar = _kalkan.bul(ilanlar, _taramalar(sorgu))
     ilanlar = [i for i in ilanlar if i["id"] not in kalkanlar]
-    s = teklif.degerlendir(ilanlar, kayit["sorgu"], kriterler=_kriterler(kayit["sorgu"]))
+    s = teklif.degerlendir(ilanlar, sorgu, kriterler=_kriterler(sorgu))
     simdi = izleme.anlik(s)
-    ozet = izleme.fark(kayit.get("anlik"), simdi, s)
-    h = _hedef_isle(kayit["sorgu"], s)
+    ozet = izleme.fark(onceki_anlik, simdi, s)
+    h = _hedef_isle(sorgu, s)
     if h and h["yeni"]:  # V20: hedefin altına yeni inen ilan bildirimin başında yazar
         ozet = dict(ozet, metin=h["metin"] + " " + ozet["metin"])
+    return s, simdi, ozet, h
+
+
+def izleme_tamamlandi(sorgu: str) -> str:
+    """İzleme sayfası okununca: önceki kontrolle fark, yeni anlık durum kaydedilir."""
+    veri = _izleme_oku()
+    a = _ist_anahtari(sorgu)
+    kayit = veri.get(a)
+    if not kayit:
+        return _json({"hata": "Bu arama izlenmiyor."})
+    s, simdi, ozet, h = _izleme_farki(kayit["sorgu"], kayit.get("anlik"))
     kayit.update(anlik=simdi, son_ozet=ozet, son_kontrol=datetime.now().isoformat(timespec="minutes"))
     _izleme_yaz(veri)
     # Kotlin bildirimi bu sayılara bakar (V20 öncesinde bu alanlar yoktu, yalnızca "daha iyi öneri" bildiriliyordu)
     return _json(dict(ozet, sorgu=kayit["sorgu"], yeni_sayisi=len(ozet.get("yeni") or []),
                       ucuzlayan_sayisi=len(ozet.get("ucuzlayan") or []), hedef_yeni=len((h or {}).get("yeni") or [])))
+
+
+# ---------------- Canlı izleme: en yeni ilanlar sayfasının tazeliği (V23, K-83) ----------------
+def _canli_yolu() -> str:
+    return os.path.join(os.path.dirname(_AYAR["db"]), "canli.json")
+
+
+def _canli_oku() -> Dict:
+    try:
+        with open(_canli_yolu(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def canli_adresi(sorgu: str) -> str:
+    """Canlı izlemede yeniden yüklenecek sayfa: aramanın en yeni ilanlar sayfası (sorting=date_desc)."""
+    from . import izleme
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Önce bir arama yapın."})
+    return _json({"sorgu": sorgu, "adres": izleme_adresi(sorgu), "dakikalar": list(izleme.CANLI_DAKIKALAR),
+                  "saatler": list(izleme.CANLI_SAATLER)})
+
+
+def canli_basla(sorgu: str) -> str:
+    """Yeni canlı izleme oturumu: önceki oturumun anlık durumu silinir, ilk kontrol yalnızca başlangıç alır."""
+    veri = _canli_oku()
+    veri.pop(_ist_anahtari(sorgu), None)
+    with open(_canli_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+    return _json({"tamam": True})
+
+
+def canli_kontrol(sorgu: str, mod: str = "onemli") -> str:
+    """Canlı izlemede en yeni ilanlar sayfası her okunduğunda: önceki kontrolle fark ve bildirim kararı.
+    mod "onemli": yalnızca daha iyi öneri, hedefin altı ya da kıyas medyanının altındaki yeni/ucuzlayan ilan;
+    mod "hepsi": her yeni ya da ucuzlayan ilan."""
+    from . import izleme
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Arama yok."})
+    veri = _canli_oku()
+    a = _ist_anahtari(sorgu)
+    kayit = veri.get(a) or {}
+    s, simdi, ozet, h = _izleme_farki(sorgu, kayit.get("anlik"))
+    karar = izleme.canli_karar(ozet, s, (h or {}).get("yeni") or [], mod)
+    sayac = int(kayit.get("kontrol", 0)) + 1
+    veri[a] = {"sorgu": sorgu, "anlik": simdi, "kontrol": sayac,
+               "son_kontrol": datetime.now().isoformat(timespec="minutes")}
+    with open(_canli_yolu(), "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False)
+    return _json(dict(ozet, sorgu=sorgu, kontrol=sayac, bildir=karar["bildir"], bildirim=karar["metin"],
+                      yeni_sayisi=len(ozet.get("yeni") or []), ucuzlayan_sayisi=len(ozet.get("ucuzlayan") or []),
+                      hedef_yeni=len((h or {}).get("yeni") or [])))
 
 
 # ---------------- İki modeli karşılaştırma (V22, K-82) ----------------

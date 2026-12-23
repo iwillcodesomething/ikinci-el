@@ -253,3 +253,23 @@ Ekrem: "olabildiğince iş yapsınlar", "beklemeden geliştirmeye devam etsinler
 - V19 (2.1.0): yayından kalkmış ilanlar. V20 (2.2.0): hedef fiyat alarmı ve izleme bildirimi düzeltmesi.
 - V21 (2.3.0): ne kadara satarım.
 - V22 (2.4.0): iki modeli karşılaştırma. Bu turun fikirleri bitti; sonraki sürümler telefon denemelerinden gelecek düzeltmeler olacak.
+
+# V23 ve sonrası (üçüncü tur, 2026-12-23)
+Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni beklemeden geliştirmeye devam etsinler". Önce daha önce ertelenen iki fikir; sonra yalnızca gerçekten değer katan bir fikir varsa.
+
+## V23 · Canlı izleme (2.5.0)
+**Neden:** Çok aranan modellerde iyi ilan saatler içinde satılıyor; 6/12/24 saatlik hatırlatma geç kalabilir.
+
+**Neler var:** Kullanıcı başlatınca en yeni ilanlar sayfası seçilen aralıkla (en az 5 dk) yeniden okunur; medyanın altında yeni/ucuzlayan ilan, hedef fiyat ya da daha iyi öneri çıkınca bildirim. Kalıcı bildirim, süre sonu, engelde durma ve geri çekilme.
+
+**Kabul:** İlk kontrol bildirmez; pahalı yeni ilan varsayılan modda bildirim vermez; engelde durur.
+
+## V24 · Cihazdaki fiyat hafızası (2.6.0)
+**Neden:** Sokakta, bir arkadaşta ya da başka bir sitede görülen fiyatı hemen değerlendirmek; taramadan, ağa gitmeden.
+
+**Neler var:** Cihazın hatırladığı modeller (son medyan, en düşük, ilan sayısı, tarih, eğilim) tek sayfada; "Bu fiyat iyi mi?" kayıtlı ilanlara göre yüzdelik yer ve medyan farkı; eski veriye uyarı; model başına silme.
+
+**Kabul:** Ağa gitmez; sonuç ekranıyla aynı medyan; veri yoksa ya da eskiyse açıkça söyler.
+
+## Durum (V23+)
+- V23 (2.5.0): canlı izleme.

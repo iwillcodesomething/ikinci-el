@@ -229,7 +229,10 @@ async function favorilerGoster(){const r=await cagir("favoriler_listesi");const 
 function izlemeKart(p){if(p.sonuc&&p.sonuc.marka_sorgusu)return"";const z=p.izleme;const sec=[0,6,12,24].map(x=>`<option value="${x}" ${(z?z.saat:0)===x?"selected":""}>${x?x+" saatte bir":"Kapalı"}</option>`).join("");
   return `<div class="kart"><div class="etiket">Aramayı izle</div><div class="kr" style="border:0"><div class="ad">Hatırlatma<small>Zamanı gelince bildirim gelir; dokununca en yeni ilanlar açılır ve okunur. Arka planda sayfa açılmaz.</small></div><select id="izlemeSaat" aria-label="İzleme hatırlatma sıklığı" onchange="izlemeAyarla(this.value)">${sec}</select></div>
   ${hedefSatir(p)}
-  ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}</div>`}
+  ${z?`<p class="kucuk" style="margin:6px 0">${z.son_ozet?kac(z.son_ozet.metin):"Henüz kontrol yapılmadı."}${z.son_kontrol?` · son kontrol ${kac(z.son_kontrol.replace("T"," "))}`:""}</p><button class="ikincil" onclick="izlemeSimdi()">Şimdi kontrol et</button>`:""}
+  <div class="kr"><div class="ad">Canlı izle<small>Ekranda en yeni ilanlar açık kalır; seçtiğiniz aralıkla (en az 5 dk) yeniden okunur, yeni ucuz ilan çıkınca bildirim gelir. Süre dolunca ya da durdurunca biter.</small></div><button class="ikincil" onclick="canliAc()">Başlat</button></div></div>`}
+async function canliAc(){if(!aktif)return;const r=await cagir("canli_adresi",aktif);if(r.hata){bilgi(r.hata);return}
+  if(window.Motor&&Motor.canliAc)Motor.canliAc(r.sorgu,r.adres)}
 // ---------------- Hedef fiyat alarmı (V20, K-80) ----------------
 function hedefSatir(p){const h=p.hedef;return `<div class="kr"><div class="ad">Hedef fiyat<small>Bu fiyatın altına inen iyi ilan (en az ${h?h.puan:55} puan, şüphesiz) sonuçta vurgulanır ve izleme bildiriminde yazar.</small></div>
   <span style="display:flex;gap:6px;align-items:center"><input id="hedefFiyat" type="number" inputmode="numeric" aria-label="Hedef fiyat (TL)" placeholder="TL" value="${h?h.fiyat:""}" style="width:7em"><button class="ikincil" onclick="hedefKaydet()">Kaydet</button></span></div>

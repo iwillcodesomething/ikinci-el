@@ -11,6 +11,11 @@ from typing import Dict, List, Optional
 
 SAATLER = (6, 12, 24)
 
+# Canlı izleme (V23, K-83): kullanıcı açınca, tarayıcı ekranında en yeni ilanlar sayfası bu aralıkla yeniden
+# yüklenir (otomatik gezmenin en yavaş adımı 10 sn; burada en az 5 dk) ve seçilen süre dolunca kendiliğinden durur.
+CANLI_DAKIKALAR = (5, 10, 15, 30)
+CANLI_SAATLER = (1, 2, 4, 8)
+
 
 def anlik(sonuc: Dict) -> Dict:
     """Karşılaştırma için sonucun özeti: tek ürün grubundaki ilanların fiyatları ve öneri."""
@@ -54,3 +59,28 @@ def fark(onceki: Optional[Dict], simdi: Dict, sonuc: Dict) -> Dict:
                           for k in ucuz[:10]],
             "oneri_degisti": degisti, "daha_iyi": daha_iyi, "metin": metin,
             "yeni_sayisi": len(yeni), "ucuzlayan_sayisi": len(ucuz)}
+
+
+def canli_karar(ozet: Dict, sonuc: Dict, hedef_yeni: List[Dict], mod: str = "onemli") -> Dict:
+    """Canlı izlemede bildirim gösterilsin mi (V23, K-83). İlk kontrol yalnızca başlangıçtır, bildirilmez.
+    "onemli" (varsayılan): daha iyi öneri, hedef fiyatın altına inen ilan ya da kıyas medyanının altındaki yeni /
+    ucuzlayan ilan. Popüler bir modelde her yeni ilan bildirim olursa bildirimler gürültüye döner.
+    "hepsi": her yeni ya da ucuzlayan ilan."""
+    if ozet.get("ilk"):
+        return {"bildir": False, "metin": ""}
+    yeni, ucuz = ozet.get("yeni") or [], ozet.get("ucuzlayan") or []
+    if mod == "hepsi":
+        return {"bildir": bool(yeni or ucuz or ozet.get("daha_iyi") or hedef_yeni), "metin": ozet.get("metin", "")}
+    o = sonuc.get("oneri") or {}
+    medyan = o.get("kiyas") or (sonuc.get("istatistik") or {}).get("medyan")
+    altinda = [k for k in yeni + ucuz if medyan and k.get("fiyat") and k["fiyat"] <= medyan]
+    parca = []
+    if hedef_yeni:
+        parca.append(f"{len(hedef_yeni)} ilan hedef fiyatın altında")
+    if ozet.get("daha_iyi"):
+        parca.append(f"yeni öneri: {o.get('baslik')} · {_tl(o['fiyat'])}" if o.get("fiyat") else "öneri değişti")
+    if altinda:
+        en = min(altinda, key=lambda k: k["fiyat"])
+        parca.append(f"{len(altinda)} yeni/ucuzlayan ilan medyanın ({_tl(medyan)}) altında; en ucuzu "
+                     f"{en.get('baslik')} · {_tl(en['fiyat'])}")
+    return {"bildir": bool(parca), "metin": ("; ".join(parca) + ".") if parca else ""}

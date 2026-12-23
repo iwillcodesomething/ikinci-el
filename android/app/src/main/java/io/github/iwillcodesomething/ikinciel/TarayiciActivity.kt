@@ -38,6 +38,9 @@ class TarayiciActivity : Activity() {
         const val ADRES = "adres"
         const val OTOMATIK_SOR = "otomatik_sor"
         const val IZLEME = "izleme"  // izleme hatırlatmasından açıldı (V4): ilk liste sayfası okununca fark çıkar
+        const val CANLI = "canli"    // canlı izleme (V23, K-83): sayfa yüklenince aralık ve süre sorulur
+        private val CANLI_DAKIKA = listOf(5, 10, 15, 30)
+        private val CANLI_SAAT = listOf(1, 2, 4, 8)
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
@@ -75,6 +78,16 @@ class TarayiciActivity : Activity() {
     private var sayfaBaslangic = 0L
     private var sonYuklemeMs = 0L
     private val ayar by lazy { getSharedPreferences("tarama", MODE_PRIVATE) }
+    // Canlı izleme (V23, K-83): yalnızca kullanıcı başlatınca; kalıcı bildirimle görünür, süre dolunca durur
+    private var canliSorgu: String? = null
+    private var canliAdres: String? = null
+    private var canli = false
+    private var canliSorulacak = false
+    private var canliAralikMs = 10 * 60_000L
+    private var canliBitis = 0L
+    private var canliMod = "onemli"
+    private var canliBekliyor = false
+    private object CANLI_ZAMAN
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
 
@@ -105,7 +118,7 @@ class TarayiciActivity : Activity() {
                 }
 
                 override fun onReceivedHttpError(v: WebView, istek: WebResourceRequest, yanit: WebResourceResponse) {
-                    if (otomatik && istek.isForMainFrame && (yanit.statusCode == 429 || yanit.statusCode == 403)) {
+                    if ((otomatik || canli) && istek.isForMainFrame && (yanit.statusCode == 429 || yanit.statusCode == 403)) {
                         engelKaydet("Site ${yanit.statusCode} yanıtı verdi (çok fazla istek / erişim engeli).")
                     }
                 }
@@ -115,6 +128,10 @@ class TarayiciActivity : Activity() {
                 }
 
                 override fun onPageFinished(v: WebView, adres: String?) {
+                    if (canliSorulacak) {
+                        canliSorulacak = false
+                        canliSor()
+                    }
                     if (ilkteSor && !otomatik) {
                         // Sonuç ekranındaki "Adayları aç": sayfa yüklenince otomatik gezme sorulur (K-56)
                         ilkteSor = false
@@ -136,6 +153,9 @@ class TarayiciActivity : Activity() {
                     }
                     if (otomatik && adres != null && GIRIS.containsMatchIn(adres)) {
                         durdur("Site giriş istedi; otomatik gezme durdu.")
+                    }
+                    if (canli && adres != null && GIRIS.containsMatchIn(adres)) {
+                        canliDurdur("Site giriş istedi; canlı izleme durdu.")
                     }
                     planla()
                 }
@@ -170,7 +190,13 @@ class TarayiciActivity : Activity() {
             otoDugme = Button(this@TarayiciActivity).apply {
                 text = "Otomatik gez"
                 isAllCaps = false
-                setOnClickListener { if (otomatik) durdur("Otomatik gezme durduruldu.") else otomatikSor() }
+                setOnClickListener {
+                    when {
+                        canli -> canliDurdur("Canlı izleme durduruldu.")
+                        otomatik -> durdur("Otomatik gezme durduruldu.")
+                        else -> otomatikSor()
+                    }
+                }
             }
             val agirlik = { LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f) }
             addView(otoDugme, agirlik())
@@ -201,6 +227,8 @@ class TarayiciActivity : Activity() {
 
         ilkteSor = durumPaketi == null && intent.getBooleanExtra(OTOMATIK_SOR, false)
         izlemeSorgu = if (durumPaketi == null) intent.getStringExtra(IZLEME) else null
+        canliSorgu = if (durumPaketi == null) intent.getStringExtra(CANLI) else null
+        if (canliSorgu != null) { canliAdres = intent.getStringExtra(ADRES); canliSorulacak = true }
         if (durumPaketi != null) web.restoreState(durumPaketi)
         else web.loadUrl(intent.getStringExtra(ADRES) ?: "https://www.letgo.com/")
     }
@@ -229,6 +257,7 @@ class TarayiciActivity : Activity() {
 
     override fun onDestroy() {
         if (otomatik) durdur("Tarayıcı kapandı; otomatik gezme durdu.")
+        if (canli) canliDurdur("Tarayıcı kapandı; canlı izleme durdu.")
         TaramaServisi.durdurIstegi = null
         zamanlayici.removeCallbacks(okuma)
         Yedek.al(this) // elle gezilen sayfalarda okunan açıklamalar da yedeklensin
@@ -264,6 +293,10 @@ class TarayiciActivity : Activity() {
                     zamanlayici.postDelayed(okuma, 3000L)
                 }
                 if (otomatik) otomatikDevam(adres, j)
+                if (canli && canliBekliyor) {
+                    if (tur == "dogrulama") { canliBekliyor = false; engelKaydet("Site doğrulama sayfası gösterdi.") }
+                    else if (tur == "liste") { canliBekliyor = false; canliKontrol() }
+                }
                 if (tur == "liste" && izlemeSorgu != null) izlemeBitir(izlemeSorgu!!)
             }
         }
@@ -299,7 +332,8 @@ class TarayiciActivity : Activity() {
         Motor.calistir(this, "olay_kaydet", "engel", "$neden Bekleme $dk dk.", web.url ?: "") { }
         ayar.edit().putInt("engel_sayi_$h", sayi)
             .putLong("engel_bitis_$h", System.currentTimeMillis() + dk * 60_000L).apply()
-        durdur("Doğrulama/engel çıktı: $neden Otomatik gezme durdu; bu sitede $dk dk sonra yeniden açılabilir. Sayfaları elle gezerseniz okunmaya devam eder.")
+        if (canli) canliDurdur("Doğrulama/engel çıktı: $neden Canlı izleme durdu; bu sitede $dk dk sonra yeniden açılabilir.")
+        if (otomatik) durdur("Doğrulama/engel çıktı: $neden Otomatik gezme durdu; bu sitede $dk dk sonra yeniden açılabilir. Sayfaları elle gezerseniz okunmaya devam eder.")
     }
 
     private fun kalanBekleme(): Long {
@@ -320,6 +354,7 @@ class TarayiciActivity : Activity() {
     }
 
     private fun otomatikSor() {
+        if (canli) { durum.text = "Canlı izleme sürüyor; otomatik gezme için önce canlı izlemeyi durdurun."; return }
         val kalan = kalanBekleme()
         if (kalan > 0) {
             AlertDialog.Builder(this)
@@ -469,5 +504,135 @@ class TarayiciActivity : Activity() {
             yuklemeBaslangic = android.os.SystemClock.uptimeMillis()
             web.loadUrl(h)
         }, GECIS, android.os.SystemClock.uptimeMillis() + otomatikAralik)
+    }
+
+    // ---------------- Canlı izleme (V23, K-83) ----------------
+    // Kullanıcı sonuç ekranında "Canlı izle"ye basınca bu ekran en yeni ilanlar sayfasıyla açılır. Seçilen aralıkla
+    // (en az 5 dk) yalnızca o sayfa yeniden yüklenir ve okunur; seçilen süre dolunca, doğrulama/engel/giriş çıkınca
+    // ya da kullanıcı durdurunca biter. Arka planda kalırsa kalıcı bildirimde görünür ve oradan durdurulur.
+    // Geri çekilme (K-38) ve isteğe bağlı saatlik sınır (K-57) otomatik gezmeyle aynıdır; gizli tarama yapılmaz.
+
+    private fun canliSor() {
+        val sorgu = canliSorgu ?: return
+        val kalan = kalanBekleme()
+        if (kalan > 0) {
+            AlertDialog.Builder(this).setTitle("Site yavaşlattı")
+                .setMessage("Bu site son otomatik okumada doğrulama/engel gösterdi. Canlı izleme $kalan dk sonra başlatılabilir.")
+                .setPositiveButton("Tamam", null).show()
+            return
+        }
+        var dk = ayar.getInt("canli_dk", 1).coerceIn(0, CANLI_DAKIKA.size - 1)
+        var sa = ayar.getInt("canli_saat", 1).coerceIn(0, CANLI_SAAT.size - 1)
+        var hepsi = ayar.getBoolean("canli_hepsi", false)
+        val kutu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            fun baslik(t: String) = TextView(this@TarayiciActivity).apply { text = t; textSize = 14f; setPadding(0, dp(8), 0, dp(4)) }
+            fun secici(ad: List<String>, sec: Int, f: (Int) -> Unit) = android.widget.Spinner(this@TarayiciActivity).apply {
+                adapter = android.widget.ArrayAdapter(this@TarayiciActivity, android.R.layout.simple_spinner_dropdown_item, ad)
+                setSelection(sec)
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, i: Int, id: Long) = f(i)
+                    override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+                }
+            }
+            addView(baslik("Kontrol aralığı"))
+            addView(secici(CANLI_DAKIKA.map { "$it dakikada bir" }, dk) { dk = it })
+            addView(baslik("Ne kadar sürsün"))
+            addView(secici(CANLI_SAAT.map { "$it saat" }, sa) { sa = it })
+            addView(android.widget.CheckBox(this@TarayiciActivity).apply {
+                text = "Her yeni ilanda bildir (kapalıyken yalnızca medyanın altındaki yeni ilan, hedef fiyat ve daha iyi öneri)"
+                isChecked = hepsi
+                setPadding(0, dp(8), 0, dp(8))
+                setOnCheckedChangeListener { _, b -> hepsi = b }
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("“$sorgu” canlı izleme")
+            .setView(kutu)
+            .setMessage("Bu sayfa (en yeni ilanlar) seçtiğiniz aralıkla yeniden açılır ve okunur; yeni ya da ucuzlayan ilan çıkınca bildirim gelir. " +
+                "Uygulamadan çıksanız da kalıcı bildirimle sürer, oradan durdurabilirsiniz; süre dolunca kendiliğinden durur. " +
+                "Doğrulama, engel ya da giriş sayfası çıkarsa durur. Site otomatik erişimi kural dışı sayabilir; bu risk sizdedir.")
+            .setPositiveButton("Başlat") { _, _ ->
+                ayar.edit().putInt("canli_dk", dk).putInt("canli_saat", sa).putBoolean("canli_hepsi", hepsi).apply()
+                canliBaslat(CANLI_DAKIKA[dk], CANLI_SAAT[sa], hepsi)
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
+    }
+
+    private fun saatYazisi(ms: Long): String =
+        java.text.SimpleDateFormat("HH:mm", java.util.Locale("tr")).format(java.util.Date(ms))
+
+    private fun canliBaslat(dakika: Int, saat: Int, hepsi: Boolean) {
+        val sorgu = canliSorgu ?: return
+        if (otomatik) durdur("Canlı izleme başladı; otomatik gezme durdu.")
+        canli = true
+        canliMod = if (hepsi) "hepsi" else "onemli"
+        canliAralikMs = dakika * 60_000L
+        canliBitis = System.currentTimeMillis() + saat * 3_600_000L
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
+        TaramaServisi.durdurIstegi = { runOnUiThread { canliDurdur("Bildirimden durduruldu.") } }
+        otoDugme.text = "Canlı izlemeyi durdur"
+        val metin = "Canlı izleme: “$sorgu”, $dakika dk'da bir, ${saatYazisi(canliBitis)}'e kadar."
+        durum.text = metin
+        TaramaServisi.baslat(this, metin)
+        // İlk okuma başlangıç durumudur (bildirim çıkmaz); ekrandaki sayfa okunur, yeni istek atılmaz
+        Motor.calistir(this, "canli_basla", sorgu) { canliBekliyor = true; oku() }
+    }
+
+    private fun canliKontrol() {
+        val sorgu = canliSorgu ?: return
+        Motor.calistir(this, "canli_kontrol", sorgu, canliMod) { sonuc ->
+            if (!canli) return@calistir
+            val j = try { JSONObject(sonuc) } catch (e: Exception) { JSONObject() }
+            val simdi = System.currentTimeMillis()
+            val ozet = if (j.optBoolean("ilk")) "Başlangıç alındı" else j.optString("metin", "")
+            if (j.optBoolean("bildir")) {
+                TaramaServisi.sonucBildir(this, "“$sorgu” canlı izleme", j.optString("bildirim"), AnaActivity::class.java)
+                Motor.calistir(this, "sonuc", sorgu) { IkinciElWidget.guncelle(this) }
+            }
+            if (simdi + canliAralikMs > canliBitis) {
+                canliDurdur("Canlı izleme süresi doldu. Son kontrol ${saatYazisi(simdi)}: $ozet")
+                return@calistir
+            }
+            val sonraki = simdi + canliAralikMs
+            val metin = "Canlı: son kontrol ${saatYazisi(simdi)} ($ozet). Sonraki ${saatYazisi(sonraki)}, bitiş ${saatYazisi(canliBitis)}."
+            durum.text = metin
+            TaramaServisi.guncelle(this, metin)
+            zamanlayici.postAtTime({ canliYenile() }, CANLI_ZAMAN, android.os.SystemClock.uptimeMillis() + canliAralikMs)
+        }
+    }
+
+    private fun canliYenile() {
+        if (!canli) return
+        val adres = canliAdres ?: web.url ?: return
+        if (kalanBekleme() > 0) { canliDurdur("Site için bekleme süresi sürüyor; canlı izleme durdu."); return }
+        val zamanlar = saatlikZamanlar()
+        if (ayar.getBoolean(SAATLIK_SINIR_ACIK, false) && zamanlar.size >= SAATLIK_BUTCE) {
+            // Saatlik sınır doldu: bu tur atlanır, bir sonraki aralıkta yeniden denenir
+            durum.text = "Saatlik sınır ($SAATLIK_BUTCE sayfa) dolu; bu kontrol atlandı."
+            zamanlayici.postAtTime({ canliYenile() }, CANLI_ZAMAN, android.os.SystemClock.uptimeMillis() + canliAralikMs)
+            return
+        }
+        butceyeYaz()
+        canliBekliyor = true
+        web.loadUrl(adres)
+    }
+
+    private fun canliDurdur(mesaj: String) {
+        if (!canli) return
+        canli = false
+        canliBekliyor = false
+        zamanlayici.removeCallbacksAndMessages(CANLI_ZAMAN)
+        TaramaServisi.bitir(this)
+        if (!onPlanda) TaramaServisi.sonucBildir(this, "Canlı izleme durdu", mesaj,
+            if (mesaj.startsWith("Doğrulama")) TarayiciActivity::class.java else AnaActivity::class.java)
+        Yedek.al(this)
+        if (::otoDugme.isInitialized) otoDugme.text = "Otomatik gez"
+        durum.text = mesaj
     }
 }
