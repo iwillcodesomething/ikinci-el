@@ -248,7 +248,8 @@ class AnaActivity : Activity() {
             "aramayi_sil", "arama_gecmisini_temizle", "favori_degistir", "favoriler_listesi", "karsilastir",
             "izleme_ayarla", "izlemeler",
             "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle", "satici_sorulari",
-            "teslim_listesi", "teslim_isaretle", "aldim", "aldim_geri_al", "alimlar_listesi", "hedef_ayarla", "satis_fiyati", "modelleri_karsilastir")
+            "teslim_listesi", "teslim_isaretle", "aldim", "aldim_geri_al", "alimlar_listesi", "hedef_ayarla", "satis_fiyati", "modelleri_karsilastir",
+            "canli_adresi", "fiyat_hafizasi", "fiyat_sor")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
@@ -313,6 +314,16 @@ class AnaActivity : Activity() {
                 val u = Uri.parse(adres)
                 if (u.scheme == "https") act.startActivity(Intent(act, TarayiciActivity::class.java)
                     .putExtra(TarayiciActivity.ADRES, adres).putExtra(TarayiciActivity.IZLEME, sorgu))
+            }
+        }
+
+        /** Canlı izleme (V23, K-83): en yeni ilanlar sayfası açılır; sayfa yüklenince aralık ve süre sorulur. */
+        @JavascriptInterface
+        fun canliAc(sorgu: String, adres: String) {
+            act.runOnUiThread {
+                val u = Uri.parse(adres)
+                if (u.scheme == "https") act.startActivity(Intent(act, TarayiciActivity::class.java)
+                    .putExtra(TarayiciActivity.ADRES, adres).putExtra(TarayiciActivity.CANLI, sorgu))
             }
         }
 
