@@ -50,6 +50,7 @@ Galaxy S25+ gibi Android 10+ telefonlarda çalışır; analiz motoru skill'le ay
 - **Tablet:** geniş ekranda iki sütun; yazı boyutu ve TalkBack desteği.
 - **Ne kadara satarım:** kendi ürününüz için satış fiyatı önerisi ve ilan metni taslağı.
 - **Canlı izleme:** "Aramayı izle" kartında Başlat: en yeni ilanlar seçtiğiniz aralıkla (en az 5 dk) yeniden okunur, medyanın altında yeni ilan çıkınca bildirim gelir; süre dolunca durur.
+- **Bu fiyat iyi mi?:** bir yerde gördüğünüz fiyatı, telefonun daha önce okuduğu ilanlara göre ağa gitmeden değerlendirir; telefonun hatırladığı ürünlerin son fiyatları tek sayfada.
 - **İki modeli karşılaştırma:** "A mı B mi" kararı için en iyi teklifler ve medyanlar yan yana.
 - **Teşhis dosyası:** Ayarlar → Sorun bildirimi. Sürüm, cihaz, sayaçlar ve hatalar; ilan metni ve satıcı bilgisi yazılmaz.
 - **Ayarlar ve Yardım:** sayfanın altındaki bağlantılardan. Değişiklik günlüğü: docs/DEGISIKLIK-GUNLUGU.md. Yol haritası: docs/YOL-HARITASI-UYGULAMA.md.
