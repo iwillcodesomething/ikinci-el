@@ -47,7 +47,7 @@ class KararTest(unittest.TestCase):
 
     def test_araliklar(self):
         self.assertEqual(min(izleme.CANLI_DAKIKALAR), 5)
-        self.assertEqual(max(izleme.CANLI_SAATLER), 8)
+        self.assertEqual(max(izleme.CANLI_SAATLER), 6)
 
 
 class CanliUygulamaTest(unittest.TestCase):
@@ -132,6 +132,10 @@ class KotlinTest(unittest.TestCase):
         self.assertIn("SAATLIK_SINIR_ACIK", yenile)
         self.assertIn("canliBitis", k[k.index("private fun canliKontrol"):k.index("private fun canliYenile")])
         self.assertIn("TaramaServisi.baslat", k[k.index("private fun canliBaslat"):k.index("private fun canliKontrol")])
+        self.assertIn("listOf(1, 2, 4, 6)", k)
+        self.assertIn("PARTIAL_WAKE_LOCK", k)  # ekran değil, yalnızca işlemci; süre sonunda bırakılır
+        self.assertIn("acquire(canliBitis", k)
+        self.assertIn("it.release()", k[k.index("private fun canliDurdur"):])
         self.assertIsNone(re.search(r"setUserAgentString|userAgentString\s*=", k))
 
     def test_kopru(self):

@@ -40,7 +40,7 @@ class TarayiciActivity : Activity() {
         const val IZLEME = "izleme"  // izleme hatırlatmasından açıldı (V4): ilk liste sayfası okununca fark çıkar
         const val CANLI = "canli"    // canlı izleme (V23, K-83): sayfa yüklenince aralık ve süre sorulur
         private val CANLI_DAKIKA = listOf(5, 10, 15, 30)
-        private val CANLI_SAAT = listOf(1, 2, 4, 8)
+        private val CANLI_SAAT = listOf(1, 2, 4, 6) // Android 15 hedefinde veri eşitleme hizmeti günde en çok 6 saat
         private const val OKUMA_GECIKMESI = 1800L // sayfa çizilsin diye
         // Hız seçenekleri (K-35): bekleme (ms) ve oturum başına sayfa sınırı. Alt sınır 3 sn.
         private val HIZLAR = listOf(
@@ -88,6 +88,9 @@ class TarayiciActivity : Activity() {
     private var canliMod = "onemli"
     private var canliBekliyor = false
     private object CANLI_ZAMAN
+    // Ekran kapalıyken işlemci uyursa zamanlayıcı durur ve kontroller saatlerce gecikebilir; oturum süresince
+    // yalnızca işlemci uyanık tutulur (ekran değil), süre bitince kilit kendiliğinden bırakılır.
+    private var canliKilit: android.os.PowerManager.WakeLock? = null
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
 
@@ -576,6 +579,9 @@ class TarayiciActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         }
         TaramaServisi.durdurIstegi = { runOnUiThread { canliDurdur("Bildirimden durduruldu.") } }
+        canliKilit = getSystemService(android.os.PowerManager::class.java)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ikinciel:canli")
+            .apply { setReferenceCounted(false); acquire(canliBitis - System.currentTimeMillis() + 60_000L) }
         otoDugme.text = "Canlı izlemeyi durdur"
         val metin = "Canlı izleme: “$sorgu”, $dakika dk'da bir, ${saatYazisi(canliBitis)}'e kadar."
         durum.text = metin
@@ -628,6 +634,8 @@ class TarayiciActivity : Activity() {
         canli = false
         canliBekliyor = false
         zamanlayici.removeCallbacksAndMessages(CANLI_ZAMAN)
+        canliKilit?.let { if (it.isHeld) it.release() }
+        canliKilit = null
         TaramaServisi.bitir(this)
         if (!onPlanda) TaramaServisi.sonucBildir(this, "Canlı izleme durdu", mesaj,
             if (mesaj.startsWith("Doğrulama")) TarayiciActivity::class.java else AnaActivity::class.java)
