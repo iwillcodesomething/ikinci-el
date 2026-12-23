@@ -457,8 +457,12 @@ def komut_izle(a) -> int:
 def komut_yeniden_puanla(a) -> int:
     from . import aktarim
     from .teklif import ozet_markdown
-    with open(a.dosya, encoding="utf-8") as f:
-        sonuc = aktarim.yeniden_puanla(json.load(f))
+    try:
+        with open(a.dosya, encoding="utf-8") as f:
+            sonuc = aktarim.yeniden_puanla(json.load(f))
+    except (OSError, ValueError) as e:  # bozuk ya da başka biçimde dosya: iz yerine kısa açıklama (V25, K-85)
+        print(f"Dosya yeniden puanlanamadı: {e}", file=sys.stderr)
+        return 1
     if a.json:
         print(json.dumps(sonuc, ensure_ascii=False, indent=2))
         return 0

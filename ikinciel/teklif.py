@@ -17,7 +17,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 10  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 11  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -183,9 +183,20 @@ AKSESUAR = re.compile(r"\b(kilif(?!l[iu]\b)\w{0,3}|ekran koruyucu\w{0,2}|koruyuc
 AKSESUAR_EK = re.compile(r"((?<![0-9a-z])\+|\bile\b|hediye|dahil|birlikte|yaninda|veriyorum|verilecek)")
 
 
+# Başlığın sonundaki "aksesuar", "aksesuar seti": satılan şey aksesuardır ("DJI Osmo Action 5 Pro Aksesuar Seti",
+# "Osmo Pocket 3 Aksesuar"). Önünde "+", "ile", "ve", "hediye", "full", "ekstra" varsa ürünle birlikte veriliyordur
+# ("Combo + Ekstra Aksesuarlar", "Full+Full aksesuar"); "aksesuarlı", "aksesuarlarıyla" eşleşmez (K-85).
+AKSESUAR_SONDA = re.compile(r"\baksesuar(lari|lar|i)?(\s+(seti|set|paketi|paket|kiti|kit))?\W*$")
+AKSESUAR_SONDA_EK = re.compile(r"((?<![0-9a-z])\+|\b(ile|ve|hediye\w*|dahil|full|ful|ekstra\w*|ek|tum|butun|"
+                               r"birlikte|yaninda)\b)")
+
+
 def aksesuar_mi(baslik_katli: str) -> bool:
     # "SmallRig A7R V / A7 IV / A7S III Kafes": üç ve daha çok modele uyumlu ürün aksesuardır (K-67)
     if baslik_katli.count("/") >= 2 and len(set(m.group(0) for m in BASKA_MODEL.finditer(baslik_katli))) >= 3:
+        return True
+    son = AKSESUAR_SONDA.search(baslik_katli)
+    if son and not AKSESUAR_SONDA_EK.search(baslik_katli[:son.start()][-30:]):
         return True
     m = AKSESUAR.search(baslik_katli)
     if not m:

@@ -126,6 +126,7 @@ Her sürüm yayımlanmadan önce bu listedeki her madde ya otomatik testle ya da
 | Ne kadara satarım: hızlı ≤ olağan ≤ sabırlı, grubun çeyrekleriyle tutarlı (±%10 durum düzeltmesi), iyi durum daha pahalı, az ilanda "veri az", ilan metni motorca okunur ve kişisel bilgi içermez | test_y21_satis | evet (sayfa ve kopyalama) |
 | Canlı izleme: ilk kontrol bildirmez; "önemli" modda yalnızca medyan altı yeni/ucuzlayan ilan, hedef ve daha iyi öneri bildirilir; en az 5 dk aralık; engel/403/429/giriş ve süre sonu durdurur; kayıtlı izlemeyi bozmaz | test_y23_canli | evet (bildirim, kalıcı bildirimden durdurma, uykuda gecikme) |
 | Bu fiyat iyi mi: medyan sonuç ekranıyla aynı; ağa gitmez ve hiçbir şey yazmaz; ilan azsa son fiyat kaydı, 14 günden eski veriye uyarı, veri yoksa açıkça söyler; hafıza listesinde aynı ürünün farklı yazımı birleşir, ürün başına silme ilanlara dokunmaz | test_y24_hafiza | evet (sayfa ve silme) |
+| Başlığı "aksesuar"/"aksesuar seti" ile biten ilan aksesuar sayılır ("+ ekstra aksesuarlar", "full aksesuar", "aksesuarlı" sayılmaz); DJI dışa aktarımında Action 5 Pro önerisi aksesuar seti değil; skill'de yanlış biçimli dosya iz yerine kısa hata | test_y25_aksesuar | hayır |
 | İki model karşılaştırması tek başına aramalarla aynı öneri, puan, medyan ve ilan sayısını verir; dosya yazmaz; az ilanda uyarır | test_y22_kiyas | evet (karşılaştırma kartı) |
 
 ## Telefonda doğrulanacaklar (2.0.0 denetimi, 2026-12-22)
