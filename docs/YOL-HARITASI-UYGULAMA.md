@@ -273,3 +273,4 @@ Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni be
 
 ## Durum (V23+)
 - V23 (2.5.0): canlı izleme.
+- V24 (2.6.0): cihazdaki fiyat hafızası ve "Bu fiyat iyi mi?".

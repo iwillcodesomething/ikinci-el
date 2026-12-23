@@ -614,15 +614,91 @@ def ayarlar_ozeti() -> str:
                             "arama": len(json.loads(son_aramalar()))}})
 
 
-def fiyat_hafizasini_sil() -> str:
-    """Fiyat özetleri (eğilim) ve sıfır fiyat geçmişi silinir; ilanlar ve ilanların kendi fiyat geçmişi kalır."""
+def fiyat_hafizasini_sil(anahtar: str = "") -> str:
+    """Fiyat özetleri (eğilim) ve sıfır fiyat geçmişi silinir; ilanlar ve ilanların kendi fiyat geçmişi kalır.
+    anahtar verilirse yalnızca o ürünün kayıtları (V24, K-84)."""
     depo = _depo()
     try:
         with depo.db:
-            depo.db.execute("DELETE FROM fiyat_ozeti")
+            if anahtar:
+                a = _ist_anahtari(anahtar)
+                depo.db.execute("DELETE FROM fiyat_ozeti WHERE anahtar IN (?, ?)", (a, "sifir:" + a))
+            else:
+                depo.db.execute("DELETE FROM fiyat_ozeti")
     finally:
         depo.kapat()
-    return _json({"mesaj": "Fiyat eğilimi kayıtları silindi."})
+    return _json({"mesaj": "Bu ürünün fiyat kayıtları silindi." if anahtar else "Fiyat eğilimi kayıtları silindi."})
+
+
+# ---------------- Cihazdaki fiyat hafızası (V24, K-84) ----------------
+def fiyat_hafizasi() -> str:
+    """Cihazın hatırladığı ürünler: son medyan, en düşük, ilan sayısı, tarih, eğilim ve en iyi sıfır (ağa gitmez)."""
+    from . import egilim as eg, hafiza
+    from datetime import date
+    depo = _depo()
+    try:
+        anahtarlar = [r[0] for r in depo.db.execute("SELECT DISTINCT anahtar FROM fiyat_ozeti")]
+        ozetler = {a: depo.ozetler(a) for a in anahtarlar}
+    finally:
+        depo.kapat()
+    bugun = date.today()
+    kumeler: Dict[str, Dict] = {}
+    for a, oz in ozetler.items():
+        if a.startswith("sifir:"):
+            continue
+        gecerli = [z for z in oz if z.get("medyan")]
+        if not gecerli:
+            continue
+        son = gecerli[-1]
+        e = eg.hesapla(oz, bugun)
+        sf = [z for z in ozetler.get("sifir:" + a, []) if z.get("medyan")]
+        satir = {"anahtar": a, "gun": son["gun"], "medyan": son["medyan"], "en_dusuk": son.get("en_dusuk"),
+                 "adet": son.get("adet"), "oneri": son.get("oneri"), "kayit": len(gecerli),
+                 "yas_gun": (bugun - date.fromisoformat(son["gun"])).days,
+                 "egilim": e.get("metin") if e.get("durum") == "tamam" else None,
+                 "sifir": {"fiyat": sf[-1]["medyan"], "gun": sf[-1]["gun"]} if sf else None}
+        k = hafiza.kume_anahtari(a)
+        if k not in kumeler or satir["gun"] > kumeler[k]["gun"]:
+            kumeler[k] = satir
+    liste = sorted(kumeler.values(), key=lambda x: (x["gun"], x["anahtar"]), reverse=True)
+    return _json({"urunler": liste, "adet": len(liste)})
+
+
+def fiyat_sor(sorgu: str, fiyat="") -> str:
+    """"Bu fiyat iyi mi?": kullanıcının gördüğü fiyatı, cihazdaki ilanlara (sonuç ekranıyla aynı hesap) ya da
+    ilan azsa son fiyat kaydına göre değerlendirir. Ağa gitmez, hiçbir şey yazmaz."""
+    from . import hafiza, kalkan as _kalkan
+    from .normalize import fiyat_coz
+    sorgu = (sorgu or "").strip()
+    if not sorgu:
+        return _json({"hata": "Ürünü yazın."})
+    f = fiyat_coz(str(fiyat or "")) if str(fiyat or "").strip() else None
+    if not f or f <= 0:
+        return _json({"hata": "Fiyatı yazın (ör. 38500)."})
+    depo = _depo()
+    try:
+        ilanlar = depo.ilanlar()
+        alinan = {a["ilan_id"] for a in depo.alimlar()}
+        a = _ist_anahtari(sorgu)
+        ozetler = depo.ozetler(a)
+        if not ozetler:  # aynı ürün farklı kelime sırasıyla aranmış olabilir
+            k = hafiza.kume_anahtari(a)
+            for (x,) in depo.db.execute("SELECT DISTINCT anahtar FROM fiyat_ozeti"):
+                if not x.startswith("sifir:") and hafiza.kume_anahtari(x) == k:
+                    a, ozetler = x, depo.ozetler(x)
+                    break
+        sf = [z for z in depo.ozetler("sifir:" + a) if z.get("medyan")]
+    finally:
+        depo.kapat()
+    adaylar = [i for i in ilanlar if i["id"] not in alinan]
+    kalkan = _kalkan.bul(adaylar, _taramalar(sorgu))
+    s = _olasi_duzelt(teklif.degerlendir([i for i in adaylar if i["id"] not in kalkan], sorgu,
+                                         kriterler=_kriterler(sorgu)))
+    if s.get("marka_sorgusu") or s.get("tur_sorgusu"):
+        return _json({"hata": "Marka ya da tür değil, belirli bir model yazın (ör. \"Sony A7C\")."})
+    son = {i["id"]: i.get("son_gorulme") for i in ilanlar}
+    r = hafiza.degerlendir(float(f), s, son, ozetler, {"fiyat": sf[-1]["medyan"], "gun": sf[-1]["gun"]} if sf else None)
+    return _json(dict(r, sorgu=sorgu))
 
 
 # ---------------- Teşhis dosyası ve hata kaydı (V11, K-71) ----------------

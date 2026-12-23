@@ -73,7 +73,7 @@ details summary{min-height:44px;display:flex;align-items:center}
     <p class="kucuk">Başlık, fiyat ve açıklamayı yapıştırın. Birden çok ilanı --- satırıyla ayırabilirsiniz.</p>
     <textarea id="metin" aria-label="İlan metni"></textarea><p><button class="ikincil" id="ekleBtn">Ekle ve puanla</button></p></details>
   <p class="kucuk" style="text-align:center;margin-top:28px">Satıcı adı, telefonu ve profil bilgisi kaydedilmez. Bot koruması aşılmaz.<br>
-  <a href="#" id="ayarBtn">Ayarlar</a> · <a href="#" id="satBtn">Ne kadara satarım?</a> · <a href="#" id="yardimBtn">Yardım</a> · <a href="#" id="favBtn">Favoriler</a> · <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
+  <a href="#" id="ayarBtn">Ayarlar</a> · <a href="#" id="satBtn">Ne kadara satarım?</a> · <a href="#" id="hafizaBtn">Bu fiyat iyi mi?</a> · <a href="#" id="yardimBtn">Yardım</a> · <a href="#" id="favBtn">Favoriler</a> · <a href="#" id="disaBtn">Tüm kayıtları dışa aktar</a> · <a href="#" id="iceBtn">Yedeği içe aktar</a> · <a href="#" id="silBtn">Kayıtlı ilanları sil</a></p>
 </main>
 <script>
 "use strict";
@@ -258,6 +258,21 @@ async function modelKarsilastirSor(){if(!aktif)return;const q=prompt(`"${aktif}"
    ${r.ozet.map(z=>`<p class="kucuk">${kac(z)}</p>`).join("")}
    <p style="display:flex;gap:8px;flex-wrap:wrap">${m.map(x=>`<button class="ikincil" onclick="ara(${kac(JSON.stringify(x.sorgu))})">${kac(x.sorgu)} sonucunu aç</button>`).join("")}</p></div>`;
   const eski=document.getElementById("modelKiyas");if(eski)eski.remove();const d=document.createElement("div");d.innerHTML=t;$("#sonuc").prepend(...d.children);window.scrollTo({top:0,behavior:"smooth"})}
+// ---------------- Bu fiyat iyi mi? Cihazdaki fiyat hafızası (V24, K-84) ----------------
+async function hafizaGoster(urun){const r=await cagir("fiyat_hafizasi");if(r.hata){bilgi(r.hata);return}const l=r.urunler||[];
+  $("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Bu fiyat iyi mi?</div>
+  <p class="kucuk">Bir yerde gördüğünüz fiyatı, telefonun daha önce okuduğu ilanlara göre değerlendirir. İnternete bağlanmaz.</p>
+  <div class="kr"><div class="ad">Ürün</div><input id="hUrun" aria-label="Ürün" value="${kac(urun||aktif||"")}" placeholder="ör. Sony A7C" style="max-width:60%"></div>
+  <div class="kr"><div class="ad">Fiyat (TL)</div><input id="hFiyat" type="text" inputmode="numeric" aria-label="Gördüğünüz fiyat" placeholder="ör. 38500" style="width:8em"></div>
+  <p><button onclick="fiyatSor()">Değerlendir</button></p><div id="hSonuc"></div></div>
+  <div class="kart"><div class="etiket">Telefonun hatırladığı fiyatlar</div>${l.length?`<ul class="liste">${l.map(u=>`<li class="satir" style="align-items:center"><span><b>${kac(u.anahtar)}</b><br><span class="kucuk">medyan ${tl(u.medyan)}${u.en_dusuk?` · en düşük ${tl(u.en_dusuk)}`:""} · ${u.adet||0} ilan · ${kac(u.gun)}${u.yas_gun>=14?` (${u.yas_gun} gün önce)`:""}${u.sifir?` · sıfır ${tl(u.sifir.fiyat)}`:""}${u.egilim?`<br>${kac(u.egilim)}`:""}</span></span>
+    <span style="display:flex;gap:6px"><button class="ikincil" data-hsec="${kac(u.anahtar)}">Seç</button><button class="ikincil" data-hsil="${kac(u.anahtar)}" aria-label="${kac(u.anahtar)} kayıtlarını sil">Sil</button></span></li>`).join("")}</ul>`:`<p class="kucuk">Henüz kayıt yok. Bir ürünü arayıp sonuçlarını gördükçe fiyatı burada saklanır.</p>`}</div>`;
+  $("#sonuc").querySelectorAll("[data-hsec]").forEach(b=>b.onclick=()=>{$("#hUrun").value=b.dataset.hsec;$("#hFiyat").focus()});
+  $("#sonuc").querySelectorAll("[data-hsil]").forEach(b=>b.onclick=async()=>{if(confirm(`"${b.dataset.hsil}" fiyat kayıtları silinsin mi? İlanlar kalır.`)){await cagir("fiyat_hafizasini_sil",b.dataset.hsil);hafizaGoster($("#hUrun").value)}});
+  window.scrollTo({top:0,behavior:"smooth"})}
+async function fiyatSor(){const r=await cagir("fiyat_sor",$("#hUrun").value,$("#hFiyat").value);if(r.hata){bilgi(r.hata);return}
+  $("#hSonuc").innerHTML=r.durum!=="tamam"?`<p class="kucuk">${kac(r.metin)}</p>`:`<div class="kart ${r.seviye==="cok_iyi"||r.seviye==="iyi"?"oneri":""}" style="margin:8px 0 0"><div class="etiket">${kac(r.ad)}</div>
+   <div class="fiyat">${r.fark_yuzde<0?"%"+Math.abs(r.fark_yuzde)+" ucuz":r.fark_yuzde>0?"%"+r.fark_yuzde+" pahalı":"medyanda"}</div>${r.satirlar.map(x=>`<p class="kucuk" style="margin:4px 0">${kac(x)}</p>`).join("")}</div>`}
 // ---------------- Ne kadara satarım (V21, K-81) ----------------
 function satGoster(){$("#sonuc").innerHTML=`<div class="kart"><div class="etiket">Ne kadara satarım?</div>
   <p class="kucuk">Kayıtlı ilanlardan, ürününüzün durumuna göre satış fiyatı önerir. Önce aynı ürünü aratıp sahibinden'de birkaç sayfa açın.</p>
@@ -350,6 +365,7 @@ $("#sonuc").addEventListener("click",async e=>{const t=e.target;if(t.dataset&&t.
 $("#favBtn").onclick=e=>{e.preventDefault();favorilerGoster()};
 $("#ayarBtn").onclick=e=>{e.preventDefault();ayarlarGoster()};
 $("#satBtn").onclick=e=>{e.preventDefault();satGoster()};
+$("#hafizaBtn").onclick=e=>{e.preventDefault();hafizaGoster()};
 $("#yardimBtn").onclick=e=>{e.preventDefault();yardimGoster()};
 $("#ekleBtn").onclick=async()=>{const t=$("#metin").value.trim();if(!t)return;yukleniyor(true);goster(await cagir("paylasim_isle",t));$("#metin").value="";$("#yapistir").open=false};
 $("#silBtn").onclick=async e=>{e.preventDefault();if(confirm("Kayıtlı tüm ilanlar silinsin mi?")){await cagir("kayitlari_sil");if(aktif)goster(await cagir("sonuc",aktif))}};

@@ -391,6 +391,40 @@ def komut_kiyasla(a) -> int:
     return 0
 
 
+def komut_fiyat_sor(a) -> int:
+    """Bu fiyat iyi mi? (V24, K-84): kayıtlı ilanlara göre, ağa gitmeden."""
+    u = _uygulama(a)
+    r = json.loads(u.fiyat_sor(a.sorgu, a.fiyat))
+    if r.get("hata"):
+        print(r["hata"], file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    print(f"# {r['sorgu']}: {r.get('ad', 'veri yok')}")
+    for z in r.get("satirlar") or [r["metin"]]:
+        print(f"- {z}")
+    return 0
+
+
+def komut_hafiza(a) -> int:
+    """Cihazdaki fiyat hafızası (V24, K-84)."""
+    u = _uygulama(a)
+    r = json.loads(u.fiyat_hafizasi())
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0
+    if not r["urunler"]:
+        print("Henüz fiyat kaydı yok; önce `en-iyi` ile bir ürün arayın.")
+        return 0
+    print("| Ürün | Medyan | En düşük | İlan | Tarih | Eğilim |")
+    print("|---|---|---|---|---|---|")
+    for x in r["urunler"]:
+        print(f"| {x['anahtar']} | {_tl(x['medyan'])} | {_tl(x['en_dusuk']) if x.get('en_dusuk') else '—'} | "
+              f"{x.get('adet') or 0} | {x['gun']} | {x.get('egilim') or '—'} |")
+    return 0
+
+
 def komut_izle(a) -> int:
     """İzleme: arka planda sayfa çekilmez (K-64). --saat ile hatırlatma aralığı kaydedilir; --saat verilmezse, ilanlar
     yeni eklendikten sonra (ekle/ara) önceki kontrolle farkı yazar."""
@@ -573,6 +607,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     s.add_argument("sorgu2")
     s.add_argument("--json", action="store_true")
     s.set_defaults(f=komut_kiyasla)
+
+    s = alt.add_parser("fiyat-sor", help="Gördüğünüz fiyat iyi mi? Kayıtlı ilanlara göre, ağa gitmeden")
+    s.add_argument("sorgu")
+    s.add_argument("fiyat")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_fiyat_sor)
+
+    s = alt.add_parser("hafiza", help="Cihazdaki fiyat hafızası: bilinen ürünlerin son medyanı ve eğilimi")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(f=komut_hafiza)
 
     s = alt.add_parser("izle", help="İzleme aralığını kaydeder (--saat) ya da son kontrolden beri farkı yazar")
     s.add_argument("sorgu")

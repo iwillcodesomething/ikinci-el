@@ -249,7 +249,7 @@ class AnaActivity : Activity() {
             "izleme_ayarla", "izlemeler",
             "ayarlar_ozeti", "fiyat_hafizasini_sil", "arama_gecmisini_temizle", "satici_sorulari",
             "teslim_listesi", "teslim_isaretle", "aldim", "aldim_geri_al", "alimlar_listesi", "hedef_ayarla", "satis_fiyati", "modelleri_karsilastir",
-            "canli_adresi")
+            "canli_adresi", "fiyat_hafizasi", "fiyat_sor")
 
         @JavascriptInterface
         fun cagir(id: String, islev: String, argJson: String) {
