@@ -1,0 +1,23 @@
+{
+ "aciklama": "Doğruluk seti (K-86): Ekrem'in gerçek taramalarından aramalar ve elle belirlenen doğru öneri. id: önerinin kimliği bu sonekle bitmeli; yok: doğru cevap öneri yapmamak (aranan ürünün okunmuş ilanı yok); hafiza: önerinin hafızası; degil: öneri başlığında bulunmaması gereken ifade (katlanmış).",
+ "vakalar": [
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c", "id": "cce4b529bb", "not": "Fotocenter gövde 38.500, 13.900 çekim, 6 ay garanti"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii", "id": "97ecdea621", "not": "Fotocenter gövde 38.000"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "a6400", "id": "8b0ff9e214", "not": "gövde 28.000, 5 bin çekim"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iv", "yok": true, "not": "A7 IV olduğu doğrulanmış ilan yok; şablon ilanlar"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony 28-70", "yok": true, "not": "yalnızca makine + 28-70 setleri var, tek objektif yok"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sigma 24-70", "degil": "a7", "not": "makine seti değil objektif"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max", "id": "2033d4f2f8", "not": "açıklaması okunmuş 256 GB"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 512gb", "hafiza": 512, "not": "hafızası yazmayan 48.000 TL ilan öneri olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 1tb", "hafiza": 1024, "degil": "256/512", "not": "çok seçenekli mağaza ilanı değil"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 5 pro", "degil": "aksesuar", "not": "aksesuar seti değil kamera"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 3", "id": "41a444daef", "not": "Pocket 3 gimbal kamera 15.000"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo", "id": "d56f975bdb", "not": "Neo drone 6.250"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 4", "id": "8172b2fd6b"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 4 pro", "id": "5ade06599b"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 3", "yok": true, "not": "Mini 3 ilanı yok"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi mi pro 2", "id": "02098dc312"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi scooter 4 pro", "id": "17ae3acafa"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi 4 lite", "yok": true, "not": "yalnızca Segway C2 Lite ve Xiaomi Lite 3 var"}
+ ]
+}
