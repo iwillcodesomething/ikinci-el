@@ -17,9 +17,13 @@ def kucuk(s: str) -> str:
     return _kucuk(s or "")
 
 
+_GORUNMEZ = re.compile("[\u00ad\u200b-\u200d\u2060\ufeff]")
+
+
 @lru_cache(maxsize=50_000)
 def _katla(s: str) -> str:
-    return _kucuk(s).replace("ı", "i")
+    # Görünmez karakterler (yumuşak tire, sıfır genişlikli boşluk) kelimeyi böler: "Kamer\u00ada" (K-87)
+    return _GORUNMEZ.sub("", _kucuk(s)).replace("ı", "i")
 
 
 def katla(s: str) -> str:

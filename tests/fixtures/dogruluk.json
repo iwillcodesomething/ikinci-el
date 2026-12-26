@@ -12,7 +12,7 @@
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 1tb", "hafiza": 1024, "degil": "256/512", "not": "çok seçenekli mağaza ilanı değil"},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 5 pro", "degil": "aksesuar", "not": "aksesuar seti değil kamera"},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 3", "id": "41a444daef", "not": "Pocket 3 gimbal kamera 15.000"},
-  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo", "id": "d56f975bdb", "not": "Neo drone 6.250"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo", "not": "Neo drone 6.250; K-87: aynı fiyat bandındaki garantili 6.000 (3 dolum) ve \"single dron\" 6.000 da Neo drone, kabul", "kabul": ["d56f975bdb", "0c2844f206", "80c38aaf09"]},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 4", "id": "8172b2fd6b"},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 4 pro", "id": "5ade06599b"},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 3", "yok": true, "not": "Mini 3 ilanı yok"},

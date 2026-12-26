@@ -9,7 +9,8 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 |---|---|
 | 10 (2.6.0) | 12/18 |
 | 11 (2.6.1) | 13/18 |
-| 12 (2.7.0) | 18/18 |
+| 12 (2.7.0 ilk hali) | 18/18 |
+| 13 (K-87; denetimin 8 araması eklendi) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -30,5 +31,24 @@ Sınırlar:
 - Araç, beyaz eşya ve mobilya için gerçek tarama yok; bu kategoriler ölçülmedi.
 - DJI ve scooter taramalarında ilan açıklamaları yok (CSV'den); öneri yalnızca başlık ve fiyatla seçildi.
 
-## 3. Örnek veriyle sınama (gerçek tarama değil)
+## 3. Denetim bulguları (K-87) — 2026-12-26
+Düzenli denetim aynı taramalarda 37 arama daha denedi; 7'sinde öneri yanlıştı (2.6.1'de de aynı). Hepsi ham ilanlarda doğrulandı ve genel kurallarla düzeltildi: "iphone 17 pro" ve "iphone 17" → 17 Pro Max; "dji osmo 360" → Avata 360 drone; "xiaomi scooter 4" → Mi Pro 2; "onvo rx4" → akü; "xiaomi m365" → bakımlık/eksik parçalı ilan; "tamron 28-75" → gövdeli set; sınırda: "osmo pocket 4p" → 39.000 (Standard Combo 30.000). Bu aramalar geliştirme setine eklendi. Bağımsız set 13/13 kaldı; ama düzeltmeler o setin taramalarından çıktığı için artık bağımsız sayılmaz.
+
+## 4. Zor set (dogruluk_zor.json, 19 arama) — 2026-12-26
+Motor 13 donduruldu; hiçbir sette ve düzeltmede kullanılmamış 19 arama özellikle zor seçildi: yakın modeller (14/16 Pro Max, Avata 2/360, C2/C2 Lite, F2/F2 Pro, A7R III, A7S III), yalnızca parça ya da aksesuar bulunan aramalar (A6000, A6500, G30, Mic Mini, Air 3), arızalı/sahte eşleşme tuzakları ("13 ay garantili", "14 15 günlük") ve gövdeli setler (16-50, 85mm). Doğru cevaplar motor çalıştırılmadan yazıldı ve ölçümden önce commit'lendi (cd84c2c). Denetimin 37 aramasının tam listesi elimde olmadığı için bazılarıyla çakışmış olabilir.
+
+**İlk ölçüm (değiştirilmeden): 14/19 doğru.**
+
+| Kategori | Doğru | Yanlışlar |
+|---|---|---|
+| Telefon | 1/3 | "iphone 14 pro max" → 17 Pro Max ("… 14 15 GÜNLÜK"); "iphone 13" → "13 ay garantili" 17 Pro Max |
+| Drone / aksiyon kamerası | 2/5 | "dji mavic 3" → gimbal ve kamera parçası; "dji mic mini" → Action 4 + Mic Mini seti; "dji air 3" → uyumlu modelleri sayan kumanda |
+| Scooter | 5/5 | — |
+| Fotoğraf makinesi / objektif | 6/6 | — |
+
+Beşi de genel kurallarla düzeltildi (K-87): numara ile sürüm başlıkta bitişik geçmeli ("14 pro max"); "13 ay", "15 günlük" süredir, model numarası değildir; "gimbal & kamera" drone parçasıdır; aranan ürün başlıkta ilk kez "+/ile" sonrasında geçiyor ve önünde başka model varsa ek olarak veriliyordur; başlığı "DJI RC…/kumanda" ile başlayan ilanın kendisi kumandadır; görünmez karakterler (yumuşak tire) kelimeyi bölmez. Düzeltmeden sonra 19/19; bu set de artık bağımsız değildir.
+
+Sınırlar: araç, beyaz eşya ve mobilya için gerçek tarama yok. DJI, scooter ve telefon taramalarında açıklama yok; öneri başlık ve fiyatla seçiliyor ve "ilan açılınca doğrulanır" uyarısıyla gösteriliyor.
+
+## 5. Örnek veriyle sınama (gerçek tarama değil)
 `tab_s10plus.txt` (9 elle yazılmış ilan), "galaxy tab s10+ 256gb". Önceden yazılan cevap: öneri 31.000, 32.500 ya da 34.000 olmalı; kaporalı 18.000, hasarlı, ekranı değişmiş, Ultra, 512 GB ve kılıf ilanı olmamalı. Sonuç: 32.500 (faturalı, kutulu, garantili, pil %97). Doğru.

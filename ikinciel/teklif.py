@@ -460,6 +460,7 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
     # "17 pro maks", "17 PMX", "17 pm", "promax", "pro mac": hepsi Pro Max; düz "pro" sayılırsa 17 Pro aramasında
     # Pro Max ilanı öneri oluyordu (K-87)
     b = re.sub(r"\bpro\s*ma(ks|kx|cs|c|x)\b|\bpromax\b|(?<=\d)\s*pmx?\b|(?<=\d\s)pmx?\b", " pro max", b)
+    b = re.sub(r"(?<=\d)(pro|max|plus|mini)\b", r" \1", b)  # "17pro max" (K-87)
     # "Sony 6400 fotoğraf makinası": Sony APS-C gövdeleri a5000–a6700; harfsiz yazılınca da model kodudur (K-59)
     b = re.sub(r"\bsony\s+(?=[56][0-9]{3}\b)", "sony a", b)
     for w in _sorgu_kelimeleri(sorgu):
@@ -469,10 +470,28 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
 
 
 BELIRSIZ = "Model başlıkta yok"
+SAYI_MODEL_DEGIL = r"(?!\s*-\s*\d)(?<!\d-\d\d)(?!\s*(ay|aylik|gun|gunluk|yil|yillik|hafta|haftalik|saat|saatlik)\b)"
 SURUM_PENCERE_KELIME = set(("ultra", "fe", "lite", "mini", "pro", "max", "plus", "air", "edge", "ti", "super", "xt",
                             "xtx", "ii", "iii", "iv"))
 SERI_DISI = {"sifir", "temiz", "satilik", "acil", "az", "kullanilmis", "orijinal", "orjinal", "yeni", "garantili",
              "hatasiz", "kutulu", "faturali", "body", "govde", "tertemiz", "model", "marka", "ve", "ile", "icin", "the"}
+
+
+def _ek_olarak_mi(baslik: str, sorgu: str) -> Optional[str]:
+    """Sorgunun asıl kelimeleri başlıkta ilk kez "ile/+" sonrasında geçiyor ve öncesinde başka bir model kodu varsa
+    o modeli döner (aranan ürün ek olarak veriliyor)."""
+    b = baslik_hazirla(baslik, sorgu)
+    cekirdek = [w for w in _sorgu_kelimeleri(sorgu) if w not in OPSIYONEL_KELIMELER and not tur_mod.marka(w)]
+    konum = [m.start() for w in cekirdek for m in [re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)] if m]
+    if not cekirdek or len(konum) < len(cekirdek):
+        return None
+    once = b[:min(konum)]
+    m = re.search(r"\bile\b", once)
+    if not m:
+        return None
+    ana = once[:m.start()]
+    kod = re.search(r"\b([a-z]+\s?\d+[a-z0-9]*(\s(pro|max|plus|mini|ii|iii|iv))?)\b", ana)
+    return kod.group(1).strip() if kod and not set(kod.group(1).split()) & set(cekirdek) else None
 
 
 def _fazla_surum(b: str, sorgu: str) -> Optional[str]:
@@ -591,6 +610,10 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
         if im and im != qm and not any(re.search(rf"(?<![a-z0-9]){re.escape(y)}(?![a-z0-9])", bk)
                                        for y in tur_mod.MARKALAR[qm] if len(y) > 2):
             return f"Farklı marka ({im})"
+    # "DJI OSMO ACTION 4 + DJI MIC MINI": aranan ürün başka bir modelin yanında ek olarak veriliyor (K-87)
+    yan = _ek_olarak_mi(ilan.get("baslik") or "", sorgu)
+    if yan:
+        return f"Aranan ürün ek olarak veriliyor; ilanın ana ürünü {yan}"
     sorgu_model = model_bul(sorgu, marka_bul(sorgu))
     if sorgu_model:
         if ilan.get("model") and ilan["model"] != sorgu_model:
@@ -599,8 +622,8 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
             # model okunamadıysa kelime kontrolü
             b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
             # "RAPTIC KILIFLI TERTEMİZ 17 PRO MAX": marka/seri adı ("iphone", "galaxy") yazmayabilir (K-50)
-            # "17-32 inç" bir aralıktır, "17" model numarası sayılmaz (K-87)
-            if not all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])" + (r"(?!\s*-\s*\d)(?<!\d-\d\d)" if w.isdigit() else ""), b)
+            # "17-32 inç" bir aralık, "13 ay garantili" süredir; sayı model numarası sayılmaz (K-87)
+            if not all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])" + (SAYI_MODEL_DEGIL if w.isdigit() else ""), b)
                        for w in _sorgu_kelimeleri(sorgu) if (not w.isdigit() or len(w) > 1)
                        and w not in OPSIYONEL_KELIMELER | {"iphone"}):
                 return "Aranan model başlıkta yok"
@@ -614,6 +637,18 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
             fazla = _fazla_surum(b, sorgu)
             if fazla:
                 return f"Farklı sürüm ({fazla})"
+            # Sorgudaki "numara + sürüm" ("14 pro max") başlıkta bitişik geçmeli: "17 PROMAX ... 14 15 GÜNLÜK"
+            # ilanında 14, pro ve max ayrı ayrı geçiyordu (K-87)
+            qk = [w for w in _sorgu_kelimeleri(sorgu) if w not in OPSIYONEL_KELIMELER | {"iphone"}]
+            for n, w in enumerate(qk):
+                ek_s = []
+                for x in qk[n + 1:]:
+                    if x not in SURUM_PENCERE_KELIME:
+                        break
+                    ek_s.append(x)
+                if w.isdigit() and ek_s and not re.search(
+                        rf"(?<![a-z0-9]){w}\s+" + r"\s+".join(ek_s) + r"(?![a-z0-9])", b):
+                    return f"Aranan model başlıkta yok ({w} {' '.join(ek_s)})"
     else:
         q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
         beden = kat_mod.sorgu_yapilandirmasi(sorgu, kat_mod.kategori_bul(sorgu)).get("beden")

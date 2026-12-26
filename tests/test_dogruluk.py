@@ -1,4 +1,4 @@
-"""Doğruluk seti (2.7.0, K-86): gerçek taramalarda önerinin elle belirlenen doğru öneriyle aynı olması.
+"""Doğruluk setleri (2.7.0, K-86/K-87): gerçek taramalarda önerinin elle belirlenen doğru öneriyle aynı olması.
 
 2.6.1'de 18 vakadan 13'ü doğruydu; yanlışların genel nedenleri düzeltildi. Her neden için ayrıca birim testi var.
 """
@@ -27,6 +27,13 @@ class DogrulukSetiTest(unittest.TestCase):
         yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
         self.assertEqual(yanlis, [])
         self.assertGreaterEqual(r["vaka"], 13)
+
+    def test_zor_set(self):
+        # Motor 13 donduruldu, cevaplar önce yazıldı; ilk ölçüm 14/19, 5 yanlış genel kurallarla düzeltildi (K-87)
+        r = dogruluk.olc("dogruluk_zor.json")
+        yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
+        self.assertEqual(yanlis, [])
+        self.assertGreaterEqual(r["vaka"], 19)
 
 
 class NedenlerTest(unittest.TestCase):
@@ -121,6 +128,32 @@ class DenetimKurallariTest(unittest.TestCase):
     def test_objektif_aramasinda_mount_yazili_set(self):
         self.assertIsNotNone(self.el("Sony A7II+A77 Set: Tamron 28-75mm E-Mount LA-EA4 Zengin Lensler", "tamron 28-75"))
         self.assertIsNone(self.el("Tamron 28-75mm f/2.8 Di III RXD G2 E-Mount", "tamron 28-75"))
+
+    def test_numara_ve_surum_bitisik_gecmeli(self):
+        self.assertIsNotNone(self.el("APPLE 17 PROMAX 256 PİL 100 DEVİR 14 15 GÜNLÜK", "iphone 14 pro max"))
+        self.assertIsNone(self.el("14 PRO MAX 128GB temiz", "iphone 14 pro max"))
+        self.assertIsNone(self.el("iphone 17pro max 256", "iphone 17 pro max"))
+
+    def test_sure_bildiren_sayi_model_degil(self):
+        self.assertIsNotNone(self.el("13 ay Apple Türkiye Garantili Turuncu Çiziksiz Hatasız", "iphone 13"))
+        self.assertIsNotNone(self.el("Telefon 13 günlük kutulu", "iphone 13"))
+
+    def test_gimbal_ve_kamera_parcasi(self):
+        self.assertIsNotNone(self.el("DJI Mavic 3 Gimbal&Kamer\u00ada(Sorunsuz)", "dji mavic 3"))
+        self.assertIsNone(self.el("DJI Osmo Pocket 3 gimbal kamera temiz", "dji osmo pocket 3"))
+
+    def test_aranan_urun_ek_olarak_veriliyor(self):
+        self.assertIsNotNone(self.el("DJI OSMO ACTION 4 + DJI MIC MINI", "dji mic mini"))
+        self.assertIsNone(self.el("DJI Mic Mini + şarj kutusu", "dji mic mini"))
+        self.assertIsNone(self.el("DJI Osmo Action 4 + DJI Mic Mini", "dji osmo action 4"))
+
+    def test_ilanin_kendisi_kumanda(self):
+        self.assertIsNotNone(self.el("DJI rc 2 neo . neo 2 . flip . lito . lito X1 . air 3 . kumanda", "dji air 3"))
+        self.assertIsNone(self.el("Sıfır Niyetine DJI RC-2 Ekranlı Kumanda", "dji rc 2"))
+        self.assertIsNone(self.el("Dji mavic 3 classic single rc ekranlı kumanda", "dji mavic 3 classic"))
+
+    def test_gorunmez_karakter_kelimeyi_bolmez(self):
+        self.assertEqual(teklif._katla("Kamer\u00ada A\u200b6400"), "kamera a6400")
 
     def test_aciklamasi_okunmamis_ilanin_guveni_bilinmiyor(self):
         from ikinciel import supheli

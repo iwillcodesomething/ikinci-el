@@ -269,7 +269,7 @@ def olumsuz(w: str, metin_k: str) -> bool:
 # ---------------- Parça / aksesuar / sarf ----------------
 # Her zaman parça: başlıkta geçiyorsa ilan cihazın kendisi değildir (önünde "+", "ile", "hediye" yoksa)
 GUCLU_PARCA = re.compile(
-    r"\b(yedek parca\w*|gaz kol\w*|beyin\w*|beyni|kontrol (modul\w*|unite\w*|kart\w*|cihaz\w*)|kontrolcu\w*|"
+    r"\b(gimbal\W*(&|ve|ile|\+)\W*kamera\w*|yedek parca\w*|gaz kol\w*|beyin\w*|beyni|kontrol (modul\w*|unite\w*|kart\w*|cihaz\w*)|kontrolcu\w*|"
     r"controller|surucu kart\w*|ana ?kart\w*|besleme kart\w*|power board|inverter kart\w*|t-?con|led bar\w*|"
     r"led serit\w*|ekran panel\w*|lcd panel\w*|sibop\w*|valf\w*|fren (seti|balata\w*|disk\w*|kaliper\w*|kol\w*)|"
     r"balata\w*|damper\w*|elcik\w*|camurluk\w*|"
@@ -320,6 +320,9 @@ def parca_mi(baslik: str, sorgu_kokleri: List[str], kat: str = "genel", model_ar
         for es in ES_ANLAM.get(kok(w), []):
             for mm in re.finditer(rf"(?<![a-z0-9]){re.escape(es)}[a-z]{{0,5}}", b):
                 son = max(son, mm.end())
+    if model_aramasi and re.match(r"\W*((dji|dj|dgi)\s+)?(rc\b|rc-|kumanda)", b) and \
+            not any(re.search(r"^(rc|kumanda\w*|controller)$", x) for x in sorgu_kokleri):
+        return "kumanda"  # "DJI rc 2 neo . neo 2 . air 3 . kumanda": ilanın kendisi kumanda (K-87)
     if model_aramasi:
         # Model aramasında ("onvo rx4") tür adı sorguda yok; başlıktaki tür adı da sayılır: "RX4 ELEKTRİKLİ SCOOTER
         # AKÜSÜ" bir parçadır (K-87)
