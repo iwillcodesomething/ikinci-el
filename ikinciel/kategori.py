@@ -426,7 +426,7 @@ GENIS_SONRA = [
                             r"firin|klima|utu|sac kurutma|airwrap|thermomix|tost makinesi|su sebili|nem alma)\b")),
     ("bisiklet", re.compile(r"\b(bisiklet\w*|scooter\w*|kickscooter|e-?scooter|ninebot|segway|e-?bike|mtb|bmx|"
                             r"patinet|hoverboard|kaykay|skateboard|longboard|m365|kugoo|navee|dualtron|kaabo|"
-                            r"inokim)\b")),
+                            r"inokim|onvo|citymate|hifree|iscooter|hoverway|gotrax|crony|globber)\b")),
     ("koleksiyon", re.compile(r"\b(lego|figur\w*|funko|pokemon|kart koleksiyon\w*|pul|madeni para|hatira para|antika|"
                               r"plak|vinyl|koleksiyon\w*|hot ?wheels|diecast|maket)\b")),
     ("giyim", re.compile(r"\b(ayakkabi\w*|sneaker\w*|bot|cizme|terlik|mont|kaban|ceket|elbise|gomlek|pantolon|jean|"

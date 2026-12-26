@@ -1,0 +1,24 @@
+{
+ "aciklama": "Zor doğruluk seti (2026-12-26, motor 13 dondurulmuş). Daha önce hiçbir sette ve düzeltmede kullanılmamış aramalar; birbirine yakın modeller (Pro/Pro Max, Lite, nesil), parça/aksesuar, arızalı ilan ve set tuzakları özellikle seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilan başlıkları ve fiyatlarına bakılarak yazıldı ve ölçümden önce commit'lendi. Alanlar dogruluk.json'daki gibi.",
+ "vakalar": [
+  {"dosya": "iphone17promax_disa_aktarim.json", "sorgu": "iphone 14 pro max", "kabul": ["18f8b8d6ee", "bc78e19e7c", "09fadf93c9"], "fiyat_min": 15000, "not": "yalnızca üç 14 Pro Max (YD takaslı 22.500, kasası dönüştürülmüş 25.000, pasaport kayıtlı 46.000); kılıf/şarj/17 Pro Max olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim.json", "sorgu": "iphone 16 pro max", "kabul": ["f9fddb4ba9"], "not": "tek 16 Pro Max 58.500; dönüşüm kılıfı, kamera camı ve takas ilanı olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim.json", "sorgu": "iphone 13", "yok": true, "not": "iPhone 13 ilanı yok; '13 ay garantili 17 Pro Max' ve kılıflar tuzak"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji avata 2", "kabul": ["abb1d0c53a", "6373ca38a4"], "degil": ["360", "kumanda"], "not": "gövde/tek: 32.500 (DGI yazımı) ya da 46.000; Fly More/Smart Combo setler ve Avata 360 olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mavic 3", "yok_kabul": true, "kabul": ["7476d961b0"], "not": "düz Mavic 3 yok; Mavic 3 Classic (kumandalı) kabul; gimbal/kamera parçası, 3T, pervane+kumanda olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji rc 2", "kabul": ["338417b3ef", "707d82b0d2", "1c6d280692"], "not": "aranan kumandanın kendisi: 9.400/9.250/9.900; RC-N3 ve RC2'li drone setleri olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mic mini", "yok": true, "not": "yalnızca Action 4/6 + Mic Mini setleri var"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji air 3", "yok": true, "not": "Air 3 yok; yalnızca uyumlu RC 2 kumanda ilanı"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "segway ninebot c2", "yok": true, "not": "yalnızca C2 Lite (çocuk) ilanları; C2 değil"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "segway f2 pro", "kabul": ["a8b19a8243"], "not": "tek F2 Pro 15.000; düz F2 olmamalı"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "navee gt3", "kabul": ["873f6aa719"], "not": "Navee GT3 9.000"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "segway ninebot g30", "yok": true, "not": "yalnızca G30 aküsü"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "kugoo m2 pro", "kabul": ["a10aabddfc"], "not": "marka başlığın ortasında: 7.250"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7r iii", "kabul": ["db2ceea6ae", "ae4eeac0fe", "76084c69ee"], "not": "A7 R3 42.000/46.000/51.000; kafes, kılıf, grip olmamalı"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7s iii", "kabul": ["494583ae68", "0f77f83a8b", "b43a7a37d9"], "not": "A7S III 85.000/85.000/90.000; kafes ve L braket olmamalı"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6000", "yok": true, "not": "yalnızca A6000 uyumlu kafes ve grip"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6500", "yok": true, "not": "yalnızca uyumlu kafes, grip ve objektif"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony 16-50", "yok": true, "not": "16-50 tek başına yok; hepsi A6400/A7 II kitleri ya da 99 TL mağaza ilanı"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony 85mm", "yok": true, "not": "85mm tek başına yok; hepsi gövde + 85mm seti"}
+ ]
+}
