@@ -17,7 +17,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 11  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 12  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -520,12 +520,30 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
             return neden
     if aksesuar_mi(baslik) and not aksesuar_mi(_katla(sorgu)):
         return "Aksesuar veya parça ilanı"
+    # Objektif aramasında makine + objektif seti başka üründür: "sony 28-70" aramasında "Sony A7 III + 28-70 kit"
+    # (65.000 TL) öneri oluyordu. "A7 serisine uyumlu" gibi yazımlar objektifin kendisidir (K-86)
+    if kat_mod.kategori_bul(sorgu) == "lens" and not kat_mod.GOVDE.search(_katla(sorgu)):
+        # Başlık "Sony 28-70" olsa da sahibinden'in Model alanı makineyi yazar ("Model Alpha a7 III")
+        mdl = re.search(r"\bmodel\s+(?:alpha\s+|sony\s+|canon\s+|nikon\s+)?(\S+(?:\s+\S+)?)",
+                        _katla(ilan.get("aciklama") or ""))
+        if (kat_mod.GOVDE.search(baslik) and not re.search(r"\b(uyumlu|icin|mount|montaj)\b", baslik)) or \
+                (mdl and kat_mod.GOVDE.search(mdl.group(1)) and "fotograf-makinesi" in (ilan.get("url") or "")):
+            return "Fotoğraf makinesiyle set; aranan yalnızca objektif"
     if not tur_mod.parca_mi(sorgu, []):
         # Ortak parça ayıklayıcı (K-54): "DJI Neo 2 alıcı-verici", "iPhone 13 ekranı", "A7C bataryası"
         p = tur_mod.parca_mi(ilan.get("baslik") or "", _sorgu_kelimeleri(sorgu), kat_mod.kategori_bul(sorgu),
                              model_aramasi=True)
         if p:
             return f"Parça veya aksesuar ilanı ({p})"
+    # Sorgudaki marka başlıkta hiç geçmiyor ve başlık başka bir markayla başlıyorsa başka üründür: "xiaomi 4 lite"
+    # aramasında "Segway Ninebot C2 Lite" yalnızca "lite" kelimesi tuttuğu için öneri oluyordu (K-86)
+    qm = tur_mod.marka(tur_mod.k(sorgu))
+    if qm:
+        bk = tur_mod.k(ilan.get("baslik") or "")
+        im = tur_mod.marka(bk)
+        if im and im != qm and not any(re.search(rf"(?<![a-z0-9]){re.escape(y)}(?![a-z0-9])", bk)
+                                       for y in tur_mod.MARKALAR[qm] if len(y) > 2):
+            return f"Farklı marka ({im})"
     sorgu_model = model_bul(sorgu, marka_bul(sorgu))
     if sorgu_model:
         if ilan.get("model") and ilan["model"] != sorgu_model:
@@ -538,6 +556,11 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
                        for w in _sorgu_kelimeleri(sorgu) if (not w.isdigit() or len(w) > 1)
                        and w not in OPSIYONEL_KELIMELER | {"iphone"}):
                 return "Aranan model başlıkta yok"
+            # Tek haneli model numarası ("xiaomi 4 lite", "mi 3") da başlıkta olmalı; harfe bitişik yazım ("mini4")
+            # kabul. Yoksa "C2 Lite", "Lite 3" yalnızca "lite" tuttuğu için öneri olabiliyordu (K-86)
+            tek_hane = [w for w in _sorgu_kelimeleri(sorgu) if w.isdigit() and len(w) == 1]
+            if tek_hane and not all(re.search(rf"(?<![0-9]){w}(?![0-9])", b) for w in tek_hane):
+                return "Aranan model numarası başlıkta yok"
     else:
         q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
         beden = kat_mod.sorgu_yapilandirmasi(sorgu, kat_mod.kategori_bul(sorgu)).get("beden")
@@ -556,7 +579,9 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
             if any(arac_mod.MODEL.search(w) for w in q):
                 q = [w for w in q if not arac_mod.MARKA.fullmatch(w)] or q
         b = baslik_hazirla(ilan.get("baslik") or "", sorgu)
-        eksik = [w for w in q if not re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b)]
+        # "sony 28-70" aramasında "28-70mm" yazımı aynı objektiftir, "70mm" farklı sürüm sayılmaz (K-86)
+        eksik = [w for w in q if not re.search(rf"(?<![a-z0-9]){re.escape(w)}{'(mm)?' if w.isdigit() else ''}"
+                                               rf"(?![a-z0-9])", b)]
         # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)
         if eksik and any(re.search(r"\d", w) for w in q) and all(w in OPSIYONEL_KELIMELER for w in eksik):
             eksik = []
@@ -1094,13 +1119,19 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     uygunlar = [k for k in kartlar if k["uygun"]]
     tekler = [k for k in uygunlar if k["grup"] == "tek"]
     set_adaylari = [k for k in uygunlar if k["grup"] == "kit"]
-    oneri = (tekler or uygunlar or [None])[0]
+    havuz = tekler or uygunlar
+    # Sorguda hafıza yazıyorsa ("iphone 17 pro max 512gb") öneri hafızası doğrulanmış ilandan seçilir: hafızası
+    # yazmayan ucuz ilan 512 GB medyanına göre "çok ucuz" puanı alıp öneri oluyordu, büyük olasılıkla 256 GB'tı (K-86)
+    h_sorgu = hafiza_bul(sorgu)
+    if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
+        havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
+    oneri = (havuz or [None])[0]
     if marka_modu:
         oneri = None  # farklı ürünler arasında tek genel öneri yapılmaz; modele göre liste (K-54)
     if kat in kat_mod.DOGRULANMIS_ONERI and oneri and not oneri["aciklama_var"]:
         # Telefon/tablette kayıt durumu, iCloud ve ekran değişimi açıklamada yazar: öneri açıklaması okunmuş ilandan
         # seçilir; okunmamış daha yüksek puanlılar "olası birinci" kalır ve önce açılır (K-50)
-        okunmus = [k for k in (tekler or uygunlar) if k["aciklama_var"]]
+        okunmus = [k for k in havuz if k["aciklama_var"]]
         if okunmus:
             oneri = okunmus[0]
     if oneri:

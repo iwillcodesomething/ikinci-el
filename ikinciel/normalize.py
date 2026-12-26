@@ -172,10 +172,18 @@ EGIK = re.compile(r"(?<![\d.,])(\d{1,2})\s*/\s*(64|128|256|512|1|2)\s*(gb|tb)?\b
 DEPOLAMA = (16, 32, 64, 128, 256, 512, 1024, 2048, 4096)
 
 
+_DEPO = r"(?:32|64|128|256|512|1 ?tb|2 ?tb)(?:\s*gb)?"
+# Üç ve daha çok depolama değeri art arda ("256/512/1TB/2TB") ya da "seçenek" sözüyle iki değer: tek ürün değil
+COK_SECENEK = re.compile(rf"(?<![\d/]){_DEPO}(?:\s*[/,|-]\s*{_DEPO}){{2,}}(?![\d])|"
+                         rf"(?<![\d/]){_DEPO}\s*(?:[/,|-]|ve|veya)\s*{_DEPO}\b[^\n]{{0,25}}se[cç]enek")
+
+
 @lru_cache(maxsize=20_000)
 def hafiza_bul(metin: str) -> Optional[int]:
     """Cihazın depolaması (GB). Hafıza kartı ve RAM sayılmaz; "8/256" biçimi de okunur."""
     metin = metin or ""
+    if COK_SECENEK.search(kucuk(metin)):
+        return None  # "256/512/1TB/2TB", "256 GB ve 512 GB seçenekli": mağazanın çok seçenekli ilanı (K-86)
     adaylar = []
     for m in HAFIZA.finditer(metin):
         yakin = metin[max(0, m.start() - 20):m.end() + 30]
