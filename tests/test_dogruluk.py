@@ -21,6 +21,13 @@ class DogrulukSetiTest(unittest.TestCase):
         self.assertEqual(yanlis, [])
         self.assertGreaterEqual(r["vaka"], 18)
 
+    def test_bagimsiz_set(self):
+        # Motor 12 donduruldu, cevaplar motor çalıştırılmadan yazıldı; ilk ölçüm 13/13 (docs/DOGRULUK.md)
+        r = dogruluk.olc("dogruluk_bagimsiz.json")
+        yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
+        self.assertEqual(yanlis, [])
+        self.assertGreaterEqual(r["vaka"], 13)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
