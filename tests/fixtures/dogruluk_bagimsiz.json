@@ -1,0 +1,18 @@
+{
+ "aciklama": "Bağımsız doğruluk seti (2026-12-26). Motor 12 dondurulduktan sonra, düzeltmelerde hiç kullanılmamış aramalarla; doğru cevaplar motorun çıktısına bakılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi. kabul: önerinin kimliği bu soneklerden biriyle bitmeli; yok: öneri olmamalı; model: öneri başlığında (katlanmış) bulunması gereken desen; degil: bulunmaması gereken ifadeler; fiyat_min/fiyat_max: öneri fiyatı aralığı.",
+ "vakalar": [
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 4", "kabul": ["033d7a9b42", "27a7c5321b", "5a50055034"], "degil": ["4p"], "not": "standart Pocket 4; 4P ayrı model, combo set"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo 2", "kabul": ["5f96bb1005", "17082a8f93", "fe9dd6e593"], "not": "batarya, alıcı-verici, çok modelli kumanda öneri olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 6", "kabul": ["2a0d288529", "fdb3033fbd", "2c8918b8c4"], "not": "mikrofonlu full set değil"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji avata 360", "kabul": ["8a5cc297c9", "96a98d6e66", "9af8966a83"], "not": "gövde ilanları"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 2", "kabul": ["27502603f9", "8c0eb2aaac"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo nano", "kabul": ["397ddd784a", "703d56f85e"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c ii", "kabul": ["497de374e0", "824304556d", "f0a227b55e"], "not": "en ucuz gövdeler; lensli set değil"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7r ii", "kabul": ["14207ec886", "7d8b12d15e", "62e576595e", "63e2d88f4e"], "not": "99 TL yer tutucu fiyatlı mağaza ilanları ve aksesuarlar değil"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6300", "yok": true, "not": "yalnızca kafes ve battery grip var"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7r v", "yok": true, "not": "yalnızca kafes ve braket var"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 ii", "model": "a7 ?(ii|2|m2)\\b|a7ii", "degil": ["28-70", "16-50", "tamron", "arizali", "iii", "a7r", "a7s", "a7c"], "fiyat_min": 10000, "fiyat_max": 24000, "not": "A7 II gövdesi, gövde fiyatlarının alt üçte biri (17–24 bin), yer tutucu fiyat değil"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "segway ninebot f2", "kabul": ["73a0b3484c", "724ad99f04"], "not": "F2 Pro değil"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi mi scooter 3", "kabul": ["ac90c529c7"], "not": "iki modeli birden yazan ilan değil"}
+ ]
+}
