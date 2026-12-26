@@ -15,7 +15,7 @@
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo", "not": "Neo drone 6.250; K-87: aynı fiyat bandındaki garantili 6.000 (3 dolum) ve \"single dron\" 6.000 da Neo drone, kabul", "kabul": ["d56f975bdb", "0c2844f206", "80c38aaf09"]},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 4", "id": "8172b2fd6b"},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 4 pro", "id": "5ade06599b"},
-  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 3", "yok": true, "not": "Mini 3 ilanı yok"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 3", "not": "K-86 etiketi \"Mini 3 ilanı yok\" yanlıştı: \"DJİ MİNİ3 DRONE\" (bitişik yazım) 24.000 bir Mini 3; K-87 bitişik yazımı tanıyınca düzeltildi. Mini 3 Pro olmamalı", "kabul": ["5cccf8311f"], "degil": "pro"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi mi pro 2", "id": "02098dc312"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi scooter 4 pro", "id": "17ae3acafa"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi 4 lite", "yok": true, "not": "yalnızca Segway C2 Lite ve Xiaomi Lite 3 var"},

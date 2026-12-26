@@ -35,6 +35,13 @@ class DogrulukSetiTest(unittest.TestCase):
         self.assertEqual(yanlis, [])
         self.assertGreaterEqual(r["vaka"], 19)
 
+    def test_taze_set(self):
+        # Telefon ve DJI taze tur: motor 13 donduruldu, cevaplar önce yazıldı; ilk ölçüm 15/20 (K-87)
+        r = dogruluk.olc("dogruluk_taze.json")
+        yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
+        self.assertEqual(yanlis, [])
+        self.assertGreaterEqual(r["vaka"], 20)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
@@ -154,6 +161,29 @@ class DenetimKurallariTest(unittest.TestCase):
 
     def test_gorunmez_karakter_kelimeyi_bolmez(self):
         self.assertEqual(teklif._katla("Kamer\u00ada A\u200b6400"), "kamera a6400")
+
+    def test_taze_tur_kurallari(self):
+        # "pmax" Pro Max'tır; model çözümleyicinin tanımadığı sürüm adı ("air") başlıkta da aranır
+        self.assertIsNotNone(self.el("İphone 17 pmax turuncu 1 yıl garantili %93 pil", "iphone 17 air"))
+        self.assertIsNotNone(self.el("İphone 17 pmax turuncu", "iphone 17 pro"))
+        # hediye ya da "dahil" verilen ürün aranan ürün değildir
+        self.assertIsNotNone(self.el("Nokta hatasız pil 97 devir 245 yanında iPhone 8 hediyeli", "iphone 8"))
+        self.assertIsNotNone(self.el("DJI Osmo Pocket 4 Creator Combo (Mic 3 Dahil) Garantili", "dji mic 3"))
+        self.assertIsNone(self.el("DJI Mini 4 Pro (kumanda dahil) temiz", "dji mini 4 pro"))
+        # süre ve adet sayıları model numarası değildir
+        self.assertIsNotNone(self.el("8 Aylık 17 Pro Max", "iphone 8"))
+        self.assertIsNotNone(self.el("DJI OSMO ACTİON 4 3 ADET BATARYA VAR ACİLLL", "dji osmo action 3"))
+        self.assertIsNone(self.el("Sigma 24-70mm f/2.8 DG DN Art Sony E", "sigma 24-70"))
+        # bitişik yazım: "AIR2S", "MİNİ3"
+        self.assertIsNone(self.el("DJİ AİR2S EKSTRALI FULL PAKET", "dji air 2s"))
+        self.assertIsNone(self.el("SIFIR GİBİ DJİ MİNİ3 DRONE", "dji mini 3"))
+
+    def test_tek_ilan_yoksa_set_onerilebilir(self):
+        il = [{"id": "a", "baslik": "DJI Mini 3 Pro Combo eksiksiz set", "fiyat": 28500, "url": "", "kaynak": "t"},
+              {"id": "b", "baslik": "DJI Avata 2 drone", "fiyat": 32500, "url": "", "kaynak": "t"}]
+        self.assertEqual((teklif.degerlendir(il, "dji mini 3 pro")["oneri"] or {}).get("id"), "a")
+        il.append({"id": "c", "baslik": "DJI Mini 3 Pro temiz", "fiyat": 30000, "url": "", "kaynak": "t"})
+        self.assertEqual((teklif.degerlendir(il, "dji mini 3 pro")["oneri"] or {}).get("id"), "c")
 
     def test_aciklamasi_okunmamis_ilanin_guveni_bilinmiyor(self):
         from ikinciel import supheli
