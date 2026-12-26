@@ -158,8 +158,9 @@ class DjiMarkaTaramasiTest(unittest.TestCase):
         s = teklif.degerlendir(self.ilanlar, "DJI Osmo Action 4")
         combo = [k for k in s["liste"] if "combo" in tur.k(k["baslik"]) and not k["model_belirsiz"]]
         self.assertTrue(combo)
-        self.assertTrue(all(k["grup"] == "kit" for k in combo))
-        self.assertNotIn("combo", tur.k(s["oneri"]["baslik"]))
+        # "Standard Combo" üreticinin temel paketidir (gövde, K-87); Adventure Combo ayrı kıyaslanır
+        self.assertTrue(all(k["grup"] == ("tek" if "standard" in tur.k(k["baslik"]) else "kit") for k in combo))
+        self.assertNotIn("adventure", tur.k(s["oneri"]["baslik"]))
 
 
 class KategorilerArasiTest(unittest.TestCase):

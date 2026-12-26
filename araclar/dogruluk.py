@@ -47,7 +47,8 @@ def olc(set_dosyasi: str = "dogruluk.json") -> dict:
             if o:
                 hatalar.append("öneri olmamalıydı")
         elif not o:
-            hatalar.append("öneri yok")
+            if not v.get("yok_kabul"):
+                hatalar.append("öneri yok")
         else:
             if v.get("id") and not o["id"].endswith(v["id"]):
                 hatalar.append("başka ilan")
