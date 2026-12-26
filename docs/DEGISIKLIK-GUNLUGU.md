@@ -2,6 +2,7 @@
 
 Her sürümün ayrıntısı docs/surumler/ altında; kararların gerekçesi docs/KARARLAR.md'de. Bu sayfa `python araclar/gunluk.py` ile üretilir.
 
+- **v2.7.0** · Uygulamanın ilk kararlı sürümü: İkinci el ilanlar arasında tek en iyi teklifi bulan Android uygulaması ve aynı motoru kullanan Claude skill'i. Uygulama bu sürüme kadar yalnızca önizleme olarak dağıtıldı; 2.7.0 ilk kararlı sürüm. Bütün sürümlerin…
 - **v2.6.1** · V25: doğruluk denetimi düzeltmeleri: Başlığı "aksesuar" ya da "aksesuar seti" ile biten ilanlar artık ürünün kendisi sayılmıyor. DJI taramasında "Osmo Action 5 Pro Aksesuar Seti" önerilen ilandı; artık önerilen gerçek kamera.
 - **v2.6.0** · Yol haritası V24: cihazdaki fiyat hafızası: Sayfanın altında "Bu fiyat iyi mi?": ürünü ve bir yerde gördüğünüz fiyatı yazınca telefonun daha önce okuduğu ilanlara göre medyandan farkı, kaç ilanın daha ucuz olduğu ve en iyi sıfır teklife yakınlığı söylenir.…
 - **v2.5.0** · Yol haritası V23: canlı izleme: "Aramayı izle" kartında "Canlı izle": en yeni ilanlar sayfası açılır; seçtiğiniz aralıkla (5, 10, 15 ya da 30 dk) yeniden okunur ve seçtiğiniz sürede (1, 2, 4 ya da 6 saat) kendiliğinden durur.

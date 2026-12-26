@@ -402,7 +402,10 @@ ARAC = re.compile(r"\b(araba|otomobil|motosiklet|motorsiklet|kamyonet|minibus|tr
 GOVDE = re.compile(r"\b(a7\w*|a6\d{3}|a9\w*|zv-?e?\d+\w*|eos (r\w*|\d+d)|r[5-8]\b|rp\b|z ?[5-9]\b|z\d{2}\b|x-?t\d+|"
                    r"x-?s\d+|x-?h\d|d\d{3,4}\b|gh\d|s5\w*|body|govde|fotograf makinesi)\b")
 LENS = re.compile(r"\b(\d{1,3}(-\d{1,3})?\s*mm|objektif\w*|lens\b|sigma\b|tamron|samyang|viltrox|tokina|laowa|"
-                  r"7artisans|sirui|ttartisan|f\s*/?\s*[1-5][.,]\d)")
+                  r"7artisans|sirui|ttartisan|f\s*/?\s*[1-5][.,]\d|"
+                  # "sony 28-70", "canon 24-105": marka + odak aralığı, "mm" yazılmasa da objektiftir (K-86)
+                  r"(sony|canon|nikon|fuji\w*|panasonic|lumix|olympus|om system)\s+(fe\s+|ef\s+|rf\s+|z\s+)?"
+                  r"\d{2,3}\s*-\s*\d{2,3}\b)")
 GENIS_ONCE = [
     ("masaustu", re.compile(r"\b(masaustu|oyun bilgisayari|gaming pc|toplama (pc|bilgisayar)|hazir sistem|"
                             r"all ?in ?one|imac|mac mini|mac studio|mac pro)\b")),
@@ -423,7 +426,7 @@ GENIS_SONRA = [
                             r"firin|klima|utu|sac kurutma|airwrap|thermomix|tost makinesi|su sebili|nem alma)\b")),
     ("bisiklet", re.compile(r"\b(bisiklet\w*|scooter\w*|kickscooter|e-?scooter|ninebot|segway|e-?bike|mtb|bmx|"
                             r"patinet|hoverboard|kaykay|skateboard|longboard|m365|kugoo|navee|dualtron|kaabo|"
-                            r"inokim)\b")),
+                            r"inokim|onvo|citymate|hifree|iscooter|hoverway|gotrax|crony|globber)\b")),
     ("koleksiyon", re.compile(r"\b(lego|figur\w*|funko|pokemon|kart koleksiyon\w*|pul|madeni para|hatira para|antika|"
                               r"plak|vinyl|koleksiyon\w*|hot ?wheels|diecast|maket)\b")),
     ("giyim", re.compile(r"\b(ayakkabi\w*|sneaker\w*|bot|cizme|terlik|mont|kaban|ceket|elbise|gomlek|pantolon|jean|"

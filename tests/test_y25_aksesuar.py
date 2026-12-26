@@ -70,7 +70,7 @@ class CliTest(unittest.TestCase):
         self.assertNotIn("Traceback", c.stderr)
 
     def test_motor_surumu(self):
-        self.assertEqual(teklif.MOTOR_SURUMU, 11)
+        self.assertGreaterEqual(teklif.MOTOR_SURUMU, 11)
 
 
 if __name__ == "__main__":

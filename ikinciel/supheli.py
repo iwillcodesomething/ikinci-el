@@ -234,6 +234,11 @@ def guven_kurallari(ilan: Dict, baglam: Optional[Dict]) -> List[Dict]:
     return bulgular
 
 
+def META_DISI(aciklama) -> bool:
+    a = (aciklama or "").strip()
+    return bool(a) and not re.search(r"ilk adres sahibinden|sahibinden\.com'?da|alisveriste ilk adres", _a(a))
+
+
 def guven_ozeti(ilan: Dict, bulgular: List[Dict]) -> Dict:
     """Kartta tek satır: artı işaretler (mağaza, fatura, garanti, elden teslim) ve şüphe bulguları."""
     metin = _a(f"{ilan.get('baslik', '')}\n{ilan.get('aciklama', '')}")
@@ -248,6 +253,9 @@ def guven_ozeti(ilan: Dict, bulgular: List[Dict]) -> Dict:
         arti.append("garanti")
     skor = min(100, sum(b["puan"] for b in bulgular))
     sev = "dikkat" if skor >= 50 else "orta" if skor >= 25 else "iyi" if (arti or not bulgular) else "orta"
+    if sev == "iyi" and not META_DISI(ilan.get("aciklama")):
+        # Açıklaması okunmamış ilan için "iyi" denemez: şüphe bulunmaması bakılmadığı içindir (K-87)
+        sev = "bilinmiyor"
     nedenler = [b["gerekce"] for b in sorted(bulgular, key=lambda b: -b["puan"])[:3]]
     return {"seviye": sev, "artilar": arti, "nedenler": nedenler}
 

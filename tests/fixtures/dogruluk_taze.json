@@ -1,0 +1,25 @@
+{
+ "aciklama": "Taze tur (2026-12-26, motor 13 dondurulmuş): telefon ve DJI'de hiçbir sette ve düzeltmede kullanılmamış aramalar. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilan başlıkları ve fiyatlarına bakılarak yazıldı ve ölçümden önce commit'lendi. Alanlar dogruluk.json'daki gibi.",
+ "vakalar": [
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 18 pro max", "yok": true, "not": "yalnızca '17-18 Pro Max' kılıfları ve 14 Pro Max takas ilanı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 18 pro", "kabul": ["391501a460"], "not": "tek 18 Pro ilanı 80.000; 17/18 Pro Max kılıfları olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 air", "yok": true, "not": "yalnızca teknik servis ve uyumlu adaptör"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 15 pro max", "yok": true, "not": "yalnızca dönüşüm/görünüm kılıfları ve adaptör"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 12 pro max", "yok_kabul": true, "kabul": ["65b84cf0b0"], "not": "tek 12 Pro Max (yurt dışı, 17 görünümlü kasa) 15.000; kayıtsız sayılıp önerilmemesi de doğru"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 8", "yok": true, "not": "yalnızca 'yanında iPhone 8 hediyeli' 17 Pro Max ilanı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 2tb", "kabul": ["de135edad8", "f08b348b2d"], "not": "2 TB 88.000/90.000; 256/512/1TB/2TB seçenekli mağaza ilanları olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 256gb", "hafiza": 256, "model": "17\\s*pro\\s*max|17\\s*promax", "degil": ["yd", "y.d", "yurt"], "fiyat_min": 40000, "fiyat_max": 56000, "not": "kayıtlı 256 GB, en ucuz bant 46.500-56.000; yurt dışı ilan olmamalı"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 16 pro", "yok": true, "not": "yalnızca 16 Pro Max ilanı ve aksesuar listeleri"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 16 plus", "yok": true, "not": "yalnızca kamera camı/adaptör listeleri"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji lito x1", "kabul": ["2066c4a45a"], "not": "gövde 13.500; batarya ve Fly More olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji lito 1", "kabul": ["289dbdd267"], "not": "Lito 1 standart paket 31.000; Lito X1 ve batarya olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji flip", "kabul": ["d5b3fcd971", "b50cf78594"], "not": "Flip + kumanda 27.000/29.000; çok modelli RC 2 kumanda ilanı olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mavic 4 pro", "kabul": ["8e7bef76ff", "724af88e65", "1ce1bf504e"], "not": "Mavic 4 Pro 117.500 / 175.000 / 180.000"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 3 creator combo", "model": "creat", "fiyat_max": 21000, "not": "Creator Combo en ucuz bant 16.500-20.000; düz Pocket 3 ve aksesuar olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 3", "kabul": ["792d0e2858"], "not": "Action 3 13.500; Action 4/5 Pro olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mini 3 pro", "kabul": ["c653b3fe97"], "not": "tek Mini 3 Pro ilanı (combo) 28.500; düz Mini 3 olmamalı"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mic 3", "yok": true, "not": "yalnızca 'Mic 3 dahil' Pocket 4 Creator Combo"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji air 2s", "kabul": ["f963209d47"], "not": "AIR2S bitişik yazım, 50.000"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji mavic 2 pro", "yok": true, "not": "yalnızca Mavic 2 Pro için Smart Controller (kumanda)"}
+ ]
+}
