@@ -275,3 +275,4 @@ Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni be
 - V23 (2.5.0): canlı izleme.
 - V24 (2.6.0): cihazdaki fiyat hafızası ve "Bu fiyat iyi mi?".
 - V25 (2.6.1): eski dışa aktarımlarla doğruluk denetimi; aksesuar başlığı düzeltmesi.
+- 2.7.0: doğruluk seti (18 gerçek arama, 2.6.1'de 13/18, şimdi 18/18) ve uygulamanın ilk kararlı sürümü.
