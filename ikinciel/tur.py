@@ -195,7 +195,12 @@ def sorgu_cozumle(sorgu: str) -> Dict:
     tur_var = False
     sayi_birim = re.compile(r"^\d+([.,]\d+)?(inc|inch|in|\"|gb|tb|kg|lt|l|w|watt|cm|mm|numara|beden|jant|v|hz)?$")
     onceki_sayi = False
-    for w in ws:
+    birimler = ("inc", "inch", "numara", "beden", "jant", "kg", "litre", "lt", "gb", "tb", "w", "watt", "cm", "mm", "v",
+                "hz", "yas", "kisilik", "kapi", "lik", "luk")
+    marka_var = any(marka(x) and x not in TUR_KOKLERI for x in ws)
+    for j, w in enumerate(ws):
+        if w.isdigit() and marka_var and not (j + 1 < len(ws) and ws[j + 1] in birimler):
+            return bos  # "xiaomi scooter 4": markadan sonra birimsiz sayı model numarasıdır, beden/inç değil (K-87)
         if sayi_birim.match(w):
             onceki_sayi = True  # "65 inç", "42 numara", "26 jant": yapılandırma, ayrıca denetlenir
             continue
@@ -294,7 +299,7 @@ HEDIYE_ONCE = re.compile(r"(\+|\bile\b|\bhediye\w*|\bdahil\b|\bekstra\b|\byanind
 
 
 PC_BILESEN = {"ekran", "kart", "anakart", "kasa", "fan", "klavye", "ayak", "stand"}
-SAYI_ONCE = re.compile(r"(\d+([.,]\d+)?\s*(\"|inc|inch|in|cm|mm|adet|li|lu)?|cift|tek|guclu|yeni|sifir|fircasiz|"
+SAYI_ONCE = re.compile(r"((?<![a-z0-9])\d+([.,]\d+)?\s*(\"|inc|inch|in|cm|mm|adet|li|lu)?|cift|tek|guclu|yeni|sifir|fircasiz|"
                        r"orijinal|orjinal)\W*$")
 SONDA = re.compile(rf"^(\W|\b(ve|ile|v|w|ah|wh|volt|watt|inch|inc|cm|mm|adet|takim|orijinal|orjinal|sifir|ic|dis|on|"
                    rf"arka|dolgu|sag|sol|garantili|garanti|kutulu|faturali|plus|dk|hub|sarj|"
@@ -315,6 +320,12 @@ def parca_mi(baslik: str, sorgu_kokleri: List[str], kat: str = "genel", model_ar
         for es in ES_ANLAM.get(kok(w), []):
             for mm in re.finditer(rf"(?<![a-z0-9]){re.escape(es)}[a-z]{{0,5}}", b):
                 son = max(son, mm.end())
+    if model_aramasi:
+        # Model aramasında ("onvo rx4") tür adı sorguda yok; başlıktaki tür adı da sayılır: "RX4 ELEKTRİKLİ SCOOTER
+        # AKÜSÜ" bir parçadır (K-87)
+        for mm in re.finditer(r"[a-z]+", b):
+            if kok(mm.group(0)) in TUR_KOKLERI and kok(mm.group(0)) not in GENEL_BAS:
+                son = max(son, mm.end())
     if son >= 0 and re.search(r"^\W*(icin|uyumlu|ile uyumlu|modellerine|modelleri icin)\b", b[son:]):
         return "uyumlu parça"  # "… elektrikli scooter için", "scooter uyumlu"
     for desen in (ZAYIF_IYELIK, ZAYIF_YALIN):
@@ -327,6 +338,10 @@ def parca_mi(baslik: str, sorgu_kokleri: List[str], kat: str = "genel", model_ar
             if iyelik and son >= 0 and 0 <= mm.start() - son <= 2 and not OZELLIK_KELIME.search(b[mm.end():mm.end() + 20]):
                 return mm.group(0).strip()
             if model_aramasi:
+                # Başlık tür adından sonra yalın parça adıyla bitiyorsa ("Xiaomi Scooter m365 Batarya") parçadır (K-87)
+                if not iyelik and son >= 0 and mm.start() >= son and SONDA.match(b[mm.end():]) and \
+                        re.match(r"(batarya|aku|pil|motor|lastik|jant|kasa|kapak|kilif|canta|sarj)", mm.group(0)):
+                    return mm.group(0).strip()
                 continue  # model aramasında başlık ekstraları sayar ("+ 64 GB hafıza kartı"); yalnızca güçlü kanıt
             if OZELLIK_SONRA.search(b[mm.end():mm.end() + 20]):
                 continue

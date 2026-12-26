@@ -67,5 +67,67 @@ class NedenlerTest(unittest.TestCase):
         self.assertIsNotNone(teklif.eleme_nedeni(makine, "sony 28-70"))
 
 
+class DenetimKurallariTest(unittest.TestCase):
+    """K-87: düzenli denetimin bulduğu yanlış öneriler; kurallar ürüne özel değil."""
+
+    def el(self, baslik, sorgu, **k):
+        return teklif.eleme_nedeni(dict({"id": "x", "baslik": baslik, "fiyat": 10000, "url": ""}, **k), sorgu)
+
+    def test_pro_max_yazimlari_pro_aramasinda_elenir(self):
+        for b in ("17 PRO MAX 256GB PİL92", "17 pro maks hatasız", "İPHONE 17 PMX KA 256 GB", "17 pm temiz",
+                  "iPhone 17 promax", "İphone 17 Pro Mac 256"):
+            self.assertIsNotNone(self.el(b, "iphone 17 pro"), b)
+        self.assertIsNone(self.el("IPHONE 17 PRO 256 GB", "iphone 17 pro"))
+        self.assertIsNotNone(self.el("Sıfır Ayarında 17 Pro Max Hatasız", "iphone 17"))
+        self.assertIsNone(self.el("17 PRO MAX 256GB", "iphone 17 pro max"))
+
+    def test_sayi_araligi_model_numarasi_degil(self):
+        self.assertIsNotNone(self.el("NB A7C 17-32 inç 2Lİ MONİTÖR AYAĞI (SIFIR)", "iphone 17"))
+
+    def test_seri_adi_yazilmamis_baska_seri(self):
+        self.assertIsNotNone(self.el("DJI Avata 360 Sıfır Ayarında Body", "dji osmo 360"))
+        self.assertIsNotNone(self.el("AVATA 360", "dji osmo 360"))
+        self.assertIsNone(self.el("Dji osmo 360", "dji osmo 360"))
+        self.assertIsNone(self.el("DJI 360 kamera temiz", "dji osmo 360"))
+
+    def test_standard_combo_temel_paket(self):
+        self.assertEqual(teklif.set_turu("DJI Osmo Pocket 4P Standard Combo"), "tek")
+        self.assertEqual(teklif.set_turu("DJI Osmo Action 4 Standart Paket"), "tek")
+        self.assertEqual(teklif.set_turu("DJI Osmo Pocket 4P Vlog Combo"), "kit")
+
+    def test_marka_ve_birimsiz_sayi_model_aramasi(self):
+        from ikinciel import tur
+        self.assertFalse(tur.tur_sorgusu_mu("xiaomi scooter 4"))
+        self.assertTrue(tur.tur_sorgusu_mu("elektrikli scooter"))
+        self.assertTrue(tur.tur_sorgusu_mu("samsung 55 inç tv"))
+        self.assertIsNotNone(self.el("XİAOMİ MI PRO 2 SORUNSUZ ELEKTRİKLİ SCOOTER", "xiaomi scooter 4"))
+        self.assertIsNotNone(self.el("Xiaomi Mi Pro 4 700 W Elektrikli Scooter", "xiaomi scooter 4"))
+        self.assertIsNone(self.el("Xiaomi electric scooter 4 düşük km'de temiz", "xiaomi scooter 4"))
+
+    def test_model_aramasinda_tur_adindan_sonra_parca(self):
+        self.assertEqual(km.kategori_bul("onvo rx4"), "bisiklet")
+        self.assertIsNotNone(self.el("ONVO RX4 ELEKTRİKLİ SCOOTER AKÜSÜ 48 VOLT 18 AH İYİ DURUMDA", "onvo rx4"))
+        self.assertIsNotNone(self.el("Orjinal Xiaomi Scooter m365 Batarya", "xiaomi m365"))
+        # kumanda drone'la birlikte satılır; parça sayılmaz
+        self.assertIsNone(self.el("DJİ NEO DRONE NC2 kumanda", "dji neo"))
+
+    def test_calismayan_urun_elenir(self):
+        for b in ("Xiaomi Mi Electric Scooter M365 Bakımlık / Eksik Parçalı", "Xiaomi M365 arızalı",
+                  "Xiaomi M365 parça olarak satılık"):
+            self.assertIsNotNone(self.el(b, "xiaomi m365"), b)
+        self.assertIsNone(self.el("Xiaomi M365 arızalı değil tertemiz", "xiaomi m365"))
+        self.assertIsNone(self.el("Xiaomi M365 bakımlık", "xiaomi m365 bakımlık"))
+
+    def test_objektif_aramasinda_mount_yazili_set(self):
+        self.assertIsNotNone(self.el("Sony A7II+A77 Set: Tamron 28-75mm E-Mount LA-EA4 Zengin Lensler", "tamron 28-75"))
+        self.assertIsNone(self.el("Tamron 28-75mm f/2.8 Di III RXD G2 E-Mount", "tamron 28-75"))
+
+    def test_aciklamasi_okunmamis_ilanin_guveni_bilinmiyor(self):
+        from ikinciel import supheli
+        self.assertEqual(supheli.guven_ozeti({"baslik": "Sony A7 III", "aciklama": ""}, [])["seviye"], "bilinmiyor")
+        self.assertEqual(supheli.guven_ozeti({"baslik": "Sony A7 III", "aciklama": "Kutulu, elden teslim"}, [])["seviye"],
+                         "iyi")
+
+
 if __name__ == "__main__":
     unittest.main()
