@@ -210,7 +210,7 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
         ekle("bilgi", f"Yalnızca {n} uygun ilan var; ortalama fiyat az ilana dayanıyor.",
              "Daha çok sayfa açın ya da aramayı genişletin.", "az_ilan")
     kayitsiz = sum(1 for k in s["liste"] if k.get("grup") == "kayitsiz")
-    if kayitsiz:
+    if kayitsiz and "yurt dışı" not in (s.get("ozellik") or []):
         ekle("bilgi", f"{kayitsiz} ilan yurt dışı / kayıtsız (pasaport kaydı, süresi biten ya da YD) olduğu için ayrı "
              "tutuldu; Türkiye'de kayıtlı cihazlarla kıyaslanmadı ve önerilmedi.", None, "kayitsiz")
     if s.get("kategori") in ("telefon", "tablet") and s.get("oneri") and not s["oneri"].get("aciklama_var"):

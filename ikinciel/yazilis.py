@@ -152,6 +152,19 @@ def _yakin(a: str, b: str) -> bool:
     return a[i:] == b[i + 1:]
 
 
+_SERI_ADLARI = ("pocket", "action", "phantom", "inspire", "goggles", "scooter")
+_SERI_BENZERI = {"socket", "rocket", "packet", "locket", "auction", "faction", "scouter"}
+
+
+def seri_duzelt(b: str, kelimeler) -> str:
+    """Aranan seri adı başlıkta yoksa ve numaranın hemen önünde bir harf farkla yazılmışsa düzeltilir: "aciton 3" → "action 3"."""
+    for ad in _SERI_ADLARI:
+        if ad in kelimeler and not re.search(rf"(?<![a-z]){ad}(?![a-z])", b):
+            b = re.sub(r"(?<![a-z0-9])[a-z]{5,8}(?=\s*\d)",
+                       lambda m: ad if m.group(0) not in _SERI_BENZERI and _yakin(m.group(0), ad) else m.group(0), b, count=1)
+    return b
+
+
 def _marka_duzelt(s: str) -> str:
     """Aramadaki yazım hatalı uzun marka adı ("samsng", "xiaomı", "iphnoe"), çift basılan harf ("sonny", "maxx") ve markanın
     kısa yazımı ("nave" → "navee"). Kısa adlar ("canon" ~ "canyon") tek harf farkıyla düzeltilmez."""
