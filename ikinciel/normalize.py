@@ -243,7 +243,7 @@ def ram_bul(metin: str) -> Optional[int]:
 
 # "sıfır gibi", "sıfırdan farksız", "sıfır sayılır" kullanılmış ürünlerdir: sıfır değil, çok iyi.
 SIFIR_GIBI = re.compile(
-    r"s[iı]f[iı]r\s*(gibi|ayar[iı]nda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|nite?li[gğ]inde|niyetine|tad[iı]nda)"
+    r"s[iı]f[iı]r\s*(gibi|ayar[iı]?nda|ayarda|kalitesinde|kadar|say[iı]l[iı]r|say[iı]labilir|durumunda|nite?li[gğ]inde|niyetine|tad[iı]nda)"
     r"|s[iı]f[iı]rdan\s*(fark(s[iı]z|[iı] yok)|ay[iı]rt edilemez|kalma)")
 # "nisan ayında sıfır kutulu garantili aldım": geçmişte sıfır alınmış, şimdi kullanılmış (K-42)
 SIFIR_ALINMIS = re.compile(

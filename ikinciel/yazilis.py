@@ -14,6 +14,7 @@ Arama kutusundaki metin değişmez; yalnızca eşleştirme bu biçimi kullanır.
 
 import re
 from functools import lru_cache
+from typing import Optional
 
 from .normalize import MARKALAR as _TELEFON_MARKALARI
 from .normalize import katla, surum_adlari
@@ -189,6 +190,40 @@ _ILAN_SOZU = re.compile(r"(?<![a-z0-9.])(?:ikinci el|2 ?\.? ?el|satilik|en ucuz|
                         r"fiyat(?:i|lari|lar)?)(?![a-z0-9])")
 _MODEL_KODU = re.compile(r"(?<![a-z0-9.,])(?!\d+(?:gb|tb|mm|inc|inch|w|v|kg|lt|l|cm|hz|mah|ah)\b)[a-z-]*\d+[a-z0-9]*(?!\s*(?:gb|tb|inc|inch|numara|beden|jant|kg|"
                          r"litre|lt|watt|w|v|cm|mm|hz|yas|kisilik)\b)(?![a-z0-9.,])")
+
+
+def model_kodu_var(s: str) -> bool:
+    return bool(_MODEL_KODU.search(s))
+
+
+def _kisaltma(h: str, marka_adi: str) -> bool:
+    return h[0] == marka_adi[0] and h[1] in marka_adi[1:]
+
+
+def kod_sadelestir(sorgu: str, marka_adi: Optional[str]) -> str:
+    """Aramada markanın iki harfli kısaltması ve sıfırla doldurulmuş numara: "onvo ov-006" → "onvo ov6", "onvo 006" → "onvo 6"."""
+    if not marka_adi or len(marka_adi) < 4 or not re.search(r"\d", sorgu):
+        return sorgu
+    s = re.sub(r"(?<![a-z0-9])([a-z]{2})[\s-]*0*([1-9]\d{0,2}[a-z]?)(?![a-z0-9])",
+               lambda m: m.group(1) + m.group(2) if _kisaltma(m.group(1), marka_adi) else m.group(0), sorgu)
+    return re.sub(r"(?<![a-z0-9.,])0+([1-9]\d?[a-z]?)(?![a-z0-9.,])", r"\1", s)
+
+
+def ilan_kodu(b: str, kelimeler, marka_adi: Optional[str]) -> str:
+    """Başlıktaki kısaltmalı numarayı aramadaki biçime getirir: "6" aranırken "OV006", "ov6" aranırken "Onvo 06" ve "OV-006"."""
+    if not marka_adi or len(marka_adi) < 4:
+        return b
+    for w in kelimeler:
+        m = re.fullmatch(r"([a-z]{2})?([1-9]\d{0,2}[a-z]?)", w)
+        if not m:
+            continue
+        h, n = m.group(1), re.escape(m.group(2))
+        if h and _kisaltma(h, marka_adi):
+            b = re.sub(rf"(?<![a-z0-9])(?:{h}[\s-]*0*|(?<={marka_adi}\s)0*|(?<={marka_adi}\sscooter\s)0*){n}(?![a-z0-9])", w, b)
+        elif not h:
+            b = re.sub(rf"(?<![a-z0-9])(?:([a-z]{{2}})[\s-]*0*|0+){n}(?![a-z0-9.,])",
+                       lambda x: w if not x.group(1) or _kisaltma(x.group(1), marka_adi) else x.group(0), b)
+    return b
 
 
 def _tur_sozunu_ayir(s: str) -> str:

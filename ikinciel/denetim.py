@@ -19,6 +19,10 @@ PARCA_BOYU = 1500          # HTML parçası uzunluğu
 EN_COK_OLAY = 40
 
 
+def _hafiza(gb: int) -> str:
+    return f"{gb // 1024} TB" if gb >= 1024 else f"{gb} GB"
+
+
 def _yol(dizin: str) -> str:
     return os.path.join(dizin, "teshis.json")
 
@@ -139,6 +143,12 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
         ekle("bilgi", f"Aranan renk ({', '.join(s['renk'])}) uygun ilanların hiçbirinde yazmıyor; bu yüzden öneri yapılmadı.",
              "Rengi yazmayan ilanlar listede duruyor; ilan açılınca rengi okunur. Rengi yazmadan da arayabilirsiniz.",
              "renk_yok")
+    if s.get("ozellik_yok"):
+        ekle("bilgi", f"Aranan özellik ({', '.join(s['ozellik_yok'])}) öneride yazmıyor; uygun ilanlar arasında yazan da bulunamadı. "
+             "Ürünün en iyi teklifi gösteriliyor.", "Almadan önce satıcıya sorun.", "ozellik_yok")
+    if s.get("hafiza_yok") and not s.get("oneri"):
+        ekle("bilgi", f"Aranan hafıza ({_hafiza(s['hafiza_yok'])}) ilanların hiçbirinde yok; başka hafızalı ilanlar elendi, bu yüzden "
+             "öneri yapılmadı.", "Hafızayı yazmadan ya da başka bir hafızayla arayın.", "hafiza_yok")
     sayfalar = ist.get("sayfalar") or []
     if ist.get("sayfalama_hatasi"):
         ekle("uyari", "Site bazı sayfalarda aynı ilanları tekrar gösterdi; sonraki sayfalara geçilemedi.",

@@ -13,11 +13,12 @@ from statistics import median
 from typing import Dict, List, Optional, Tuple
 
 from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
+from . import objektif as obj_mod, ozellik as ozellik_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 15  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 16  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -453,6 +454,27 @@ def _nesil(metin: str) -> str:
     return metin
 
 
+@lru_cache(maxsize=2_000)
+def _kod_markasi(sorgu: str) -> Optional[str]:
+    """Model numarası kısaltmayla yazılan markalar (scooter, ev aleti…). Telefon ve kamerada "SM-", "a7" kodun kendisidir."""
+    return tur_mod.marka(tur_mod.k(sorgu)) if kat_mod.kategori_bul(sorgu) in ("bisiklet", "genel", "ev_aleti") else None
+
+
+def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
+    """Yazılan arama → (durum sözcükleri, ortak biçimdeki arama). "dji pocket 3 kutulu" → (("kutulu",), "dji pocket 3")."""
+    ilk, sade = ozellik_mod.ozellik_ayir(sorgu or "")
+    s = yazilis.sorgu_ortak(sade)
+    sonra, kalan = ozellik_mod.ozellik_ayir(s)  # rakamı sözcükle yazılmış model ("a7 üç kutulu") ancak şimdi tanınır
+    if sonra:
+        s = yazilis.sorgu_ortak(kalan)
+    ozellikler = ilk + tuple(o for o in sonra if o not in ilk)
+    if s and _kod_markasi(s):
+        k = _katla(s)
+        d = yazilis.kod_sadelestir(k, _kod_markasi(s))
+        s = d if d != k else s
+    return ozellikler, s
+
+
 def baslik_hazirla(baslik: str, sorgu: str) -> str:
     """Eşleştirme için başlık: Türkçe katlama, + ayrımı, 'alpha 7c' → 'a7c', aralıklı model yazımı, nesil."""
     b = arti_ayir(_katla(baslik))
@@ -461,6 +483,7 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
     # Yazılış farkları (nesil, seri adı, sürüm adı, sayı sözcükleri) aramayla aynı işlevden geçer (K-89)
     b = yazilis.ilan_metni(b, kat_mod.kategori_bul(sorgu) in ("fotograf", "lens"))
     qw = _sorgu_kelimeleri(sorgu)
+    b = yazilis.ilan_kodu(b, qw, _kod_markasi(sorgu))
     for w1, w2 in zip(qw, qw[1:]):
         # "air 2s" aramasında "AIR2S", "mini 4" aramasında "mini4" (K-87)
         if re.fullmatch(r"[a-z]{2,}", w1) and re.match(r"\d", w2):
@@ -725,6 +748,8 @@ def _sayi_onu_baska_seri(b: str, q: List[str]) -> Optional[str]:
         o = onceki[-1]
         if any(_tek_harf_farki(o, x) for x in q if len(x) >= 6):
             return None  # "Nineboot E2", "Seqway E2": markanın yazım hatası (K-88)
+        if re.match(r"shutter|shuter|deklansor|cekim|garanti|taksit|takas", o):
+            return None  # "7505 SHUTTERDA A7C": ölçüm sözcüğü, seri adı değil (K-90)
         if len(o) > 2 and o not in q and o not in OPSIYONEL_KELIMELER and o not in SERI_DISI \
                 and o not in tur_mod.DOLGU and not tur_mod.marka(o) and o not in SURUM_PENCERE_KELIME:
             return o
@@ -766,7 +791,7 @@ def _ozellik_onbellekli(i: Dict, kat: str) -> List[Dict]:
 
 def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     """İlan aranan ürün değilse nedenini döner. Sorgudaki renk ve aksesuar adı modelden ayrı denetlenir (K-88)."""
-    sorgu = yazilis.sorgu_ortak(sorgu)
+    sorgu = aramayi_coz(sorgu)[1]
     renkler, sade = renk_mod.renk_ayir(sorgu or "")
     aks = aksesuar_sorgusu(sade)
     if aks:
@@ -776,7 +801,12 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
         if neden == BELIRSIZ:
             neden = "Aranan model başlıkta yok"
     else:
-        neden = _model_eleme(ilan, sade)
+        objektif, govde = obj_mod.objektif_ayir(sade)
+        neden = _model_eleme(ilan, govde)
+        if objektif and (not neden or (neden == BELIRSIZ and (ilan.get("aciklama") or "").strip())):
+            # Gövde tutuyor: aranan objektif ilanda ayrıca aranır (K-90)
+            neden = obj_mod.eleme(ilan, objektif, neden == BELIRSIZ) or neden
+        sade = govde
     if renkler and not neden:
         ir = renk_mod.ilan_renkleri(ilan, sade, bool(aks))
         if ir and not (ir & renkler):
@@ -941,6 +971,10 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
             kb, qb = tur_mod.kume_bilgisi(ilan.get("baslik") or ""), tur_mod.kume_bilgisi(sorgu)
             adlar = [w for w in (qb["anahtar"] or "").split()[1:] if len(w) >= 3 and w.isalpha()
                      and w not in SURUM_PENCERE_KELIME]
+            # Başlığın kendi modeli aramanın içindeyse ("mi pro 2" ⊂ "mi pro 2 mercedes amg") başka ürün değildir (K-90)
+            aranan = set(re.findall(r"[a-z]+|\d+", tur_mod.k(" ".join(q))))
+            if set((kb["anahtar"] or "").split()) <= aranan | {kb["marka"]}:
+                adlar = []
             if adlar and kb["marka"] == qb["marka"] and re.search(r"\d", kb["anahtar"] or "") and \
                     not any(w in kb["anahtar"].split() for w in adlar):
                 return f"Farklı model ({kb['ad']})"
@@ -1151,6 +1185,10 @@ def normalize_fiyat(ham: Dict) -> Optional[float]:
     return fiyat_coz(ham.get("fiyat_ham", ham.get("fiyat")))
 
 
+def hafiza_adi(gb: int) -> str:
+    return f"{gb // 1024} TB" if gb >= 1024 else f"{gb} GB"
+
+
 def _slug(metin: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", arti_ayir(_katla(metin)).replace(" ile ", " plus ")).strip("-")
 
@@ -1222,12 +1260,16 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     adaylar, elenen = [], []
     # Renk ve aksesuar adı modelin parçası değildir; eleme özgün sorguyla, kategori/kıyas sade sorguyla yapılır (K-88)
     # Yazılış farkları önce ortak biçime gelir: "a7 3", "a7m3", "alpha 7 iii" aynı aramadır (K-89)
-    sorgu_yazilan, sorgu = sorgu, yazilis.sorgu_ortak(sorgu)
+    sorgu_yazilan = sorgu
+    ozellikler, sorgu = aramayi_coz(sorgu)
     sorgu_ham = sorgu
     renkler, sorgu = renk_mod.renk_ayir(sorgu or "")
     aks = aksesuar_sorgusu(sorgu)
+    # "a7 iii samyang 35mm": gövde ve objektif ayrı denetlenir; kategori, kıyas ve açıklama denetimi gövdeyle yapılır (K-90)
+    objektif, sorgu = (None, sorgu) if aks else obj_mod.objektif_ayir(sorgu)
     kat = "genel" if aks else kat_mod.kategori_bul(sorgu)
     kardesler: List[Dict] = []
+    baska_hafiza = 0
 
     ayiklanan: Dict[str, int] = {}
 
@@ -1262,6 +1304,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 neden = None
                 i["model_belirsiz"] = True
         if neden:
+            baska_hafiza += neden.startswith("Farklı hafıza")
             if neden.startswith("Farklı model") and _seri_sozcugu(sorgu) and seri_numarasi(i.get("baslik") or "", sorgu):
                 kardesler.append(i)
             if model_bul(sorgu) is None or i.get("model") or neden.startswith("Aksesuar"):
@@ -1335,7 +1378,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     # Lensli set: gövdeyle aynı medyana kıyaslanmaz. Kit lensli setler (28-60 vb.) kendi aralarında, ek/premium
     # lensli setler (85mm, Sigma, birden çok lens) ayrı grupta kıyaslanır (yalnızca telefon/tablet dışı aramalarda).
     set_kontrol = (not aks and kat_mod.kural_acik("set", kat) and model_bul(sorgu, marka_bul(sorgu)) is None
-                   and not SET_DESENI.search(_katla(sorgu))) or bool(marka_modu)
+                   and not objektif and not SET_DESENI.search(_katla(sorgu))) or bool(marka_modu)
     for i in adaylar:
         i["grup"] = set_turu(i.get("baslik") or "") if set_kontrol else "tek"
         i["set"] = i["grup"] != "tek"
@@ -1358,6 +1401,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             # Yurt dışı / pasaport kayıtlı / süresi biten telefon ayrı ürün sayılır: kendi grubunda kıyaslanır,
             # önerilmez (K-50)
             i["grup"], i["set"] = "kayitsiz", False
+    # Aranan hafıza hiçbir ilanda yazmıyor, aynı modelin başka hafızalı ilanları var ("iphone 17 pro max 128gb"): hafızası
+    # yazmayan ilanı önermek tahmin olur (K-90)
+    hafiza_yok = hafiza_bul(sorgu)
+    if hafiza_yok and (any(i.get("hafiza_gb") == hafiza_yok for i in adaylar) or baska_hafiza < 3):
+        hafiza_yok = None
     bilinen = [i for i in adaylar if not i["model_belirsiz"]]
     # Yapılandırma kıyas grupları (K-48): seviye → anahtar → fiyatlar (yalnızca tek ürün/gövde ilanları)
     seviye_gruplari = []
@@ -1407,6 +1455,10 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             set_uygun = False
             maddeler.append({"puan": 0, "metin": f"Renk yazmıyor (aranan: {', '.join(sorted(renkler))}); ilan açılıp "
                              "rengi doğrulanınca öneriye girer", "tur": "bilgi"})
+        if hafiza_yok and not i.get("hafiza_gb"):
+            set_uygun = False
+            maddeler.append({"puan": 0, "metin": f"Hafıza yazmıyor; aranan {hafiza_adi(hafiza_yok)} hiçbir ilanda yok, "
+                             "doğrulanmadan önerilmez", "tur": "bilgi"})
         if i["grup"] == "kayitsiz":
             maddeler.append({"puan": 0, "metin": "Yurt dışı / kayıtsız cihaz: Türkiye'de kayıtlı cihazlarla kıyaslanmaz, "
                              "önerilmez (kayıt harcı ya da hattın kapanması fiyatı değiştirir)", "tur": "bilgi"})
@@ -1503,6 +1555,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             if neden_k:
                 ele(i, neden_k)
                 continue
+        ilan_ozellik = ozellik_mod.ilan_ozellikleri(i, ozellikler) if ozellikler else []
         toplam = max(0, min(100, TABAN + sum(m["puan"] for m in maddeler)))
         hasarli = any(m["tur"] == "hasar" for m in maddeler)
         kartlar.append({
@@ -1518,7 +1571,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
             "kiyas": round(kiyas) if kiyas else None,
             "fiyat_dususu": egilim_mod.ilan_dususu(i.get("fiyat_gecmisi") or []),
-            "guven": sup["guven"],
+            "guven": sup["guven"], "ozellikler": ilan_ozellik,
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
@@ -1534,7 +1587,19 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     h_sorgu = hafiza_bul(sorgu)
     if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
         havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
+    if ozellikler and havuz:
+        # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
+        en_cok = max(len(k["ozellikler"]) for k in havuz)
+        havuz = [k for k in havuz if len(k["ozellikler"]) == en_cok]
     oneri = (havuz or [None])[0]
+    if oneri and oneri["kiyas"] is None and not marka_modu:
+        # Kıyas için yeterli ilan yokken puanda fiyat payı yoktur; 1 puan önde ama %20 pahalı ilan öneri oluyordu. Fiyat farkı,
+        # fiyat maddesiyle aynı oranda (%1 = 1 puan) burada sayılır; %10'dan az fark ve şüpheli yarı fiyat sıralamayı değiştirmez (K-90)
+        yakin = [k for k in havuz if k["kiyas"] is None and k["aciklama_var"] == oneri["aciklama_var"] and
+                 (k is oneri or oneri["fiyat"] / 2 <= k["fiyat"] <= oneri["fiyat"] * 0.9)]
+        en_uygun = max(yakin, key=lambda k: (k["puan"] - 100 * (k["fiyat"] / oneri["fiyat"] - 1), -k["fiyat"]))
+        havuz = [en_uygun] + [k for k in havuz if k is not en_uygun]
+        oneri = en_uygun
     if marka_modu:
         oneri = None  # farklı ürünler arasında tek genel öneri yapılmaz; modele göre liste (K-54)
     if kat in kat_mod.DOGRULANMIS_ONERI and oneri and not oneri["aciklama_var"]:
@@ -1588,6 +1653,9 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         kaynaklar[k["kaynak"]] = kaynaklar.get(k["kaynak"], 0) + 1
     return {
         "sorgu": sorgu_yazilan,
+        "ozellik": list(ozellikler),  # aramada yazan durum sözcükleri (K-90)
+        "ozellik_yok": [o for o in ozellikler if oneri and o not in oneri["ozellikler"]],
+        "hafiza_yok": hafiza_yok,
         "renk": sorted(renkler),  # aramada yazan renk aileleri; boşsa renk aranmadı (K-88)
         "kategori": kat,
         "kategori_adi": kat_mod.KATEGORI_ADI[kat],
