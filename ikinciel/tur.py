@@ -187,6 +187,8 @@ def _kelimeler(metin: str) -> List[str]:
 def sorgu_cozumle(sorgu: str) -> Dict:
     """{'tur': bool, 'kelimeler': [...] (aranacak), 'marka': str|None}. Model kodu (rakamlı kelime) varsa tür değil."""
     from .normalize import marka_bul, model_bul
+    from .renk import renk_ayir
+    sorgu = renk_ayir(sorgu)[1]  # "siyah elektrikli scooter" da tür aramasıdır; renk ayrıca denetlenir (K-88)
     ws = _kelimeler(sorgu)
     bos = {"tur": False, "kelimeler": [], "marka": None}
     if not ws or model_bul(sorgu, marka_bul(sorgu)):
@@ -355,6 +357,25 @@ def parca_mi(baslik: str, sorgu_kokleri: List[str], kat: str = "genel", model_ar
             if (son >= 0 and mm.start() >= son) or (son < 0 and iyelik):
                 return mm.group(0).strip()
     return None
+
+
+_PARCA_ADI = re.compile(r"(batarya|pil|aku|sarj|kilif|kablo|adaptor|pervane|filtre|kordon|kayis|canta|koruyucu|kapak|kapag|"
+                        r"lastik|lastig|stand(?!ar))(?!l[iu]$)[a-z]{0,6}")
+_PARCA_DOLGU = {"orijinal", "orjinal", "sifir", "temiz", "tertemiz", "yeni", "garantili", "faturali", "kutulu", "hatasiz",
+                "satilik", "acil", "adet", "tane", "icin", "ve", "set", "seti", "hub", "tekli", "cift", "aleti", "cihazi",
+                "unitesi", "marka", "model", "kullanilmis", "az", "sorunsuz"}
+
+
+def yalniz_parca_mi(baslik: str, sorgu_kelimeleri: List[str]) -> Optional[str]:
+    """Başlıktan marka, aranan model ve dolgu sözcükleri çıkınca yalnızca parça adları kalıyorsa ilan parçadır:
+    "DJI Neo Orijinal Batarya ve Şarj Hub Seti" (K-88). "+ çanta", "çantalı", "pil 92" ürünün kendisidir."""
+    b = k(baslik)
+    if re.search(r"\+|\b(ile|yaninda|hediye\w*|dahil|birlikte)\b", b):
+        return None
+    mk = marka(b)
+    atla = set(sorgu_kelimeleri) | _PARCA_DOLGU | set(MARKALAR.get(mk or "", []))
+    kalan = [w for w in re.split(r"[^\w]+", b) if w and w not in atla]
+    return kalan[0] if kalan and all(_PARCA_ADI.fullmatch(w) for w in kalan) else None
 
 
 # sahibinden kategori yolunun parça/aksesuar/sarf olduğu yerler
@@ -631,7 +652,8 @@ def kume_bul(baslik: str) -> Tuple[Optional[str], Optional[str]]:
 @lru_cache(maxsize=20_000)
 def marka_sorgusu_mu(sorgu: str) -> Optional[str]:
     """Sorgu yalnızca bir markaysa ('dji', 'xiaomi', 'dyson') o marka; değilse None (K-54)."""
-    ws = [w for w in _kelimeler(sorgu) if w not in DOLGU]
+    from .renk import renk_ayir
+    ws = [w for w in _kelimeler(renk_ayir(sorgu)[1]) if w not in DOLGU]
     if not ws or len(ws) > 2:
         return None
     mk = marka(" ".join(ws))

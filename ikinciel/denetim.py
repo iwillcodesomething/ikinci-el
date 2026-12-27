@@ -166,11 +166,11 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     if oneri:
         # Öz denetim (K-54): öneri parça/aksesuar başlıklı ya da kendi grubunun yarı fiyatından ucuzsa uyar
         from . import tur as tur_mod
-        from .teklif import aksesuar_mi, _katla
+        from .teklif import aksesuar_mi, aksesuar_sorgusu, _katla
         kokler = [w for w in tur_mod.sorgu_cozumle(s.get("sorgu") or "")["kelimeler"]
                   if tur_mod.kok(w) in tur_mod.TUR_KOKLERI]
         parca = tur_mod.parca_mi(oneri.get("baslik") or "", kokler) if s.get("tur_sorgusu") else None
-        if parca or aksesuar_mi(_katla(oneri.get("baslik") or "")):
+        if parca or (aksesuar_mi(_katla(oneri.get("baslik") or "")) and not aksesuar_sorgusu(s.get("sorgu") or "")):
             ekle("uyari", f"Önerilen ilanın başlığı bir parça ya da aksesuar gibi görünüyor ({parca or 'aksesuar'}).",
                  "İlanı açıp ürünün kendisi olduğunu doğrulayın.", "oneri_parca")
         if (oneri.get("fiyat_farki") or 0) <= -50:
