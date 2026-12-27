@@ -461,6 +461,8 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
     b = re.sub(r"\b(alpha|alfa|ilce)\s*-?\s*(?=\d)", "a", b)
     # "17 pro maks", "17 PMX", "17 pm", "promax", "pro mac": hepsi Pro Max; düz "pro" sayılırsa 17 Pro aramasında
     # Pro Max ilanı öneri oluyordu (K-87)
+    # "A7|||", "A7 lll", "a7ll": roma rakamı yerine dik çizgi ya da küçük L (K-88)
+    b = re.sub(r"(?<=[a-z]\d)[\s-]*([|l]{2,3})(?![a-z0-9|])", lambda m: " " + "i" * len(m.group(1)), b)
     b = re.sub(r"\bp[ui]ro(?=\s|ma)", "pro", b)  # "17 pıro max", "17 puromakx" (K-88)
     b = re.sub(r"\bpro\s*ma(ks|kx|cs|c|x)\b|\bpromax\b|\bp\s?max\b|(?<=\d)\s*pmx?\b|(?<=\d\s)pmx?\b", " pro max", b)
     b = re.sub(r"(?<=\d)(pro|max|plus|mini)\b", r" \1", b)  # "17pro max" (K-87)
@@ -559,7 +561,7 @@ def aksesuar_ilani_mi(baslik: str, desen: str, cihaz: str) -> bool:
         once, sonra = b[:m.start()], b[m.end():]
         if AKSESUAR_EK.search(once[-30:]) or re.search(r"^\s*(\w+\s+){0,2}(hediye\w*|dahil|ile birlikte|verilecek)", sonra):
             continue
-        if re.match(r"\W*(%|\d{2,3}\b|saglig\w*|durum\w*|degis\w*|omru|suresi|sorunsuz)", sonra) and \
+        if re.match(r"\W*(%|\d{1,3}\b(?!\s*(adet|tane|mah|wh|w|v|volt|ah)\b)|saglig\w*|durum\w*|degis\w*|omru|suresi|sorunsuz)", sonra) and \
                 re.search(r"batarya|pil|aku", m.group(0)):
             continue
         sayi = re.search(r"\b(\d+)\s*$", once)
@@ -595,6 +597,32 @@ def seri_numarasi(baslik: str, sorgu: str) -> Optional[str]:
     m = re.search(rf"(?<![a-z0-9]){re.escape(son)}[\s-]?(?!\d+(gb|tb|w|v|k|mm|cm|mp|hz|kg|ah)(?![a-z]))(\d{{1,3}}[a-z]{{0,2}}|x\d)(?![a-z0-9]|[.,']\d|')"
                   rf"(?!{SURE_SONRA}|{BIRIM_SONRA}|\s*(%|\"|(batarya|pil)l[iu]\b))", baslik_hazirla(baslik, sorgu))
     return m.group(2) if m else None
+
+
+NESIL_EKI = re.compile(r"[\s-]*(?:(?:s|r|c)[\s-]?(?:ii|iii|iv|v|[2-5])?|ii|iii|iv|v|[2-5]|m[2-5]|(?:mark|mk)\s?(?:ii|iii|iv|v|[2-5])|iki|uc|dort)(?![a-z0-9/]|[.,]\d|\s*(?:adet|ad|tane|ay|aylik|"
+                       r"yil|yillik|gun|gunluk|x|batarya|pil|lens\w*|objektif\w*|bin|k)\b)")
+
+
+def _nesil_eki(b: str, son: str) -> Optional[str]:
+    """Tek rakamlı makine kodunun ("a7") ardındaki nesil/seri eki: "a7 3", "a7-II", "a7 SII" başka modeldir (K-88)."""
+    if not re.fullmatch(r"[a-z]{1,2}\d", son):
+        return None
+    m = re.search(rf"(?<![a-z0-9]){re.escape(son)}(?![a-z0-9])", b)
+    e = NESIL_EKI.match(b[m.end():]) if m else None
+    return e.group(0).strip(" -") if e else None
+
+
+def _aciklamada_surum(ac: str, sorgu: str) -> Optional[str]:
+    """Başlıkta model yokken açıklamadaki model adının ardında sorguda olmayan sürüm/nesil ("Model Alpha a7 II")."""
+    q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
+    son = q[-1]
+    for m in re.finditer(rf"(?<![a-z0-9]){re.escape(son)}(?![a-z0-9])", ac):
+        pencere = ac[m.end():m.end() + 12]
+        f = re.match(r"\s*-?\s*(ii|iii|iv|pro|max|plus|mini|ultra|lite|air)\b", pencere)
+        ek = f.group(1) if f else _nesil_eki(ac[m.start():m.end() + 12], son)
+        if ek and ek not in q:
+            return ek
+    return None
 
 
 def _marka_kaniti(b: str, q: List[str]) -> bool:
@@ -664,6 +692,16 @@ def _fazla_surum(b: str, sorgu: str) -> Optional[str]:
     return next((w for w in sonra if w in SURUM_PENCERE_KELIME and w not in q), None)
 
 
+def _tek_harf_farki(a: str, b: str) -> bool:
+    """İki kelime en çok bir harf ekleme, silme ya da değiştirme kadar mı farklı?"""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((n for n, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    return a[i:] == b[i + 1:] or (len(a) == len(b) and a[i + 1:] == b[i + 1:])
+
+
 def _sayi_onu_baska_seri(b: str, q: List[str]) -> Optional[str]:
     """Sorgudaki rakamlı kelimenin başlıkta hemen önündeki kelime sorguda olmayan bir seri adıysa onu döner."""
     for w in q:
@@ -676,6 +714,8 @@ def _sayi_onu_baska_seri(b: str, q: List[str]) -> Optional[str]:
         if not onceki or not re.search(rf"\b{onceki[-1]}\s*$", b[:m.start()]):
             return None
         o = onceki[-1]
+        if any(_tek_harf_farki(o, x) for x in q if len(x) >= 6):
+            return None  # "Nineboot E2", "Seqway E2": markanın yazım hatası (K-88)
         if len(o) > 2 and o not in q and o not in OPSIYONEL_KELIMELER and o not in SERI_DISI \
                 and o not in tur_mod.DOLGU and not tur_mod.marka(o) and o not in SURUM_PENCERE_KELIME:
             return o
@@ -768,7 +808,12 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
         # "E-Mount" objektifin yuvasını yazar; başlıkta "+", "set", "body" varsa gövdeli settir (K-87)
         uyum = re.search(r"\b(uyumlu|icin|mount|montaj)\b", baslik) and \
             not re.search(r"\+|\bset\b|\bseti\b|\bbody\b|\bgovde\b|\bkit\b|\bile\b", baslik)
-        if (kat_mod.GOVDE.search(baslik) and not uyum) or \
+        # "Sony E 11mm Lens (FX30, A6700, A6400, A6500)": objektif adından sonra sayılan gövdeler uyum listesidir (K-88)
+        govdeler = list(kat_mod.GOVDE.finditer(baslik))
+        obj = re.search(r"\b(lens|objektif)\w*", baslik)
+        uyum = uyum or (obj and len({g.group(0) for g in govdeler}) >= 2 and obj.end() <= govdeler[0].start() and
+                        not re.search(r"\bile\b|\bset\b|\bbody\b|\bgovde\b", baslik))
+        if (govdeler and not uyum) or \
                 (mdl and kat_mod.GOVDE.search(mdl.group(1)) and "fotograf-makinesi" in (ilan.get("url") or "")):
             return "Fotoğraf makinesiyle set; aranan yalnızca objektif"
     if not aksesuar and not tur_mod.parca_mi(sorgu, []):
@@ -866,11 +911,12 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
         eksik = [w for w in q if not (sayi_model_mi(b, w, sorgu) if w.isdigit() else
                                       re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b))]
         # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)
-        if eksik and any(re.search(r"\d", w) for w in q) and all(w in OPSIYONEL_KELIMELER for w in eksik):
+        if eksik and any(re.search(r"\d", w) for w in q) and all(w in OPSIYONEL_KELIMELER or (qm and tur_mod.marka(w) == qm)
+                                                                 for w in eksik):
             eksik = []
             # Seri adı yazılmamış olabilir ama başlık sayının önüne başka bir seri adı koyuyorsa başka üründür:
             # "dji osmo 360" aramasında "DJI Avata 360" (drone) öneri oluyordu (K-87)
-            baska = _sayi_onu_baska_seri(b, q)
+            baska = None if aksesuar else _sayi_onu_baska_seri(b, q)
             if baska:
                 return f"Farklı model ({baska})"
             if qm and tur_mod.marka(tur_mod.k(ilan.get("baslik") or "")) != qm and \
@@ -899,6 +945,9 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
                     return f"Farklı model ({kb['ad']})"
                 return BELIRSIZ
             return f"Aranan kelime başlıkta yok ({', '.join(eksik)})"
+        if aksesuar and len(q) > 1 and re.search(r"\d$", q[-2]) and q[-1] in ("ii", "iii", "iv", "v") and \
+                not re.search(rf"(?<![a-z0-9]){re.escape(q[-2])}[\s-]*{q[-1]}(?![a-z0-9])", b):
+            return "Aranan model başlıkta yok"  # "A7 IV/A7S III kafesi": a7 ve iii ayrı modellerin parçası
         # Sorgudaki sayının hemen önünde sorguda olmayan sürüm adı: "xiaomi scooter 4" aramasında "Mi Pro 4" (K-87)
         for w in q:
             if w.isdigit():
@@ -914,6 +963,9 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
                  and (v not in q or re.search(r"\d", son))]
         if fazla:
             return f"Farklı sürüm ({fazla[0].upper() if fazla[0] in ('ii', 'iii', 'iv') else fazla[0]})"
+        ek = _nesil_eki(b, son) if kat_mod.kategori_bul(sorgu) == "fotograf" else None
+        if ek:
+            return f"Farklı sürüm ({son.upper()} {ek.upper()})"
     h = hafiza_bul(sorgu)
     if h and ilan.get("hafiza_gb") and ilan["hafiza_gb"] != h:
         return f"Farklı hafıza ({ilan['hafiza_gb']} GB)"
@@ -1185,7 +1237,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 ac = baslik_hazirla(aciklama, sorgu)
                 q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
                 if all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", ac) for w in q):
-                    neden = None
+                    ek = None if tur_mod.tur_sorgusu_mu(sorgu) else _aciklamada_surum(ac, sorgu)
+                    neden = f"Farklı sürüm (açıklamada {ek})" if ek else None
                 else:
                     neden = "Aranan model başlıkta ve açıklamada yok"
             else:
@@ -1412,7 +1465,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             # Kendi grubunun üçte birinden ucuz: parça, aksesuar ya da kapora (K-54)
             ele(i, f"Fiyat kendi grubunun medyanının %{round(100 * (1 + fark))}'i; parça, aksesuar ya da kapora olabilir")
             continue
-        if fark is not None and fark <= -0.5 and not (i.get("aciklama") or "").strip():
+        if fark is not None and fark <= (-0.75 if aks else -0.5) and not (i.get("aciklama") or "").strip():
             # Öz denetim (K-54): yarı fiyatına ilan açıklaması okunmadan önerilmez; açılıp okununca değerlendirilir
             set_uygun = False
             maddeler.append({"puan": 0, "metin": "Fiyat kendi grubunun yarısından az; parça ya da kapora olmadığı "
