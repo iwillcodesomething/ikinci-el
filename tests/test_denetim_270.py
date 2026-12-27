@@ -138,7 +138,9 @@ class RenkTest(Ortak):
         s = teklif.degerlendir(il, "iphone 15 mavi")
         self.assertEqual(s["oneri"]["id"], "b")
         self.assertEqual({k["id"] for k in s["liste"]}, {"a", "b"})
-        self.assertIsNone(teklif.degerlendir(il[:1], "iphone 15 mavi")["oneri"])
+        s = teklif.degerlendir(il[:1], "iphone 15 mavi")
+        self.assertIsNone(s["oneri"])
+        self.assertIn("renk_yok", [d.get("kod") for d in denetim.oz_denetim(s, {}, None, {})])
 
 
 class AksesuarAramasiTest(Ortak):
@@ -161,6 +163,48 @@ class AksesuarAramasiTest(Ortak):
     def test_urun_aramasi_aksesuar_sayilmaz(self):
         for s in ("iphone 15", "akü", "philips 3200 filtre kahve makinesi", "elektrikli scooter"):
             self.assertIsNone(teklif.aksesuar_sorgusu(s), s)
+
+
+class YeniTurlarTest(Ortak):
+    """Dördüncü ve beşinci doğruluk turunda çıkan yanlışlar."""
+
+    def test_tek_rakamli_kodun_nesli(self):
+        for b in ("Sony a7 3", "Sony a7-II body", "SONY A7 SII", "Sony A7 S2", "SONY A7 R3...", "Sony a7|||",
+                  "SONY A7 lll BADİ", "SONY A7 MARK 3", "Sony A7 üç aynasız"):
+            self.elenir(b, "sony a7")
+        for b in ("Sony A7 body", "Sony A7 2 batarya ile", "Sony A7 + 28-70"):
+            self.kalir(b, "sony a7")
+        self.kalir("Sony a7|||", "sony a7 iii")
+
+    def test_aciklamadaki_model_surumu(self):
+        yol = "https://www.sahibinden.com/ilan/ikinci-el-ve-sifir-alisveris-fotograf-kamera-dijital-fotograf-makinesi-x-1/detay"
+        for model, sorgu, var in (("Alpha a7 II", "sony a7", False), ("Alpha a7S II", "sony a7s", False),
+                                  ("Alpha a7", "sony a7", True), ("Alpha a7 III", "sony a7 iii", True)):
+            i = ilan("Öğrenciden temiz body", 20000, "a", f"Temiz. Marka Sony Model {model} Ekran Boyutu 3 İnç", yol)
+            self.assertEqual(bool(teklif.degerlendir([i], sorgu)["oneri"]), var, f"{model} | {sorgu}")
+
+    def test_marka_yazim_hatasi(self):
+        self.kalir("Nineboot e2 temiz elektrikli scooter", "segway ninebot e2")
+        self.elenir("Seqway E2 Plus Elektrikli Scooter", "segway ninebot e2")
+        self.assertFalse(teklif._tek_harf_farki("segway", "subway"))
+
+    def test_cok_modelli_aksesuar(self):
+        self.kalir("PDX Cage A7 IV, A1, A7 III, A7S III için KAFES", "sony a7 iii kafes")
+        self.elenir("Leofoto A7 IV/A7S III Uyumlu KAFES", "sony a7 iii kafes")
+        self.kalir("Sony VG-C2EM Battery Grip A7R II - A7 II", "sony a7 ii grip")
+        self.elenir("Sony A7 II Body + Battery Grip", "sony a7 ii grip")
+
+    def test_durum_bildiren_parca_sozcugu(self):
+        self.elenir("DJI NEO (BATARYA 3 DOLUM)", "dji neo batarya")
+        self.elenir("OSMO ACTİON 4 3 ADET BATARYA VAR", "dji osmo action 4 batarya")
+        self.kalir("DJI Neo batarya 2 adet", "dji neo batarya")
+
+    def test_objektif_uyum_listesi(self):
+        self.kalir("Sony E 11mm f/1.8 Lens ( SONY FX30,A6700,A6400,A6500)", "sony 11mm")
+        self.elenir("Sony A6400 + Sony 11mm F1.8 Lens", "sony 11mm")
+
+    def test_marka_ve_parca(self):
+        self.kalir("Onvo OV011/012 Elektrikli Scooter Şarj Aleti", "onvo şarj aleti")
 
 
 if __name__ == "__main__":

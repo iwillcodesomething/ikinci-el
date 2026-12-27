@@ -18,7 +18,7 @@
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "navee v40", "kabul": ["3b5baeb739"]},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "navee v45i", "kabul": ["92925b7d25"]},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "rks s11", "kabul": ["d882e74518"]},
-  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "crony m365", "kabul": ["508113c3bb"]},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "crony m365", "yok_kabul": true, "kabul": ["508113c3bb"], "not": "ilan \"M365 Max\"; ilk etiket öneri bekliyordu, ölçümden sonra düzeltildi (E2 Plus gibi ayrı sürüm sayılır)"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "corby cs50", "kabul": ["a3aaa5670e", "e940e9e378"], "not": "en ucuz iki"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "onvo 07", "kabul": ["b2792afe94"], "not": "OV-007X başka model"},
   {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "onvo rx5", "yok": true, "not": "yalnızca akü"},

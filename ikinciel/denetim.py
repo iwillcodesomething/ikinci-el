@@ -135,6 +135,10 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
             ekle("uyari", "Son taramada site doğrulama/engel gösterdi; otomatik gezme bekletildi.",
                  "Bekleme bitene kadar sayfaları elle gezin.", "engel")
         return d
+    if s.get("renk") and not s.get("oneri"):
+        ekle("bilgi", f"Aranan renk ({', '.join(s['renk'])}) uygun ilanların hiçbirinde yazmıyor; bu yüzden öneri yapılmadı.",
+             "Rengi yazmayan ilanlar listede duruyor; ilan açılınca rengi okunur. Rengi yazmadan da arayabilirsiniz.",
+             "renk_yok")
     sayfalar = ist.get("sayfalar") or []
     if ist.get("sayfalama_hatasi"):
         ekle("uyari", "Site bazı sayfalarda aynı ilanları tekrar gösterdi; sonraki sayfalara geçilemedi.",
