@@ -1,0 +1,463 @@
+{
+ "aciklama": "Sekizinci tur (2026-12-27, motor 16 dondurulmuş, 144a012): gövde + objektif, durum sözcüğü, kısaltmalı model numarası ve olmayan hafıza aramaları; denetimde, testlerde ve düzeltmede kullanılmamış. Doğru cevaplar motor çalıştırılmadan, ham başlık ve fiyatlardan yazıldı ve ölçümden önce commit'lendi. Alanlar dogruluk.json'daki gibi.",
+ "vakalar": [
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii tamron 35mm",
+   "kabul": [
+    "23d88c358b",
+    "c8bd758cd0"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii tamron 20mm",
+   "kabul": [
+    "caf01ef494",
+    "830d4f9672"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii tamron 24mm",
+   "kabul": [
+    "f0cf4950d3"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii viltrox 50mm",
+   "kabul": [
+    "2ea1ad7193"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii sigma 35mm",
+   "kabul": [
+    "eb1ae7523b"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii 35mm f1.4 gm",
+   "kabul": [
+    "fdbf630a64"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii sigma 105mm macro",
+   "kabul": [
+    "2a67fec757"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii sigma 35mm",
+   "kabul": [
+    "beca435c4b"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii sigma 16mm",
+   "kabul": [
+    "1df0f9f965",
+    "9931f9cfc4"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii samyang 18mm",
+   "kabul": [
+    "81b625b3de"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii tamron 28-75",
+   "kabul": [
+    "2173e08e12"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii tamron 70-300",
+   "kabul": [
+    "c7cdcc6bc6"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 24-70 f4",
+   "kabul": [
+    "9308aafd09",
+    "ca9c0325d9"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 16-50",
+   "kabul": [
+    "dcd5188636"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 70-400",
+   "kabul": [
+    "2d3f734066"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c 28-60",
+   "kabul": [
+    "d84340f645",
+    "0c8b7f029f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c 50mm f1.8",
+   "kabul": [
+    "2a56f71555",
+    "ca9906260c"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c 85mm",
+   "kabul": [
+    "f216d717d1"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c sigma 28-70",
+   "kabul": [
+    "fb332beea4"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c 24-105",
+   "kabul": [
+    "5500fee481"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii sigma 35mm",
+   "kabul": [
+    "e5dea41836"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c tamron 70-300",
+   "kabul": [
+    "05ebb8c3f5"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 sigma 10-18",
+   "kabul": [
+    "e54f5e7a64"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 11mm",
+   "kabul": [
+    "e6b5497347"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 16-50",
+   "kabul": [
+    "75364ae5cc",
+    "74c0bd03a4",
+    "76888c06f1"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii 50mm f1.4",
+   "kabul": [
+    "02dbff71f9"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7s ii 70-200",
+   "kabul": [
+    "cf8a4424ea"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7s ii 35mm",
+   "kabul": [
+    "2c45869a70"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii 24-70 gm",
+   "kabul": [
+    "68b5aa8909"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii sigma 85mm",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 tamron 17-70",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c viltrox 35mm",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 düşük shutter",
+   "model": "6400",
+   "fiyat_min": 25000,
+   "fiyat_max": 36000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 garantili",
+   "model": "6400",
+   "fiyat_min": 25000,
+   "fiyat_max": 36000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii düşük shutter",
+   "model": "a7 ?-?(ii|2|m2)\\b",
+   "fiyat_min": 15000,
+   "fiyat_max": 30000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii kutulu",
+   "kabul": [
+    "db2ceea6ae",
+    "ae4eeac0fe",
+    "76084c69ee"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7s ii takaslı",
+   "kabul": [
+    "dd60394f3c",
+    "bc73044427",
+    "c2b6e4b12e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii garantili",
+   "kabul": [
+    "497de374e0",
+    "824304556d",
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii body faturalı",
+   "model": "a7 ?(iii|3)",
+   "fiyat_min": 34000,
+   "fiyat_max": 43000
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 kutulu",
+   "kabul": [
+    "e576e9ee8d"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 sıfır",
+   "kabul": [
+    "c21ca7c101",
+    "8172b2fd6b"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo 2 sıfır",
+   "kabul": [
+    "328b648d5c"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo faturalı",
+   "kabul": [
+    "d833771c96"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 hatasız",
+   "kabul": [
+    "41a444daef",
+    "528617e922",
+    "7bdb08230c"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2 garantili",
+   "kabul": [
+    "abb1d0c53a"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 360 sıfır ayarında",
+   "kabul": [
+    "8a5cc297c9"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji mini 4 pro sorunsuz",
+   "kabul": [
+    "5ade06599b",
+    "b8ba5f2ca0"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 5 pro faturalı",
+   "kabul": [
+    "29068816cc"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "segway f2 faturalı",
+   "kabul": [
+    "73a0b3484c",
+    "724ad99f04"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "volta vsm garantili",
+   "kabul": [
+    "42346edb8e",
+    "b0f9306267",
+    "83a7d8dfc8"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi scooter 4 düşük km",
+   "kabul": [
+    "5bfa37b956"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo ov 012 garantili",
+   "kabul": [
+    "c02899b7cc",
+    "180214907f",
+    "f0a579a4e9",
+    "b3f34775b4",
+    "6007b417b1"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo 007x",
+   "kabul": [
+    "0b095add33"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo ov07 scooter",
+   "kabul": [
+    "b2792afe94"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo 110 scooter",
+   "kabul": [
+    "194fef8bba",
+    "56833fc721"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "xiaomi pro 1 sıfır",
+   "kabul": [
+    "4f4fd21cf1"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi mi pro 2 amg",
+   "kabul": [
+    "ca864f582d"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max faturalı",
+   "model": "17 ?pro ?max",
+   "fiyat_min": 50000,
+   "fiyat_max": 100000
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 256gb kutulu",
+   "kabul": [
+    "1d9e0f94a8",
+    "17dce79809",
+    "5e295a1271",
+    "a349963b35"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max takaslı",
+   "model": "17 ?pro ?max",
+   "fiyat_min": 45000,
+   "fiyat_max": 98000
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 64gb",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro 128gb",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 128gb mavi",
+   "yok": true
+  }
+ ]
+}
