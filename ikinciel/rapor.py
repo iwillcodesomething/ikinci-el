@@ -4,7 +4,7 @@ import re
 from typing import Dict, List, Optional
 
 from .fiyat import degerlendir, egilim, fiyat_dusurenler, istatistik
-from . import supheli
+from . import supheli, yazilis
 from .normalize import hafiza_bul, katla, marka_bul, model_bul
 
 DURUM_ADLARI = {"sifir": "sıfır", "cok_iyi": "çok iyi", "iyi": "iyi", "orta": "orta", "hasarli": "hasarlı"}
@@ -13,6 +13,7 @@ RAPOR_ALANLARI = ("id", "kaynak", "url", "baslik", "fiyat", "model", "hafiza_gb"
 
 
 def eslesir(ilan: Dict, sorgu: str) -> bool:
+    sorgu = yazilis.sorgu_ortak(sorgu)  # "ayfon 17", "a7 3" (K-89)
     model = model_bul(sorgu, marka_bul(sorgu))
     hafiza = hafiza_bul(sorgu)
     if model:
@@ -21,6 +22,7 @@ def eslesir(ilan: Dict, sorgu: str) -> bool:
     else:
         kelimeler = [w for w in re.split(r"\W+", katla(sorgu)) if len(w) > 1]
         metin = katla(ilan.get("baslik", ""))
+        metin += " " + yazilis.ilan_metni(metin)
         if not all(w in metin for w in kelimeler):
             return False
     return not hafiza or ilan.get("hafiza_gb") == hafiza

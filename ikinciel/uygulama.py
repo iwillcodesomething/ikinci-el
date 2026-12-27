@@ -13,7 +13,7 @@ import re
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import eklenti, teklif
+from . import eklenti, teklif, yazilis
 from .ayristir import FIYAT_DESENI, metin_ayristir
 from .cek import Cekici, EngelHatasi
 from .cli import _kaydet
@@ -330,13 +330,13 @@ def _kriterler(sorgu: str) -> Dict:
     from . import kategori, kriter
     if not _AYAR["db"]:
         return {}
-    return kriter.oku(_dizin(), kategori.kategori_bul(sorgu or ""))
+    return kriter.oku(_dizin(), kategori.kategori_bul(yazilis.sorgu_ortak(sorgu)))
 
 
 def kriter_tanimlari(sorgu: str) -> str:
     """Arayüz paneli için: bu ürün türündeki kriterler ve kayıtlı seçimler."""
     from . import kategori, kriter
-    kat = kategori.kategori_bul(sorgu or "")
+    kat = kategori.kategori_bul(yazilis.sorgu_ortak(sorgu))
     return _json({"kategori": kat, "kategori_adi": kategori.KATEGORI_ADI[kat], "tanimlar": kriter.tanimlar(kat),
                   "secimler": kriter.oku(_dizin(), kat)})
 
@@ -348,7 +348,7 @@ def kriter_kaydet(sorgu: str, metin: str) -> str:
         gelen = json.loads(metin or "{}")
     except ValueError:
         return _json({"hata": "Geçersiz kriter"})
-    kriter.kaydet(_dizin(), kategori.kategori_bul(sorgu or ""), gelen if isinstance(gelen, dict) else {})
+    kriter.kaydet(_dizin(), kategori.kategori_bul(yazilis.sorgu_ortak(sorgu)), gelen if isinstance(gelen, dict) else {})
     return _json(_sonuc_paketi(sorgu, []))
 
 
@@ -416,7 +416,7 @@ def _sifir_cek(sorgu: str) -> Dict:
     ürün sayfası. Ürün adı ve adresi aranan modeli tam içermeli; ürün sayfasındaki ad yeniden doğrulanır."""
     from . import tur as _tur
     from .kategori import kategori_bul
-    if kategori_bul(sorgu) == "arac":  # V15: Akakçe araç satmaz; ilk sonuç rastgele bir ürün olur
+    if kategori_bul(yazilis.sorgu_ortak(sorgu)) == "arac":  # V15: Akakçe araç satmaz; ilk sonuç rastgele bir ürün olur
         veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
                 "mesaj": "Araçlarda sıfır fiyatla karşılaştırma yapılmaz."}
         with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
@@ -450,7 +450,7 @@ def _sifir_cek(sorgu: str) -> Dict:
             depo.kapat()
     except Exception:
         hedef = None
-    hedef_hafiza = hafiza_bul(sorgu) or (hedef or {}).get("hafiza_gb")
+    hedef_hafiza = hafiza_bul(yazilis.sorgu_ortak(sorgu)) or (hedef or {}).get("hafiza_gb")
 
     def eslesen(liste):
         g = {}
@@ -468,7 +468,7 @@ def _sifir_cek(sorgu: str) -> Dict:
         arama = ara_sayfa(sorgu)
         adaylar = eslesen(arama)
         from . import kategori as _kat
-        if "tek" not in adaylar and _kat.kural_acik("set", _kat.kategori_bul(sorgu)):
+        if "tek" not in adaylar and _kat.kural_acik("set", _kat.kategori_bul(yazilis.sorgu_ortak(sorgu))):
             # yalnızca fotoğraf makinesinde: gövde ürünü ayrı adla listelenir ("... Body")
             arama2 = ara_sayfa(f"{sorgu} body")
             for g, l in eslesen(arama2).items():
@@ -1819,7 +1819,7 @@ def _aday_fiyatlari(sorgu: str, hamlar: List[Dict], alt: float = 0) -> List[floa
         if teklif.set_turu(h.get("baslik") or "") != "tek":
             continue
         from . import kategori as _kat
-        if _kat.kategori_bul(sorgu) != "genel" and _kat.aksesuar_yolu_mu(teklif.kategori(h)):
+        if _kat.kategori_bul(yazilis.sorgu_ortak(sorgu)) != "genel" and _kat.aksesuar_yolu_mu(teklif.kategori(h)):
             continue
         adaylar.append((f, teklif.kategori(h)))
     # K-46: sayfanın baskın kategorisi dışındakiler (ör. monitör standı) ve medyanın %30'unun altı aday sayılmaz

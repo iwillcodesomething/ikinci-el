@@ -31,6 +31,15 @@ def katla(s: str) -> str:
     return _katla(s or "")
 
 
+def surum_adlari(b: str) -> str:
+    """"17 pro maks", "17 PMX", "17 pm", "promax", "pro-max", "pro mac" → "pro max"; "17pro" → "17 pro". Düz "pro"
+    sayılırsa 17 Pro aramasında Pro Max ilanı öneri oluyordu (K-87, K-89)."""
+    b = re.sub(r"\bp[ui]ro(?=\s|ma)", "pro", b)  # "17 pıro max", "17 puromakx" (K-88)
+    b = re.sub(r"\bpro[\s\-_.]*ma(ks|kx|cs|c|x)\b|(?<=\d)pro[\s\-_.]*ma(ks|kx|cs|c|x)\b|\bp\s?max\b|(?<=\d)\s*pmx?\b|(?<=\d\s)pmx?\b",
+               " pro max", b)
+    return re.sub(r"(?<=\d)(pro|max|plus|mini|ultra)\b", r" \1", b)  # "17pro max" (K-87)
+
+
 # --- kişisel veri ---
 TELEFON = re.compile(r"(?:\+?90[\s.-]?|0)?\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
 # Sabit hat ve 0850: başında 0 ya da +90 olmalı (yoksa 10 haneli ilan numarasıyla karışır), K-59
@@ -149,7 +158,7 @@ IPHONE_SURUM = {"promax": "pro max", "pm": "pro max", "pmx": "pro max", "promx":
 
 @lru_cache(maxsize=20_000)
 def model_bul(baslik: str, marka: Optional[str] = None) -> Optional[str]:
-    baslik = katla(baslik or "")  # "ıphone", "İPHONE" de tanınsın
+    baslik = surum_adlari(katla(baslik or ""))  # "ıphone", "İPHONE" de tanınsın; "pro-max" = "pro max"
     marka = marka or marka_bul(baslik)
     for m_marka, desen, bicim in MODEL_DESENLERI:
         if marka and m_marka != marka:
