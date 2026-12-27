@@ -13,6 +13,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 13 (K-87; denetimin 8 araması eklendi) | 26/26 |
 | 14 (K-88) | 26/26 |
 | 15 (K-89) | 26/26 |
+| 16 (K-90) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -118,4 +119,25 @@ Sınırlar:
 - Bu iki tur yazılış farkını ölçer: ürünlerin çoğu önceki setlerde de vardı, doğru ilanları biliniyordu. Yeni ürünlerdeki doğruluğu göstermez.
 - Yazılışlar bilerek bozuk ve alışılmadık seçildi; olağan aramaların oranı değildir.
 - Seçilen hafıza ya da renkte ilan yoksa ve ilanda bu bilgi yazmıyorsa öneri yine de hafızası bilinmeyen bir ilan olabilir.
+- Araç, beyaz eşya ve mobilyada gerçek tarama yok; ölçülmedi.
+
+## 9. Gövde + objektif, durum sözcüğü, kısaltmalı numara (K-90, motor 16) — 2026-12-27
+Birleşmiş motor 15'in denetiminde (69 arama, cevapları önceden yazılmış: 59/69; aynı aramalarda 2.7.0 55/69) kalan yanlışların çoğu "ilan varken öneri yok"tu: "sony a7 ii samyang 35mm", "sony a6400 18-105", "onvo 006", "… düşük shutter / çiziksiz / kutulu / garantili". "iphone 17 pro max 128gb" ise hafızası bilinmeyen bir ilanı öneriyordu. Bildirilen örneklerin hepsi ana dalda yeniden üretildi ve giderildi.
+
+"sony a7 iii sigma 24-70" için not: 85.950 TL'lik ilan artık listede, öneri 77.000 TL'lik ilan. 39.499 TL'lik ilan listede görünür ama önerilmez: fiyatı grubun ortancasının yarısından düşük ve açıklaması okunmamış.
+
+**Sekizinci tur (dogruluk_sekizinci.json, 63 arama).** Motor donduruldu (144a012); denetimde, testlerde ve düzeltmede kullanılmamış aramalar seçildi, cevaplar motor çalıştırılmadan ham başlık ve fiyatlardan yazılıp commit'lendi (a8c8b7e). **İlk ölçüm: 54/63** (öneri beklenen 48/57, öneri olmaması gereken 6/6). Aynı sette birleşmiş motor 15: 40/63, 2.7.0: 37/63.
+
+Yanlışlar:
+- "sony a7 iii 24-70 gm" ve "sony a7 iii 35mm f1.4 gm" → GM olmayan objektif; "sony a7 iii 50mm f1.4" → diyaframı yazmayan "50mm FE II".
+- "sony a7 ii 24-70 f4" → satıcının açıklamada A7 S2 dediği, Model alanı A7 II olan ilan.
+- "sony a7s ii 35mm" → öneri yok ("35 M 1.8 FE" içindeki "FE" gövde sürümü sanıldı); "volta vsm garantili" → öneri yok (model kodu rakamsız).
+- "sony a7 ii düşük shutter", "sony a7s ii takaslı", "dji osmo action 5 pro faturalı" → motor değil etiket hatalıydı ya da tartışmalıydı: ilk ikisinin modeli ve özelliği yalnızca açıklamada yazıyordu, sonuncuda faturalı tek ilan 24.500 TL'lik geniş paketti. Üç etiket ölçümden sonra değiştirildi, nedenleri sette yazılı.
+
+Düzeltmeden sonra 63/63; set artık bağımsız değildir.
+
+Sınırlar:
+- Sekizinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- Set bu tür aramalara özel seçildi; olağan aramaların oranı değildir. Setli ilanların çoğunda doğru cevap tek ilandır.
+- Durum sözcüğü ilanın kendi sözüdür ("kutulu", "7.400 shutter"); doğru olup olmadığı denetlenmez. DJI ve scooter ilanlarında açıklama olmadığından yalnızca başlıkta yazan görülür.
 - Araç, beyaz eşya ve mobilyada gerçek tarama yok; ölçülmedi.
