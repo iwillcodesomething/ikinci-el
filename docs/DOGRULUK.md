@@ -11,6 +11,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 11 (2.6.1) | 13/18 |
 | 12 (2.7.0 ilk hali) | 18/18 |
 | 13 (K-87; denetimin 8 araması eklendi) | 26/26 |
+| 14 (K-88) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -65,5 +66,37 @@ Düzeltmeler (genel): "pmax" Pro Max'tır; sorgudaki sürüm adı (air, plus, mi
 
 Kalan sınır: telefon ve DJI taramalarında anlamlı yeni arama neredeyse kalmadı. Telefon dosyasındaki ilanların çok büyük kısmı 17 Pro Max; DJI'de kalan modeller 1–2 ilanlık. Yeni ölçüm için yeni gerçek tarama gerekir.
 
-## 6. Örnek veriyle sınama (gerçek tarama değil)
+## 6. İkinci denetim ve iki yeni tur (K-88, motor 14) — 2026-12-27
+2.7.0 yayımlandıktan sonra denetim aynı taramalarda 70 arama daha denedi. Cevapları önceden yazılmadığı için bu bir oran değildir; bildirilen 9 açık yanlışın hepsi yeniden üretildi ve genel kurallarla düzeltildi:
+
+| Arama | 2.7.0 önerisi | Motor 14 |
+|---|---|---|
+| iphone 15 | 17 Pro Max ("DEVİR 15") | öneri yok (taramada iPhone 15 yok) |
+| iphone 14 | 17 Pro Max ("DEVİR 14 15 GÜNLÜK") | öneri yok (taramada iPhone 14 yok) |
+| iphone 17e | "devir 17 e simli" | öneri yok (17e ilanı yok) |
+| xiaomi scooter 5 | Hover-1 6.5" | öneri yok (bu model yok) |
+| dji fpv | Goggles N3 gözlük | öneri yok (yalnızca gözlük ve kumanda var) |
+| iphone 17 pro max turuncu | rengi başlıkta yazmayan 51.000 TL'lik ilan | aynı ilan; açıklamasındaki Renk alanı "Turuncu" |
+| iphone 17 pro max mavi | aynı turuncu ilan | "17 PRO MAX ABİS" 58.999 TL |
+| iphone 17 pro max gümüş | aynı turuncu ilan | "… PİL 100 GÜMÜŞ RENK" 57.500 TL |
+| iphone 17 pro max kılıf | 46.750 TL'lik telefon | 250 TL'lik kılıf |
+
+"dji avata" için karar: numarasız ad ilk nesil Avata'dır; taramada yok. Avata 2 ile Avata 360 farklı ürünler olduğundan aralarından tek öneri yapılmaz, marka aramasındaki gibi "Modele göre" listesi verilir. İlk nesil ilanı varsa öneri ondan seçilir.
+
+**Dördüncü tur (dogruluk_dorduncu.json, 49 arama).** Düzeltmeler bitip motor dondurulduktan (b8abf8b) sonra cevaplar ham ilanlara bakılarak yazıldı ve motor çalıştırılmadan commit'lendi (2d4a81b). Renk, aksesuar/parça, numarasız seri ve yakın model ağırlıklıdır. **İlk ölçüm: 43/49** (öneri beklenen 31/35, öneri olmaması gereken 12/14). Aynı sette 2.7.0: 32/49.
+
+Yanlışlar: "dji neo batarya" → "BATARYA 3 DOLUM" yazan drone; "segway ninebot e2" → öneri yok ("Nineboot" yazım hatası); "sony a7" ve "sony a7s" → açıklamasında "Model Alpha a7 II / a7S II" yazan başlıksız ilan; "sony a7 iii kafes" → doğru ürün ama 2.500 TL'lik yerine 3.500 TL'lik; "sony 11mm" → öneri yok (uyumlu gövdeleri sayan objektif ilanı set sanıldı). Düzeltmeden sonra 49/49; set artık bağımsız değildir.
+
+**Beşinci tur (dogruluk_besinci.json, 36 arama).** Motor yeniden donduruldu (30c1fbc), cevaplar önce commit'lendi (55a4d5e). **İlk ölçüm: 30/36** (öneri beklenen 20/25, öneri olmaması gereken 10/11). Aynı sette 2.7.0: 27/36.
+
+Yanlışlar: "dji osmo action 4 batarya" → "3 ADET BATARYA VAR" yazan kamera; "segway c2 lite" → markası yazmayan 8.000 TL'lik ilan (6.000 TL'lik dururken); "onvo şarj aleti" ve "sony a7 ii grip" → öneri yok; "sony a7s iii kafes" → A7S III yazmayan kafes; "crony m365" → öneri yok. "segway c2 lite" ve "onvo şarj aleti" 2.7.0'da doğruydu, bu dalda bozulmuştu. İlk beşi düzeltildi. "crony m365" etiketi hatalıydı: tek ilan "M365 Max"; "E2 Plus" ile aynı kurala göre ayrı sürümdür, etiket ölçümden sonra "öneri olmaması da doğru" diye değiştirildi. Sonra 36/36; set artık bağımsız değildir ve beşinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+
+Sınırlar:
+- Aramalar aynı dört gerçek taramadan seçildi. Denetimin 70 aramasının tam listesi elimde olmadığı için bazıları çakışmış olabilir.
+- İki turdaki 85 aramanın 25'inde doğru cevap "öneri yok"tur; bu cevap daha kolaydır, oranlar bu yüzden ayrı verildi.
+- Aramalar zor seçildi; oranlar olağan bir kullanıcının aramalarını temsil etmez.
+- DJI, scooter ve telefon ilanlarının çoğunda açıklama yok; renk çoğu ilanda yalnızca başlıktan okunabiliyor.
+- Araç, beyaz eşya ve mobilya hâlâ hiç ölçülmedi. Bu taramalarda yalın model araması neredeyse kalmadı; yeni ölçüm için yeni gerçek tarama gerekir.
+
+## 7. Örnek veriyle sınama (gerçek tarama değil)
 `tab_s10plus.txt` (9 elle yazılmış ilan), "galaxy tab s10+ 256gb". Önceden yazılan cevap: öneri 31.000, 32.500 ya da 34.000 olmalı; kaporalı 18.000, hasarlı, ekranı değişmiş, Ultra, 512 GB ve kılıf ilanı olmamalı. Sonuç: 32.500 (faturalı, kutulu, garantili, pil %97). Doğru.

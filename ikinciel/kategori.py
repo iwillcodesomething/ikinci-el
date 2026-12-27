@@ -107,7 +107,7 @@ KAYITSIZ = re.compile(
     r"alindigi yer\s*:?\s*yurt ?disi|\by\.?\s?d\b|yurt ?disi\w*|kullanima acik|pasaport\w*|kayitsiz|kayit disi|"
     r"(imei|e-?devlet)\s*kaydi\s*(yok|yapilmadi)|kaydi yok|"
     r"sure(si)?\s*(bitik|bitti|doldu|dolmus|dolacak)|\d+\s*gun\s*(sonra|icinde)\s*(acik|kapan\w*)|kapanacak|"
-    r"\b(abd|amerika|dubai|almanya|ingiltere|japonya|hong ?kong)\s*('?dan|'?den|cihaz\w*|model\w*|versiyon\w*)")
+    r"\b(abd|amerika|dubai|almanya|ingiltere|japonya|hong ?kong)\s*('?dan|'?den|cihaz\w*|model\w*|versiyon\w*|mense\w*)")
 
 
 def kayit_bul(metin: str) -> Optional[str]:

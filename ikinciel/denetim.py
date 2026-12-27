@@ -135,6 +135,10 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
             ekle("uyari", "Son taramada site doğrulama/engel gösterdi; otomatik gezme bekletildi.",
                  "Bekleme bitene kadar sayfaları elle gezin.", "engel")
         return d
+    if s.get("renk") and not s.get("oneri"):
+        ekle("bilgi", f"Aranan renk ({', '.join(s['renk'])}) uygun ilanların hiçbirinde yazmıyor; bu yüzden öneri yapılmadı.",
+             "Rengi yazmayan ilanlar listede duruyor; ilan açılınca rengi okunur. Rengi yazmadan da arayabilirsiniz.",
+             "renk_yok")
     sayfalar = ist.get("sayfalar") or []
     if ist.get("sayfalama_hatasi"):
         ekle("uyari", "Site bazı sayfalarda aynı ilanları tekrar gösterdi; sonraki sayfalara geçilemedi.",
@@ -166,11 +170,11 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     if oneri:
         # Öz denetim (K-54): öneri parça/aksesuar başlıklı ya da kendi grubunun yarı fiyatından ucuzsa uyar
         from . import tur as tur_mod
-        from .teklif import aksesuar_mi, _katla
+        from .teklif import aksesuar_mi, aksesuar_sorgusu, _katla
         kokler = [w for w in tur_mod.sorgu_cozumle(s.get("sorgu") or "")["kelimeler"]
                   if tur_mod.kok(w) in tur_mod.TUR_KOKLERI]
         parca = tur_mod.parca_mi(oneri.get("baslik") or "", kokler) if s.get("tur_sorgusu") else None
-        if parca or aksesuar_mi(_katla(oneri.get("baslik") or "")):
+        if parca or (aksesuar_mi(_katla(oneri.get("baslik") or "")) and not aksesuar_sorgusu(s.get("sorgu") or "")):
             ekle("uyari", f"Önerilen ilanın başlığı bir parça ya da aksesuar gibi görünüyor ({parca or 'aksesuar'}).",
                  "İlanı açıp ürünün kendisi olduğunu doğrulayın.", "oneri_parca")
         if (oneri.get("fiyat_farki") or 0) <= -50:

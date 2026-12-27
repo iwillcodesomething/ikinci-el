@@ -276,3 +276,4 @@ Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni be
 - V24 (2.6.0): cihazdaki fiyat hafızası ve "Bu fiyat iyi mi?".
 - V25 (2.6.1): eski dışa aktarımlarla doğruluk denetimi; aksesuar başlığı düzeltmesi.
 - 2.7.0: doğruluk seti (18 gerçek arama, 2.6.1'de 13/18, şimdi 18/18) ve uygulamanın ilk kararlı sürümü.
+- 2.7.1: denetimde bulunan 9 yanlış öneri giderildi; iki yeni turda ilk ölçüm 43/49 ve 30/36 (K-88).

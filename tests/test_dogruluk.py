@@ -42,6 +42,20 @@ class DogrulukSetiTest(unittest.TestCase):
         self.assertEqual(yanlis, [])
         self.assertGreaterEqual(r["vaka"], 20)
 
+    def test_dorduncu_set(self):
+        # Motor 14 donduruldu, cevaplar önce yazıldı; ilk ölçüm 43/49 (aynı sette 2.7.0: 32/49) (K-88)
+        r = dogruluk.olc("dogruluk_dorduncu.json")
+        yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
+        self.assertEqual(yanlis, [])
+        self.assertGreaterEqual(r["vaka"], 49)
+
+    def test_besinci_set(self):
+        # Dördüncü turun düzeltmelerinden sonra yeniden donduruldu; ilk ölçüm 30/36 (aynı sette 2.7.0: 27/36) (K-88)
+        r = dogruluk.olc("dogruluk_besinci.json")
+        yanlis = [f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]]
+        self.assertEqual(yanlis, [])
+        self.assertGreaterEqual(r["vaka"], 36)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
