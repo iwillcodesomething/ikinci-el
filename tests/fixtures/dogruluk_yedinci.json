@@ -1,0 +1,454 @@
+{
+ "aciklama": "Yedinci tur (2026-12-27, altıncı turun düzeltmelerinden sonra yeniden dondurulmuş motor): aynı ürünlerin 13:17 denetiminde, testlerde ve düzeltmede kullanılmamış başka yazılışları. Doğru cevaplar önceki setlerin etiketlerinden ya da ham başlık ve fiyatlardan, motor çalıştırılmadan yazıldı ve ölçümden önce commit'lendi. Alanlar dogruluk.json'daki gibi.",
+ "vakalar": [
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 markııı",
+   "kabul": [
+    "97ecdea621"
+   ],
+   "not": "bitişik ve ı ile"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony alpha a7m3 body",
+   "kabul": [
+    "97ecdea621"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 no 3",
+   "yok_kabul": true,
+   "kabul": [
+    "97ecdea621"
+   ],
+   "not": "alışılmadık; öneri olmaması da doğru"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "makine sony a7 iii",
+   "kabul": [
+    "97ecdea621"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii full frame",
+   "kabul": [
+    "97ecdea621"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "temiz sony a7 iii kamera ucuz",
+   "kabul": [
+    "97ecdea621"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony 7m2",
+   "model": "a7 ?(ii|2|m2)\\b|a7ii",
+   "fiyat_min": 10000,
+   "fiyat_max": 24000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony ilce 7 m2",
+   "model": "a7 ?(ii|2|m2)\\b|a7ii",
+   "fiyat_min": 10000,
+   "fiyat_max": 24000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony alpha7 2",
+   "model": "a7 ?(ii|2|m2)\\b|a7ii",
+   "fiyat_min": 10000,
+   "fiyat_max": 24000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r mk2 body",
+   "kabul": [
+    "14207ec886",
+    "7d8b12d15e",
+    "62e576595e",
+    "63e2d88f4e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony 7r ii",
+   "kabul": [
+    "14207ec886",
+    "7d8b12d15e",
+    "62e576595e",
+    "63e2d88f4e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony 7s2",
+   "kabul": [
+    "dd60394f3c",
+    "bc73044427",
+    "c2b6e4b12e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "soni a7c",
+   "kabul": [
+    "cce4b529bb"
+   ],
+   "not": "'soni'"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony alpha a7c body",
+   "kabul": [
+    "cce4b529bb"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony 7c ii",
+   "kabul": [
+    "497de374e0",
+    "824304556d",
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "a7cm2 sony",
+   "kabul": [
+    "497de374e0",
+    "824304556d",
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony alpha a6400 body",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony ilce-6400",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 altı",
+   "yok": true,
+   "not": "A7 VI yok"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max ikinci el",
+   "kabul": [
+    "2033d4f2f8"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "ayphone 17 pro max",
+   "kabul": [
+    "2033d4f2f8"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro-max 512 gb",
+   "kabul": [
+    "63c1db05fb",
+    "cad80a5712"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yarım tera",
+   "yok_kabul": true,
+   "kabul": [
+    "63c1db05fb",
+    "cad80a5712"
+   ],
+   "not": "alışılmadık; öneri olmaması da doğru"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 1000 gb",
+   "kabul": [
+    "cfb8f39beb",
+    "c4257e65bb"
+   ],
+   "not": "1 TB"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "17promax 1 tb",
+   "kabul": [
+    "cfb8f39beb",
+    "c4257e65bb"
+   ],
+   "not": "YD yazan 85.000 olmamalı"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro mavi",
+   "yok_kabul": true,
+   "kabul": [
+    "6fec2e56c3",
+    "57f3410e33"
+   ],
+   "not": "17 Pro'da mavi yazan yok"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 16 pro max telefon",
+   "kabul": [
+    "f9fddb4ba9"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 max pro",
+   "kabul": [
+    "2033d4f2f8"
+   ],
+   "not": "ters sıra"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "telefon iphone 17 pro max",
+   "kabul": [
+    "2033d4f2f8"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action4 aksiyon kamera",
+   "kabul": [
+    "8172b2fd6b"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo ıı",
+   "kabul": [
+    "5f96bb1005",
+    "17082a8f93",
+    "fe9dd6e593"
+   ],
+   "not": "'ıı'"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo2 drone",
+   "kabul": [
+    "5f96bb1005",
+    "17082a8f93",
+    "fe9dd6e593"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "drone neo 2",
+   "kabul": [
+    "5f96bb1005",
+    "17082a8f93",
+    "fe9dd6e593"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji pocket iii",
+   "kabul": [
+    "41a444daef"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "osmo pocket 3 kamera",
+   "kabul": [
+    "41a444daef"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji mavic 4pro",
+   "kabul": [
+    "8e7bef76ff"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "maviç 4 pro",
+   "kabul": [
+    "8e7bef76ff"
+   ],
+   "not": "'maviç'"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji goggle 3",
+   "kabul": [
+    "2f4c934013"
+   ],
+   "not": "tekil"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji mini3 pro combo",
+   "kabul": [
+    "c653b3fe97"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji mini 3 drone",
+   "kabul": [
+    "5cccf8311f"
+   ],
+   "not": "Mini 3 Pro başka model"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "fantom 3",
+   "kabul": [
+    "b1a1c9e260"
+   ],
+   "not": "'fantom'"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 5pro",
+   "kabul": [
+    "f05e51e536",
+    "dc0598ebbc",
+    "59b178a2fa",
+    "4c410b9359",
+    "b2a570fc6d"
+   ],
+   "not": "'Aksesuar Seti' paketin adı"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji flip drone",
+   "kabul": [
+    "d5b3fcd971",
+    "b50cf78594"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi mi pro2 scooter",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "mi electric scooter pro 2",
+   "kabul": [
+    "02098dc312",
+    "889bde4014",
+    "63c63fcd48"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi pro ikinci nesil scooter",
+   "yok_kabul": true,
+   "kabul": [
+    "02098dc312"
+   ],
+   "not": "alışılmadık; öneri olmaması da doğru"
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "segway f2 scooter",
+   "kabul": [
+    "73a0b3484c",
+    "724ad99f04"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "segway-ninebot f2",
+   "kabul": [
+    "73a0b3484c",
+    "724ad99f04"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "navee v40 elektrikli scooter",
+   "kabul": [
+    "3b5baeb739"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "navee v50 scooter",
+   "kabul": [
+    "783c8a02bf"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "navee n 65",
+   "kabul": [
+    "d52ad7879a"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "rks s 11 scooter",
+   "kabul": [
+    "d882e74518"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "volta vt-1 scooter",
+   "kabul": [
+    "332d04214c",
+    "f8b05c0936",
+    "1e3edf2a77"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo ov-12",
+   "kabul": [
+    "180214907f",
+    "c02899b7cc",
+    "f0a579a4e9",
+    "b3f34775b4",
+    "6007b417b1"
+   ],
+   "not": "OV 12 ile OV-012 aynı ad kabul edildi"
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "citymate urban350",
+   "kabul": [
+    "e4a39a96ad"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "segway d38e elektrikli scooter",
+   "kabul": [
+    "ed7512f020"
+   ]
+  }
+ ]
+}

@@ -12,12 +12,12 @@ from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod
+from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 14  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 15  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -458,16 +458,8 @@ def baslik_hazirla(baslik: str, sorgu: str) -> str:
     b = arti_ayir(_katla(baslik))
     # "17 e simli", "e-fatura": "e" bir model harfi (17e) değil, sonraki kelimenin parçasıdır (K-88)
     b = re.sub(r"(?<![a-z0-9])e[\s-]+(?=(sim|fatura|devlet|arsiv))", "e", b)
-    b = re.sub(r"\b(alpha|alfa|ilce)\s*-?\s*(?=\d)", "a", b)
-    # "17 pro maks", "17 PMX", "17 pm", "promax", "pro mac": hepsi Pro Max; düz "pro" sayılırsa 17 Pro aramasında
-    # Pro Max ilanı öneri oluyordu (K-87)
-    # "A7|||", "A7 lll", "a7ll": roma rakamı yerine dik çizgi ya da küçük L (K-88)
-    b = re.sub(r"(?<=[a-z]\d)[\s-]*([|l]{2,3})(?![a-z0-9|])", lambda m: " " + "i" * len(m.group(1)), b)
-    b = re.sub(r"\bp[ui]ro(?=\s|ma)", "pro", b)  # "17 pıro max", "17 puromakx" (K-88)
-    b = re.sub(r"\bpro\s*ma(ks|kx|cs|c|x)\b|\bpromax\b|\bp\s?max\b|(?<=\d)\s*pmx?\b|(?<=\d\s)pmx?\b", " pro max", b)
-    b = re.sub(r"(?<=\d)(pro|max|plus|mini)\b", r" \1", b)  # "17pro max" (K-87)
-    # "Sony 6400 fotoğraf makinası": Sony APS-C gövdeleri a5000–a6700; harfsiz yazılınca da model kodudur (K-59)
-    b = re.sub(r"\bsony\s+(?=[56][0-9]{3}\b)", "sony a", b)
+    # Yazılış farkları (nesil, seri adı, sürüm adı, sayı sözcükleri) aramayla aynı işlevden geçer (K-89)
+    b = yazilis.ilan_metni(b, kat_mod.kategori_bul(sorgu) in ("fotograf", "lens"))
     qw = _sorgu_kelimeleri(sorgu)
     for w1, w2 in zip(qw, qw[1:]):
         # "air 2s" aramasında "AIR2S", "mini 4" aramasında "mini4" (K-87)
@@ -626,6 +618,22 @@ def _aciklamada_surum(ac: str, sorgu: str) -> Optional[str]:
     return None
 
 
+def _aciklamada_var(ac: str, q: List[str]) -> bool:
+    """Açıklama aranan modeli yazıyor mu? Kısa numara ve nesil ("3", "iii") modelin önceki sözcüğünün ardında geçmeli:
+    "3 adet batarya" ya da başka bir modelin "iii"si kanıt değildir (K-89)."""
+    onceki = None
+    for w in q:
+        kisa = w in ("ii", "iii", "iv", "v", "vi", "vii") or (w.isdigit() and len(w) <= 2)
+        if kisa and onceki and re.search(r"[a-z]", onceki) and not (w.isdigit() and tur_mod.marka(onceki)):
+            desen = rf"(?<![a-z0-9]){re.escape(onceki)}[\s\-]*{w}(?![a-z0-9])"
+        else:
+            desen = rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])"
+        if not re.search(desen, ac):
+            return False
+        onceki = w
+    return True
+
+
 def _marka_kaniti(b: str, q: List[str]) -> bool:
     """Sorgudaki marka başlıkta yoksa ürünü ayırt eden başka kanıt gerekir: harfli model kodu (a7c, m365), seri adı
     (pocket, avata), bitişik geçen ad + numara ("mini 4", "4 pro") ya da odak aralığı. "xiaomi scooter 5" aramasında yalnızca "scooter" ve "5" kanıt değildir (K-88)."""
@@ -758,6 +766,7 @@ def _ozellik_onbellekli(i: Dict, kat: str) -> List[Dict]:
 
 def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     """İlan aranan ürün değilse nedenini döner. Sorgudaki renk ve aksesuar adı modelden ayrı denetlenir (K-88)."""
+    sorgu = yazilis.sorgu_ortak(sorgu)
     renkler, sade = renk_mod.renk_ayir(sorgu or "")
     aks = aksesuar_sorgusu(sade)
     if aks:
@@ -912,8 +921,8 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
         eksik = [w for w in q if not (sayi_model_mi(b, w, sorgu) if w.isdigit() else
                                       re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", b))]
         # "Nineboot e2": markanın yazım hatalı bir adı geçiyorsa markanın diğer adları ("segway") aranmaz (K-88)
-        if qm and any(_tek_harf_farki(w, x) for w in q if len(w) >= 6 and tur_mod.marka(w) == qm
-                      for x in re.findall(r"[a-z]{5,}", b)):
+        if qm and any(tur_mod.marka(w) == qm for w in q) and any(
+                _tek_harf_farki(w, x) for w in tur_mod.MARKALAR[qm] if len(w) >= 6 for x in re.findall(r"[a-z]{5,}", b)):
             eksik = [w for w in eksik if tur_mod.marka(w) != qm]
         # Marka ve seri adı ("Canon", "EOS", "Sony", "Alpha") başlıkta yazmayabilir: model kodu geçiyorsa yeter (K-48)
         if eksik and any(re.search(r"\d", w) for w in q) and all(w in OPSIYONEL_KELIMELER for w in eksik):
@@ -1170,7 +1179,8 @@ def _metin_duzelt(i: Dict) -> Dict:
     i["model"] = model_bul(i.get("baslik") or "", i.get("marka")) or i.get("model")
     if META_ACIKLAMA.search(i.get("aciklama") or ""):
         i["aciklama"] = ""
-    i["hafiza_gb"] = hafiza_bul(i.get("baslik") or "") or hafiza_bul(i.get("aciklama") or "")
+    i["hafiza_gb"] = hafiza_bul(i.get("baslik") or "") or hafiza_bul(i.get("aciklama") or "") or \
+        (yazilis.ciplak_hafiza(i.get("baslik")) if i["model"] else None)
     if i.get("durum") == "sifir":
         i["durum"] = sifir_degil(f"{i.get('baslik') or ''}\n{i.get('aciklama') or ''}") or "sifir"
     return i
@@ -1211,6 +1221,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     kriterler = kriterler or {}
     adaylar, elenen = [], []
     # Renk ve aksesuar adı modelin parçası değildir; eleme özgün sorguyla, kategori/kıyas sade sorguyla yapılır (K-88)
+    # Yazılış farkları önce ortak biçime gelir: "a7 3", "a7m3", "alpha 7 iii" aynı aramadır (K-89)
+    sorgu_yazilan, sorgu = sorgu, yazilis.sorgu_ortak(sorgu)
     sorgu_ham = sorgu
     renkler, sorgu = renk_mod.renk_ayir(sorgu or "")
     aks = aksesuar_sorgusu(sorgu)
@@ -1232,7 +1244,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         if i.get("para_birimi", "TRY") != "TRY" or not i.get("fiyat"):
             continue
         i = _metin_duzelt(i)
-        neden = _eleme_onbellekli(i, sorgu_ham) or _eski_mi(i)
+        neden = _eleme_onbellekli(i, sorgu_ham) or _eski_mi(i) or \
+            ("Fiyat gerçek değil (yer tutucu sayı)" if yazilis.yer_tutucu_fiyat(i["fiyat"]) else None)
         i["model_belirsiz"] = False
         if neden == BELIRSIZ:
             aciklama = i.get("aciklama") or ""
@@ -1240,7 +1253,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 # Açıklama okundu: model orada (ör. sahibinden "Model Alpha a7C") geçiyorsa aday, geçmiyorsa elenir
                 ac = baslik_hazirla(aciklama, sorgu)
                 q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
-                if all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", ac) for w in q):
+                if _aciklamada_var(ac, q):
                     ek = None if tur_mod.tur_sorgusu_mu(sorgu) else _aciklamada_surum(ac, sorgu)
                     neden = f"Farklı sürüm (açıklamada {ek})" if ek else None
                 else:
@@ -1574,7 +1587,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     for k in kartlar:
         kaynaklar[k["kaynak"]] = kaynaklar.get(k["kaynak"], 0) + 1
     return {
-        "sorgu": sorgu_ham,
+        "sorgu": sorgu_yazilan,
         "renk": sorted(renkler),  # aramada yazan renk aileleri; boşsa renk aranmadı (K-88)
         "kategori": kat,
         "kategori_adi": kat_mod.KATEGORI_ADI[kat],

@@ -170,6 +170,8 @@ def teklif_degerlendir(t: Dict, oran: float) -> Dict:
 # ---------------- eşleştirme ve karar ----------------
 def _grup_ve_uygun(ad: str, sorgu: str) -> Optional[str]:
     """Ürün adı aranan modelin kendisi mi? Model kelimesi adda tam geçmeli (A7C; "A 7 Port", A7C II, A7CR değil)."""
+    from .yazilis import sorgu_ortak
+    sorgu = sorgu_ortak(sorgu)
     from . import teklif
     neden = teklif.eleme_nedeni({"baslik": ad, "model": None}, sorgu)
     if neden:  # "Model başlıkta yok" dahil: sıfır üründe model adda yazmalı
@@ -196,6 +198,8 @@ AKSESUAR_KATEGORI = re.compile(r"kablo|kilif|koruyucu|sarj|adaptor|powerbank|aks
 
 
 def kategori_uygun(url: str, sorgu: str) -> bool:
+    from .yazilis import sorgu_ortak
+    sorgu = sorgu_ortak(sorgu)
     from urllib.parse import urlparse
     from . import kategori
     yol = (urlparse(url or "").path or "").strip("/").split("/")
@@ -213,6 +217,8 @@ def kategori_uygun(url: str, sorgu: str) -> bool:
 def yapilandirma_uyar(ad: str, oneri: Optional[Dict], sorgu: str) -> bool:
     """Sıfır ürün önerinin yapılandırmasıyla (hafıza, tablette bağlantı, dizüstünde işlemci/RAM) çelişmiyor mu?
     Ürün adında yazmayan alan çelişki sayılmaz (K-48)."""
+    from .yazilis import sorgu_ortak
+    sorgu = sorgu_ortak(sorgu)
     from . import kategori
     from .normalize import hafiza_bul
     if not oneri:

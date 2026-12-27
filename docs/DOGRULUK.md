@@ -12,6 +12,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 12 (2.7.0 ilk hali) | 18/18 |
 | 13 (K-87; denetimin 8 araması eklendi) | 26/26 |
 | 14 (K-88) | 26/26 |
+| 15 (K-89) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -100,3 +101,21 @@ Sınırlar:
 
 ## 7. Örnek veriyle sınama (gerçek tarama değil)
 `tab_s10plus.txt` (9 elle yazılmış ilan), "galaxy tab s10+ 256gb". Önceden yazılan cevap: öneri 31.000, 32.500 ya da 34.000 olmalı; kaporalı 18.000, hasarlı, ekranı değişmiş, Ultra, 512 GB ve kılıf ilanı olmamalı. Sonuç: 32.500 (faturalı, kutulu, garantili, pil %97). Doğru.
+
+## 8. Eş yazılışlar (K-89, motor 15) — 2026-12-27
+2.7.1 için yapılan denetimde (44 arama, cevapları önceden yazılmış: 26/44; aynı aramalarda 2.7.0 27/44) yanlışların ortak nedeni bulundu: başlıktaki yazılışlar düzeltiliyor, aramadaki düzeltilmiyordu. Aynı ürünü başka türlü yazmak başka bir ilanı, bazen başka bir ürünü öneriyordu ("sony a7 3" → A7 II, "iphone 17 pro max 512" → 256 GB). Bildirilen örneklerin hepsi yeniden üretildi ve giderildi.
+
+**Altıncı tur (dogruluk_yazilis.json, 81 arama).** Motor donduruldu (4d8a7bb), aynı ürünlerin denetimde, testlerde ve düzeltmede kullanılmamış yazılışları seçildi, cevaplar motor çalıştırılmadan yazılıp commit'lendi (b78413d). **İlk ölçüm: 67/81** (öneri beklenen 64/78, öneri olmaması gereken 3/3). Aynı sette 2.7.1: 25/81, 2.7.0: 27/81.
+
+Yanlışlar: "sonny a7 iii", "sony a7 3. nesil", "dji poket 3", "dji goggles 3 gözlük", "segway f-2", "nave v50" → öneri yok; "sony a7.3", "sony a7iii aynasız", "6400 sony", "apple 17 pro max", "dji aksiyon 4", "dji osma action 4" → doğru ürün ama en iyi ilan değil; "iphone 17 pro maxx" → 17 Pro; "iphone 14 pm" → ilk etikette gözden kaçan, kasası değişmiş bir 14 Pro Max (etiket ölçümden sonra düzeltildi). Düzeltmeden sonra 81/81; set artık bağımsız değildir.
+
+**Yedinci tur (dogruluk_yedinci.json, 56 arama).** Motor yeniden donduruldu (f2b6b21), cevaplar önce commit'lendi (e546fc4). **İlk ölçüm: 49/56** (öneri beklenen 48/55, öneri olmaması gereken 1/1). Aynı sette 2.7.1: 23/56, 2.7.0: 26/56.
+
+Yanlışlar: "makine sony a7 iii", "soni a7c", "iphone 17 max pro", "fantom 3" → öneri yok; "sony a7 iii full frame" → daha pahalı ilan; "iphone 17 pro max yarım tera" ve "… 1000 gb" → 256 GB. Düzeltmeden sonra 56/56.
+
+Sınırlar:
+- Yedinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- Bu iki tur yazılış farkını ölçer: ürünlerin çoğu önceki setlerde de vardı, doğru ilanları biliniyordu. Yeni ürünlerdeki doğruluğu göstermez.
+- Yazılışlar bilerek bozuk ve alışılmadık seçildi; olağan aramaların oranı değildir.
+- Seçilen hafıza ya da renkte ilan yoksa ve ilanda bu bilgi yazmıyorsa öneri yine de hafızası bilinmeyen bir ilan olabilir.
+- Araç, beyaz eşya ve mobilyada gerçek tarama yok; ölçülmedi.

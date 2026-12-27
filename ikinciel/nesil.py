@@ -9,6 +9,7 @@ import re
 from statistics import median
 from typing import Dict, List, Optional
 
+from . import yazilis
 from .normalize import katla
 
 ROMA_SONRAKI = {"": "ii", "ii": "iii", "iii": "iv", "iv": "v", "v": "vi"}
@@ -34,7 +35,7 @@ def _k(s: str) -> str:
 
 def sonraki(sorgu: str) -> Optional[Dict]:
     """{'ad': görünen ad, 'desen': başlıkta aranacak düzenli ifade} ya da None."""
-    q = _k(sorgu)
+    q = _k(yazilis.sorgu_ortak(sorgu))
     for desen, bicim in SAYISAL:
         m = re.search(desen, q)
         if m:
