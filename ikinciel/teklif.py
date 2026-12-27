@@ -657,6 +657,20 @@ def _aciklamada_var(ac: str, q: List[str]) -> bool:
     return True
 
 
+def _aciklama_celiskisi(ac: str, sorgu: str) -> Optional[str]:
+    """Satıcının açıklamada yazdığı ilk gövde aranandan farklıysa o gövde: metin "Sony A7 S2 satılıktır", Model alanı "a7 II"
+    olan ilan A7 II sayılmaz. "a7s ii'ye geçmek için" satılan ürünü anlatmaz. Tek rakamlı gövde kodlarında denetlenir (K-90)."""
+    aranan = _GOVDE_ADI.search(yazilis.ilan_metni(_katla(sorgu)))
+    ilk = next((m for m in _GOVDE_ADI.finditer(ac) if not _BASKA_GOVDE.match(ac, m.end())), None)
+    if aranan and ilk and ilk.group(1)[0] == aranan.group(1)[0] and ilk.group(0).split() != aranan.group(0).split():
+        return ilk.group(0)
+    return None
+
+
+_GOVDE_ADI = re.compile(r"(?<![a-z0-9])(a[179][crs]?|z[5-9]|r[1356])(?:\s(?:vii|vi|iv|v|iii|ii))?(?![a-z0-9])")
+_BASKA_GOVDE = re.compile(r"[\s'’]*(?:y[ea]|[ea]|[dt][ea]n|il[ea]|gibi|ic[iı]n|alaca\w*|ald[iı]\w*|gec\w*|yukselt\w*|takas\w*)(?![a-z])")
+
+
 def _marka_kaniti(b: str, q: List[str]) -> bool:
     """Sorgudaki marka başlıkta yoksa ürünü ayırt eden başka kanıt gerekir: harfli model kodu (a7c, m365), seri adı
     (pocket, avata), bitişik geçen ad + numara ("mini 4", "4 pro") ya da odak aralığı. "xiaomi scooter 5" aramasında yalnızca "scooter" ve "5" kanıt değildir (K-88)."""
@@ -1006,6 +1020,9 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
         son = q[-1]
         m = re.search(rf"(?<![a-z0-9]){re.escape(son)}(?![a-z0-9])", b)
         pencere = re.split(r"\s(ile|ve|veya)\s|[,|(/]|\s-\s", b[m.end():m.end() + 16])[0] if m else ""
+        if kat_mod.kategori_bul(sorgu) == "fotograf":
+            # "A7S II 35 M 1.8 FE LENS": odaktan sonrası objektifin adıdır (K-90)
+            pencere = re.split(r"(?<![a-z0-9])\d{2,3}\s*(?:-\s*\d{2,3}\s*)?m{0,2}(?![a-z0-9])", pencere)[0]
         fazla = [v for v in VARYANTLAR + ("ii", "iii", "iv") if v != "+" and re.search(rf"\b{re.escape(v)}\b", pencere)
                  and (v not in q or re.search(r"\d", son))]
         if fazla:
@@ -1296,7 +1313,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                 ac = baslik_hazirla(aciklama, sorgu)
                 q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
                 if _aciklamada_var(ac, q):
-                    ek = None if tur_mod.tur_sorgusu_mu(sorgu) else _aciklamada_surum(ac, sorgu)
+                    ek = None if tur_mod.tur_sorgusu_mu(sorgu) else _aciklamada_surum(ac, sorgu) or _aciklama_celiskisi(ac, sorgu)
                     neden = f"Farklı sürüm (açıklamada {ek})" if ek else None
                 else:
                     neden = "Aranan model başlıkta ve açıklamada yok"
@@ -1587,6 +1604,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     h_sorgu = hafiza_bul(sorgu)
     if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
         havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
+    if objektif and objektif.diyafram and any(obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif) for k in havuz):
+        havuz = [k for k in havuz if obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif)]
     if ozellikler and havuz:
         # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
         en_cok = max(len(k["ozellikler"]) for k in havuz)

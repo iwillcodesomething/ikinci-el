@@ -86,6 +86,32 @@ class DurumSozcugu(unittest.TestCase):
         self.assertEqual(ozellik.ilan_ozellikleri({"baslik": "Sony A7 III sıfır ayarda"}, ("sıfır",)), [])
 
 
+class OlcumdeBulunanlar(unittest.TestCase):
+    """Sekizinci turun ilk ölçümünde çıkan nedenler (54/63)."""
+
+    def test_gm_kit_objektifi_degildir(self):
+        o = objektif.objektif_ayir("sony a7 iii 24-70 gm")[0]
+        self.assertTrue(o.gm)
+        self.assertIsNotNone(teklif.eleme_nedeni(ilan("Sony A7 III + 24-70 mm Kit Lens", 70000), "sony a7 iii 24-70 gm"))
+        self.assertIsNone(teklif.eleme_nedeni(ilan("Sony A7 III + 24-70mm f2.8 GM", 93000), "sony a7 iii 24-70 gm"))
+
+    def test_yazilan_diyafram_one_gecer(self):
+        self.assertTrue(oneri(SONY, "sony a7 iii 50mm f1.4")["id"].endswith("02dbff71f9"))
+
+    def test_odaktan_sonrasi_surum_degildir(self):
+        self.assertIsNone(teklif.eleme_nedeni(ilan("A7 S II 35 M 1.8 FE LENS", 56500), "sony a7s ii 35mm"))
+
+    def test_marka_ve_seri_adinda_ozellik(self):
+        self.assertEqual(ozellik.ozellik_ayir("volta vsm garantili"), (("garantili",), "volta vsm"))
+        self.assertEqual(ozellik.ozellik_ayir("garantili volta"), ((), "garantili volta"))
+
+    def test_aciklamadaki_baska_govde(self):
+        ac = "Sony Alpha A7 S2 ve 24-70 lens satılıktır. Marka Sony Model Alpha a7 II"
+        self.assertTrue(teklif._aciklama_celiskisi(teklif.baslik_hazirla(ac, "sony a7 ii"), "sony a7 ii"))
+        ac = "Ödevler için a7s ii'ye geçmek istiyorum. Marka Sony Model a7 II"
+        self.assertIsNone(teklif._aciklama_celiskisi(teklif.baslik_hazirla(ac, "sony a7 ii"), "sony a7 ii"))
+
+
 class Kucukler(unittest.TestCase):
     def test_kisaltmali_model_numarasi(self):
         for q in ("onvo 006", "onvo 06", "onvo ov-006", "onvo ov006"):

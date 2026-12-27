@@ -71,6 +71,14 @@ class YazilisSetleri(unittest.TestCase):
         self.assertGreaterEqual(r["vaka"], 56)
 
 
+class SetVeOzellikSeti(unittest.TestCase):
+    def test_sekizinci_set(self):
+        # Gövde + objektif, durum sözcüğü, kısaltmalı numara; ilk ölçüm 54/63 (2.7.1 ana dal: 40/63, 2.7.0: 37/63) (K-90)
+        r = dogruluk.olc("dogruluk_sekizinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 63)
+
+
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
         self.assertIsNone(hafiza_bul("SIFIR KAPALI KUTU GARANTİLİ SERİ 17 PRO MAX 256/512/1TB/2TB"))

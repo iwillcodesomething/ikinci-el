@@ -26,6 +26,10 @@ class Objektif(NamedTuple):
     odak: Optional[str]      # "35" ya da "24-70"
     diyafram: Optional[str]  # "1.8"
     tur: Optional[str]       # odak yazmıyorsa: "kit" ("a6400 kit lens"), "lensli"
+    gm: bool = False         # Sony'nin üst serisi: "24-70 gm" ile kit "24-70" fiyatça kat kat farklıdır
+
+
+_GM = re.compile(r"(?<![a-z0-9])(?:gm|g master)(?![a-z])|\dgm(?![a-z])")
 
 
 def _k(metin: str) -> str:
@@ -35,7 +39,8 @@ def _k(metin: str) -> str:
 def kod_ac(s: str) -> str:
     """Sony objektif kodu ve bitişik aralık: "SELP18105G" → "sony 18-105mm", "SEL35F18" → "sony 35mm f1.8", "2870mm" → "28-70mm"."""
     s = re.sub(r"(?<![a-z0-9])selp?\s?(\d{2,3})f(\d)(\d)\w*", r"sony \1mm f\2.\3", s)
-    s = re.sub(r"(?<![a-z0-9])selp?\s?(\d{2})(\d{2,3})(?![0-9])(?:gm?|z|oss|le)?\d?(?![a-z0-9])", r"sony \1-\2mm", s)
+    s = re.sub(r"(?<![a-z0-9])selp?\s?(\d{2})(\d{2,3})(?![0-9])(gm|g|z|oss|le)?\d?(?![a-z0-9])",
+               lambda m: f"sony {m.group(1)}-{m.group(2)}mm" + (" gm" if m.group(3) == "gm" else ""), s)
     s = re.sub(r"(?<![a-z0-9])sel\s?(\d{3})(\d{3})(?![0-9])\w*", r"sony \1-\2mm", s)
     return re.sub(r"(?<![a-z0-9.,])([1-9]\d)(\d{2,3})\s*mm\b", lambda m: f"{m.group(1)}-{m.group(2)}mm"
                   if int(m.group(1)) < int(m.group(2)) else m.group(0), s)
@@ -68,7 +73,7 @@ def objektifler(metin: str) -> List[Objektif]:
         sonra = re.search(ad, sag)
         dy = _DIYAFRAM.match(sag)
         out.append(Objektif(once[-1] if once else sonra.group(1) if sonra else None, odak,
-                            (dy.group(1) or dy.group(2)).replace(",", ".") if dy else None, None))
+                            (dy.group(1) or dy.group(2)).replace(",", ".") if dy else None, None, bool(_GM.search(s[sol_sinir:m.start()] + " " + sag))))
     return out
 
 
@@ -101,13 +106,18 @@ def objektif_ayir(sorgu: str) -> Tuple[Optional[Objektif], str]:
 
 
 def _uyar(aranan: Objektif, o: Objektif) -> bool:
-    if aranan.odak and aranan.odak != o.odak:
+    if (aranan.odak and aranan.odak != o.odak) or (aranan.gm and not o.gm):
         return False
     if aranan.diyafram and o.diyafram and float(aranan.diyafram) != float(o.diyafram):
         return False
     if not aranan.uretici or aranan.uretici == o.uretici:
         return True
     return aranan.uretici in GOVDE_MARKASI and o.uretici is None
+
+
+def diyafram_dogrulandi(baslik: str, aranan: Objektif) -> bool:
+    """Aranan diyafram başlıkta yazıyor mu? Yazan varken yazmayan ("50mm FE II") öne geçmez."""
+    return any(o.diyafram and _uyar(aranan, o) for o in objektifler(baslik))
 
 
 def eleme(ilan: Dict, aranan: Objektif, belirsiz: bool = False) -> Optional[str]:

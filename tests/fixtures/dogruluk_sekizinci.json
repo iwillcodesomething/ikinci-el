@@ -244,9 +244,13 @@
   {
    "dosya": "sony_yedek_8.json",
    "sorgu": "sony a7 ii düşük shutter",
-   "model": "a7 ?-?(ii|2|m2)\\b",
    "fiyat_min": 15000,
-   "fiyat_max": 30000
+   "fiyat_max": 30000,
+   "kabul": [
+    "973b676962",
+    "8ac4a10c50"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: başlığında model yazmayan 'Sıfırdan farkı FİYATI.!' ilanının açıklamasında A7 II ve 11.000 shutter yazıyor"
   },
   {
    "dosya": "sony_yedek_8.json",
@@ -263,8 +267,10 @@
    "kabul": [
     "dd60394f3c",
     "bc73044427",
-    "c2b6e4b12e"
-   ]
+    "c2b6e4b12e",
+    "990c631db0"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: başlığı 'Hemen gelen alır' olan ilanın açıklamasında A7 S2 + 24-70 ve Takas Evet yazıyor"
   },
   {
    "dosya": "sony_yedek_8.json",
@@ -346,8 +352,10 @@
    "dosya": "dji_disa_aktarim.json",
    "sorgu": "dji osmo action 5 pro faturalı",
    "kabul": [
-    "29068816cc"
-   ]
+    "29068816cc",
+    "4c410b9359"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: faturalı yazan tek ilan genişletilmiş paket (24.500); tek ürün 16.000 ve özelliğin yazmadığı söyleniyor"
   },
   {
    "dosya": "elektrikli_scooter_disa_aktarim.json",
