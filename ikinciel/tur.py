@@ -300,6 +300,7 @@ OZELLIK_KELIME = re.compile(r"^\W*(yeni|yenilendi|yenilenmis|degisti|degismis|de
 HEDIYE_ONCE = re.compile(r"(\+|\bile\b|\bhediye\w*|\bdahil\b|\bekstra\b|\byaninda\b)\W*(\w+\W+){0,2}$")
 
 
+PIL_SAGLIGI = re.compile(r"\W*(?:sagligi\W*)?(?:100|[6-9]\d)(?!\d|[.,]\d|\s*(?:mah|ah|wh|v|volt|w|watt|dk|dakika|adet|li)\b)")
 PC_BILESEN = {"ekran", "kart", "anakart", "kasa", "fan", "klavye", "ayak", "stand"}
 SAYI_ONCE = re.compile(r"((?<![a-z0-9])\d+([.,]\d+)?\s*(\"|inc|inch|in|cm|mm|adet|li|lu)?|cift|tek|guclu|yeni|sifir|fircasiz|"
                        r"orijinal|orjinal)\W*$")
@@ -338,6 +339,8 @@ def parca_mi(baslik: str, sorgu_kokleri: List[str], kat: str = "genel", model_ar
             once = b[:mm.start()]
             if HEDIYE_ONCE.search(once[-30:]) or SAYI_ONCE.search(once[-12:]):
                 continue  # "+ çanta", "26 jant", "çift motor": ürünle birlikte ya da özellik
+            if re.match(r"pil|batarya", mm.group(0)) and PIL_SAGLIGI.match(b[mm.end():]):
+                continue  # "… 1 YIL GARANTİLİ PİL 89": pil sağlığı, satılan şey değil (K-91)
             iyelik = desen is ZAYIF_IYELIK
             # "Scooter Motoru 48V", "SCOOTER AKÜSÜ 48 VOLT": tür adının hemen ardındaki iyelikli kelime parçadır
             if iyelik and son >= 0 and 0 <= mm.start() - son <= 2 and not OZELLIK_KELIME.search(b[mm.end():mm.end() + 20]):

@@ -1,0 +1,320 @@
+{
+ "aciklama": "Dokuzuncu tur (2026-12-27, motor 17 dondurulmuş, a868ab7): ilan tablosundaki garanti/takas/alındığı yer, çift SIM, tanınmayan söz, yanında gelen parça ve seri adı yazım hatası aramaları. Doğru cevaplar motor çalıştırılmadan, ham başlık, tablo ve fiyatlardan yazıldı ve ölçümden önce commit'lendi.",
+ "vakalar": [
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yurt dışı garantili",
+   "kabul": [
+    "292bf11642",
+    "14d027425e",
+    "11dffc422d",
+    "8faf2e9535",
+    "c0c19318fa"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yurt dışı takaslı",
+   "kabul": [
+    "46e1fb4032",
+    "292bf11642",
+    "14d027425e"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: c6a3cfbc2e çıkarıldı; açıklamasında 'Android işlemcili' yazıyor, taklit telefon"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yurt içi takaslı",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yurt içi garantili",
+   "kabul": [
+    "ee2671cf46",
+    "5ec410ebc8",
+    "9c632db4ae",
+    "43aec84a21",
+    "84a78e9343"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max yd mavi",
+   "kabul": [
+    "292bf11642",
+    "11dffc422d",
+    "9b44d40b95",
+    "c0c19318fa",
+    "5eb54b8ed8",
+    "d257a649ff",
+    "a57fa77d55",
+    "1267dab56c"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 1tb yurt dışı",
+   "kabul": [
+    "ad65cf8340",
+    "8e88635640",
+    "5eb54b8ed8"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: başlığında yazmıyor ama tablosunda 1 TB ve Yurt dışı seçili ilan gözden kaçmıştı"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 512gb 1 yıl garantili",
+   "kabul": [
+    "ac6bb158b4"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 512gb takaslı",
+   "kabul": [
+    "ac6bb158b4"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max hat takılmamış",
+   "kabul": [
+    "ff6b453ae2",
+    "b1ea6e255c",
+    "4afb3fc22e",
+    "7558bb9ba7"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max dual sim",
+   "kabul": [
+    "7de1ef7abb",
+    "69bd4a67bd"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max çift e-sim yurt dışı",
+   "kabul": [
+    "03e0c69f15",
+    "f0095db646",
+    "e7e569b31d"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: açıklamasında 'Çift e simlidir' yazan ilan gözden kaçmıştı"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max apple türkiye garantili",
+   "kabul": [
+    "ee2671cf46",
+    "db7726a173",
+    "e8e05ddc6e",
+    "43aec84a21",
+    "41c0e498dc",
+    "84a78e9343",
+    "9c632db4ae"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max faturalı garantili",
+   "kabul": [
+    "a1c9855795",
+    "11926ba524",
+    "6a2a7e554e",
+    "9f537096e3",
+    "b1fbf322c6",
+    "5e7ae7cebc",
+    "fba136ba89",
+    "041ec96f0d",
+    "e18c077921"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: 'Apple Faturalı -13 Ay Garantili' ilanı gözden kaçmıştı"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max kapalı kutu yurt dışı",
+   "kabul": [
+    "50b81d25b2",
+    "9d7afa905c",
+    "2e8e17525f",
+    "6d14edca3b",
+    "e3113fd0d1",
+    "3b2e351d20",
+    "b7fa1436c7",
+    "8ca9f25d56",
+    "f0095db646",
+    "5eb54b8ed8"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: tablosunda Durumu Sıfır ve Yurt dışı seçili ilan da kabul edildi (kutunun kapalı olduğu yazmıyor)"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 128gb yurt dışı",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 256gb yurt içi",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 14 pro max yurt dışı",
+   "kabul": [
+    "18f8b8d6ee"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max kaskolu",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii takaslı garantili",
+   "kabul": [
+    "dcf5ee8538",
+    "b9db8cb397",
+    "bd339649d5"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c takaslı",
+   "kabul": [
+    "cce4b529bb",
+    "cc659ca7cd",
+    "e07bce30f9"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c faturalı",
+   "kabul": [
+    "c4a3cd95aa",
+    "347c07a1c0",
+    "f627cfaa7b"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: açıklamasında 'kutu içeriği ve faturası mevcuttur' yazan ilan gözden kaçmıştı"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c garantili",
+   "kabul": [
+    "cce4b529bb",
+    "cc4cad4c04",
+    "cc659ca7cd",
+    "e07bce30f9"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 çantalı",
+   "kabul": [
+    "f332a21d0b",
+    "d360488a5e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c çantalı",
+   "kabul": [
+    "cc4cad4c04"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo garantili",
+   "kabul": [
+    "0c2844f206"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 garantili",
+   "kabul": [
+    "399fc62e02",
+    "c346a595cf"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji flip rc2 kumandalı",
+   "kabul": [
+    "b50cf78594"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji mavic 3 classic kumandalı",
+   "kabul": [
+    "7476d961b0"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji pocket 3 creator combo yurt dışı",
+   "kabul": [
+    "d0a16b6676"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 4 garantili",
+   "kabul": [
+    "dabcf11f08",
+    "5a50055034",
+    "3d1b0d93e1",
+    "59c77d210b"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo fly more combo kutulu",
+   "kabul": [
+    "0bf61c21a3"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo acton 3 adventure combo",
+   "kabul": [
+    "806e2353a0"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 3 kutulu",
+   "kabul": [
+    "792d0e2858"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2 çantalı",
+   "kabul": [
+    "abb1d0c53a",
+    "fe05f6c333"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "onvo ov 007x sıfır",
+   "kabul": [
+    "0b095add33"
+   ]
+  }
+ ]
+}
