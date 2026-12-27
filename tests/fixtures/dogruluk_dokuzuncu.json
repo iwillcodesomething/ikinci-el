@@ -16,11 +16,11 @@
    "dosya": "iphone17promax_disa_aktarim_2.json",
    "sorgu": "iphone 17 pro max yurt dışı takaslı",
    "kabul": [
-    "c6a3cfbc2e",
     "46e1fb4032",
     "292bf11642",
     "14d027425e"
-   ]
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: c6a3cfbc2e çıkarıldı; açıklamasında 'Android işlemcili' yazıyor, taklit telefon"
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
@@ -60,8 +60,10 @@
    "sorgu": "iphone 17 pro max 1tb yurt dışı",
    "kabul": [
     "ad65cf8340",
-    "8e88635640"
-   ]
+    "8e88635640",
+    "5eb54b8ed8"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: başlığında yazmıyor ama tablosunda 1 TB ve Yurt dışı seçili ilan gözden kaçmıştı"
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
@@ -100,8 +102,10 @@
    "sorgu": "iphone 17 pro max çift e-sim yurt dışı",
    "kabul": [
     "03e0c69f15",
-    "f0095db646"
-   ]
+    "f0095db646",
+    "e7e569b31d"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: açıklamasında 'Çift e simlidir' yazan ilan gözden kaçmıştı"
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
@@ -127,8 +131,10 @@
     "b1fbf322c6",
     "5e7ae7cebc",
     "fba136ba89",
-    "041ec96f0d"
-   ]
+    "041ec96f0d",
+    "e18c077921"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: 'Apple Faturalı -13 Ay Garantili' ilanı gözden kaçmıştı"
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
@@ -142,8 +148,10 @@
     "3b2e351d20",
     "b7fa1436c7",
     "8ca9f25d56",
-    "f0095db646"
-   ]
+    "f0095db646",
+    "5eb54b8ed8"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: tablosunda Durumu Sıfır ve Yurt dışı seçili ilan da kabul edildi (kutunun kapalı olduğu yazmıyor)"
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
@@ -196,8 +204,10 @@
    "sorgu": "sony a7c faturalı",
    "kabul": [
     "c4a3cd95aa",
-    "347c07a1c0"
-   ]
+    "347c07a1c0",
+    "f627cfaa7b"
+   ],
+   "not": "Ölçümden SONRA düzeltilen etiket: açıklamasında 'kutu içeriği ve faturası mevcuttur' yazan ilan gözden kaçmıştı"
   },
   {
    "dosya": "sony_yedek_8.json",

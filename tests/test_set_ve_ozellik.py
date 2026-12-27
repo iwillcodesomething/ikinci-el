@@ -67,7 +67,7 @@ class DurumSozcugu(unittest.TestCase):
             self.assertEqual(s["ozellik_yok"], [])
 
     def test_yazan_yoksa_urunun_onerisi_ve_not(self):
-        for d, q, yalin, sozcuk in [(DJI, "dji osmo pocket 3 kutulu", "dji osmo pocket 3", "kutulu"),
+        for d, q, yalin, sozcuk in [(DJI, "dji osmo action 3 kutulu", "dji osmo action 3", "kutulu"),
                                     (SCO, "xiaomi mi pro 2 garantili", "xiaomi mi pro 2", "garantili")]:
             s = tara(d, q)
             self.assertEqual(s["oneri"]["id"], oneri(d, yalin)["id"])

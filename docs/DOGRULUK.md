@@ -14,6 +14,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 14 (K-88) | 26/26 |
 | 15 (K-89) | 26/26 |
 | 16 (K-90) | 26/26 |
+| 17 (K-91) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -141,3 +142,22 @@ Sınırlar:
 - Set bu tür aramalara özel seçildi; olağan aramaların oranı değildir. Setli ilanların çoğunda doğru cevap tek ilandır.
 - Durum sözcüğü ilanın kendi sözüdür ("kutulu", "7.400 shutter"); doğru olup olmadığı denetlenmez. DJI ve scooter ilanlarında açıklama olmadığından yalnızca başlıkta yazan görülür.
 - Araç, beyaz eşya ve mobilyada gerçek tarama yok; ölçülmedi.
+
+## 10. İlanın özellik tablosu ve tanınmayan sözler (K-91, motor 17) — 2026-12-27
+Birleşmiş motor 16'nın denetiminde (61 arama: 52, aynı aramalarda 2.7.0: 43) "iphone 17 pro max garantili" araması tablosunda "Garantisi Yok" yazan ilanı "garantili" diye önerdi; "yurt dışı" ile "yurt içi" aynı ilanı verdi; "çift sim" tek fiziki SIM'li ilanı önerdi. Hepsi yeniden üretildi. İkincinin nedeni denetimin gördüğünden genişti: telefon modeli tanınınca aramada kalan her söz ("değişensiz", "pil 100", hatta "zzz") hiçbir uyarı olmadan yok sayılıyordu.
+
+**Dokuzuncu tur (dogruluk_dokuzuncu.json, 35 arama).** Motor donduruldu (a868ab7), cevaplar motor çalıştırılmadan ham başlık, tablo ve fiyatlardan yazılıp commit'lendi (91394db). **İlk ölçüm: 27/35** (öneri beklenen 26/34, öneri olmaması gereken 1/1). Aynı sette birleşmiş motor 16: 14/35, 2.7.0: 14/35.
+
+Motorun yanlışları (5):
+- "512gb takaslı" ve "512gb 1 yıl garantili" → başlığı "… GARANTİLİ PİL 89" biten ilan pil satışı sanılıp eleniyordu. Aynı hata iPhone taramasında 40 telefonu olağan aramalarda da eliyordu; bu denetimlerde görülmemişti.
+- "kapalı kutu yurt dışı" → açıklamasında "Android işlemcili" yazan 45.000 TL'lik taklit telefon. Taklit olduğunu yazan ilan artık elenir.
+- "sony a7c faturalı" → "faturalı satışlar için arayın" diyen dükkân ilanı.
+- "dji osmo pocket 3 garantili" → garantiyi yazan ilanlar paket olduğu için özelliği yazmayan gövde.
+
+Kalan 3 arama ("1tb yurt dışı", "çift e-sim yurt dışı", "faturalı garantili") motorun değil etiketin eksiğiydi: özelliği yalnızca tabloda ya da açıklamada yazan uygun ilan gözden kaçmıştı. Toplam 6 etiket ölçümden sonra değişti (biri, taklit telefonu kabul ettiği için daraltıldı); nedenleri sette yazılı. Düzeltmeden sonra 35/35; set artık bağımsız değildir.
+
+Sınırlar:
+- Dokuzuncu turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- Tablo yalnızca açıklaması okunmuş ilanda vardır: iPhone taramasında 31, Sony yedeğinde 152 ilan. Diğerlerinde başlığa bakılır.
+- "Garantili seri" yazan ve tablosu okunmamış ilan garantili sayılır; garantinin sürdüğü ilan açılınca doğrulanır.
+- Tanınmayan söz ilanda yan yana aranır; başka sözcükle anlatılmışsa ("parça değişimi yok") bulunamadı denir.

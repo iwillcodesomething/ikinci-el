@@ -857,6 +857,18 @@ def eleme_nedeni(ilan: Dict, sorgu: str) -> Optional[str]:
     return neden
 
 
+_TAKLIT = re.compile(r"(?<![a-z0-9])(replika\w*|imitasyon\w*|cakma|birebir kopya\w*|a kalite kopya)(?![a-z0-9])(?!\W{1,3}(?:degil|satmi|yok))")
+_ANDROIDLI = re.compile(r"(?<![a-z0-9])android\s*(?:islemci|tabanli|sistem|yazilim|isletim)\w*(?!\W{1,3}(?:degil|yok))")
+
+
+def _taklit(ilan: Dict, sorgu: str) -> Optional[str]:
+    """Satıcının taklit olduğunu yazdığı ilan ürünün en ucuzu gibi öne çıkar: "yurt dışı" aramasında önerilen 45.000 TL'lik
+    "iPhone 17 Pro max"ın açıklamasında "Android işlemcili" yazıyordu (K-91)."""
+    metin = _katla(f"{ilan.get('baslik') or ''}\n{ilan.get('aciklama') or ''}")
+    m = _TAKLIT.search(metin) or (_ANDROIDLI.search(metin) if marka_bul(sorgu) == "apple" else None)
+    return m.group(0) if m and not _TAKLIT.search(_katla(sorgu)) else None
+
+
 def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str]:
     """aksesuar: aranan şey sorgudaki cihazın parçası; cihaz ilanı ayıklayıcıları (parça, set, ek ürün) uygulanmaz."""
     baslik = _katla(ilan.get("baslik") or "")
@@ -877,6 +889,9 @@ def _model_eleme(ilan: Dict, sorgu: str, aksesuar: bool = False) -> Optional[str
             return neden
     if not aksesuar and aksesuar_mi(baslik) and not aksesuar_mi(_katla(sorgu)):
         return "Aksesuar veya parça ilanı"
+    taklit = _taklit(ilan, sorgu)
+    if taklit:
+        return f"Taklit ürün ilanı ({taklit})"
     # Başlığında çalışmadığı yazan ilan ("Bakımlık / Eksik Parçalı", "arızalı", "parça olarak") çalışır ürün
     # aramasında tek öneri olmaz; arızalı aranıyorsa elenmez (K-87)
     ar = ARIZALI_BASLIK.search(baslik)
@@ -1642,7 +1657,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         havuz = yd or havuz
     if ozellikler and havuz:
         # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
-        if set(ozellikler) & ozellik_mod.PAKETTE and not any(k["ozellikler"] for k in havuz):
+        if set(ozellikler) & ozellik_mod.SOMUT and not any(k["ozellikler"] for k in havuz):
             # "dji neo 2 kumandalı": özelliği yazan ilan paket/kit grubundaysa öneri oradan seçilir (K-91)
             havuz = [k for k in uygunlar if k["ozellikler"] and k["grup"] != "ek_lens"
                      and (not h_sorgu or k.get("hafiza_gb") in (h_sorgu, None))] or havuz

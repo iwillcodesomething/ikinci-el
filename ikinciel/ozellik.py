@@ -30,7 +30,7 @@ OZELLIKLER = {
     "sıfır ayarında": (r"sifir (?:ayarinda|gibi)|sifirdan farksiz|yeni gibi|az kullanilmis",
                        r"sifir (?:gibi|ayarinda|sayilir)|0 (?:gibi|ayarinda)|sifirdan farksiz|yeni gibi|(?:cok )?az kullanil\w*|tertemiz"),
     "sıfır": (r"sifir(?: kapali kutu)?|kapali kutu",
-              r"sifir(?! ?(?:gibi|ayar(?:in)?da|sayilir|niyetine|tadinda)|dan)|kapali kutu|kutusu acilmamis|acilmamis"),
+              r"sifir(?! ?(?:gibi|ayar(?:in)?da|sayilir|niyetine|tadinda|al[iı]n|ald[iı]|emsal)|dan)|kapali kutu|kutusu acilmamis|acilmamis"),
     "kutulu": (r"(?:full |tam )?kutulu|kutusuyla|full kutu|kutusu ile",
                r"kutulu|kutusu(?: |\W{1,3})(?:var|mevcut|ile|duruyor|bende)" + _YOK + r"|kutusuyla|(?:full|tam) kutu|"
                r"kutu(?:su)?\W{0,3}(?:ve )?fatura(?:si)?\W{0,3}(?:var|mevcut|tam|full|duruyor)" + _YOK),
@@ -43,7 +43,7 @@ OZELLIKLER = {
                  r"(?:cift|2|iki|dual) (?:(?:fiziki|fiziksel|nano) )?(?:sim|hat)(?!\w* ?(?:li )?model\w*imiz)|cift fiziki(?! sim)"),
     "fiziki sim": (r"(?:tek )?(?:fiziki|fiziksel) (?:sim|hat)(?:li)?(?: kart(?:li)?)?",
                    r"(?:fiziki|fiziksel) (?:sim|hat)(?!\w* ?(?:li )?model\w*imiz)" + _YOK + r"|(?:1|bir|tek|cift) (?:fiziki|sim)"),
-    "faturalı": (r"faturali", r"faturali|fatura(?:si)?\W{0,3}(?:var|mevcut|ile|tam|full|duruyor)" + _YOK + r"|e-?fatura" + _YOK),
+    "faturalı": (r"faturali", r"faturali(?! satis)|fatura(?:si)?\W{0,3}(?:var|mevcut|ile|tam|full|duruyor)" + _YOK + r"|e-?fatura" + _YOK),
     "garantili": (r"garantili|garantisi (?:var|devam eden|suren)", r"garanti(?:lid?i?r?|l|si|)(?![a-z])" + _YOK + _SOZDE),
     "takaslı": (r"takasli|takas olur", r"takasli|takas (?:olur|olabilir|yapilir|imkani|evet|mevcut)" + _YOK),
     "kumandalı": (r"(?<!uzaktan )kumandali", r"kumanda(?:li|si|)(?![a-z])" + _YOK),
@@ -51,7 +51,8 @@ OZELLIKLER = {
 }
 # Yalnızca telefonda anlamlı olanlar; "tr", "yd", "çift hat" başka üründe model adının ya da başka bir sözün parçası olabilir
 TELEFONDA = ("yurt içi", "yurt dışı", "çift e-sim", "çift sim", "fiziki sim")
-PAKETTE = {"kumandalı", "çantalı"}  # ürünün durumu değil yanında gelen parça: çoğu paket ilanında yazar
+# Satıcının övgüsü değil doğrulanabilir bilgi: gövde ilanlarında yazmıyorsa paket/kit ilanındaki kanıt da sayılır
+SOMUT = {"kumandalı", "çantalı", "kutulu", "faturalı", "garantili", "takaslı"}
 # İlanın özellik tablosundaki karşılığı: ad → (alan, olumlu değer, olumsuz değer). Tablo dolduysa serbest metne bakılmaz:
 # dükkânlar her ilana "cihazlarımız mağaza garantilidir" yazıp tabloda "Garantisi Yok" seçiyor (K-91)
 ALANDAN = {
