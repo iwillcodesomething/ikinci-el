@@ -30,6 +30,7 @@ _OKUNUS = [
     (r"play\s?station\s*(?=[345]\b)|ps\s+(?=[345]\b)|pleysteysin\s*(?=[345]\b)", "ps"), (r"go\s+pro(?=\s*(?:hero|\d|max))", "gopro"),
     (r"insta\s+360", "insta360"), (r"air\s+pods?|erpods", "airpods"), (r"mac\s+book|makbuk", "macbook"),
     (r"electric(?=\s+scooter)", "elektrikli"), (r"dgi|djı|d\.?j\.?i\.?(?=\s)", "dji"), (r"mavik", "mavic"),
+    (r"aksiyon(?=\s*[3-9]\b)", "action"), (r"osma(?=\s+(?:action|pocket|poket|mobile|\d))", "osmo"), (r"po[ck]et(?=\s*\d)", "pocket"),
 ]
 _OKUNUS = [(re.compile(rf"(?<![a-z0-9])(?:{d})" + ("" if d.endswith(")") else r"(?![a-z])")), y) for d, y in _OKUNUS]
 
@@ -43,7 +44,7 @@ TELEFON_BAGLAMI = re.compile(r"\b(samsung|galaxy|redmi|xiaomi|oppo|vivo|huawei|h
 _SAYI_DEGIL = (r"(?![a-z0-9/]|[.,]\d|\s*(?:adet|ad|tane|ay|aylik|yil|yillik|gun|gunluk|hafta|x|batarya\w*|pil\w*|lens\w*|"
                r"objektif\w*|sarj\w*|bin|k|mm|gb|tb|mp|cm|kg|inc|taksit\w*|kez|kere|defa|\+)(?![a-z]))")
 _NESIL_ACIK = re.compile(rf"(?<![a-z0-9])({GOVDE_KODU})[\s.\-]*(?:(?:mark|mk)[\s.\-]*({_ROMA}|[2-7])|({_ROMA})|m([2-7]))(?![a-z0-9])")
-_NESIL_AYRIK = re.compile(rf"(?<![a-z0-9])({GOVDE_KODU})(?:\s*-\s*|\s+)([2-7]){_SAYI_DEGIL}")
+_NESIL_AYRIK = re.compile(rf"(?<![a-z0-9])({GOVDE_KODU})(?:\s*[-.]\s*|\s+)([2-7])(?:\s*\.?\s*(?:nesil|jenerasyon|kusak|kuşak)(?![a-z])|{_SAYI_DEGIL})")
 # Bitişik "a73", "a7c2", "z62", "r52": nokta kadar kısa kodlarda; "z50", "r10", "a99" kendi başına modeldir
 _NESIL_BITISIK = re.compile(r"(?<![a-z0-9])(a[179][crs]?|z[67]|r[56])([2-5])(?![a-z0-9])")
 
@@ -129,7 +130,12 @@ def ilan_metni(metin: str, foto: bool = True) -> str:
 _BILINEN = sorted({"iphone", "samsung", "galaxy", "xiaomi", "huawei", "macbook", "airpods", "playstation", "nintendo", "ninebot", "segway",
                    "panasonic", "fujifilm", "olympus", "insta360", "roborock", "philips", "siemens", "arcelik", "vestel", "lenovo",
                    "garmin", "amazfit", "sennheiser", "marshall", "logitech", "nespresso", "microsoft"} |
-                  {w for v in _TELEFON_MARKALARI.values() for w in v if len(w) >= 6})
+                  {w for v in _TELEFON_MARKALARI.values() for w in v if len(w) >= 6 and w != "switch"})
+
+
+_SURUM_ADI = {"pro", "max", "plus", "mini", "ultra", "lite"}
+# Yazım hatası düzeltilen uzun seri adları; "magic" ~ "mavic", "swatch" ~ "switch" gibi gerçek adlarla karışanlar yok
+_BILINEN += ["pocket", "action", "avata", "phantom", "inspire", "goggles", "scooter"]
 
 
 def _yakin(a: str, b: str) -> bool:
@@ -146,21 +152,34 @@ def _yakin(a: str, b: str) -> bool:
 
 
 def _marka_duzelt(s: str) -> str:
-    """Aramadaki yazım hatalı uzun marka adı ("samsng", "xiaomı", "iphnoe"). Kısa adlar ("canon" ~ "canyon") düzeltilmez."""
+    """Aramadaki yazım hatalı uzun marka adı ("samsng", "xiaomı", "iphnoe"), çift basılan harf ("sonny", "maxx") ve markanın
+    kısa yazımı ("nave" → "navee"). Kısa adlar ("canon" ~ "canyon") tek harf farkıyla düzeltilmez."""
+    from .tur import MARKALAR as TUR_MARKALARI
+
     def degis(m):
         w = m.group(0).translate(_ASCII)
-        if w in _BILINEN:
+        if w in _BILINEN or w in _SURUM_ADI:
+            return m.group(0)
+        for ad, yazimlar in TUR_MARKALARI.items():
+            if w == ad:
+                return m.group(0)
+            if w in yazimlar:
+                return ad if len(w) >= 4 and ad.isalpha() and _yakin(w, ad) else m.group(0)
+        tek = re.sub(r"(.)\1", r"\1", w)
+        if tek != w and (tek in TUR_MARKALARI or tek in _SURUM_ADI):
+            return tek
+        if len(w) < 5:
             return m.group(0)
         aday = [b for b in _BILINEN if w[0] == b[0] and _yakin(w, b)]
         return aday[0] if len(aday) == 1 else m.group(0)
-    return re.sub(r"(?<![a-zçğöşü0-9])[a-zçğöşü]{5,12}(?![a-zçğöşü])", degis, s) if len(s.split()) > 1 or re.search(r"\d", s) else s
+    return re.sub(r"(?<![a-zçğöşü0-9])[a-zçğöşü]{4,12}(?![a-zçğöşü])", degis, s) if len(s.split()) > 1 or re.search(r"\d", s) else s
 
 
 _CIHAZ = re.compile(r"\b(iphone|ipad|galaxy|samsung|redmi|xiaomi|poco|pixel|huawei|oppo|realme|honor|macbook|tab s\d)\b")
 
 
 # Aramanın başında ya da sonunda ürünün ne olduğunu söyleyen söz: "sony a7 iii fotoğraf makinesi", "dji mini 4 pro drone"
-_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|body|govde(?:si)?|drone?u?|"
+_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|aynasiz|(?:vr )?gozlu[kg]u?|body|govde(?:si)?|drone?u?|"
              r"(?:akilli |cep )?telefonu?|(?:(?:elektrikli|katlanir|katlanabilir) )*(?:kick)?scooteri?|tablet(?:i)?|akilli saati?|saati?|"
              r"(?:kablosuz |bluetooth )?kulaklik|laptop|notebook|dizustu(?: bilgisayar)?|(?:oyun )?konsolu?|(?:robot |dikey |sarjli )*supurge(?:si)?)")
 _TUR_SON = re.compile(rf"^(.*?\S) ({_TUR_SOZU})$")
@@ -192,6 +211,15 @@ def _tur_sozunu_ayir(s: str) -> str:
     return duz if _MODEL_KODU.search(duz) else s
 
 
+def _marka_basa(s: str) -> str:
+    """Marka sonda yazılmışsa başa alınır: "6400 sony", "17 pro max iphone" (sıra ürünü değiştirmez)."""
+    from .tur import marka
+    bas, _, son = s.rpartition(" ")
+    if not bas or not son.isalpha() or not marka(son) or marka(bas) or not _MODEL_KODU.search(bas):
+        return s
+    return _govde_adi(f"{son} {bas}")
+
+
 @lru_cache(maxsize=2_000)
 def sorgu_ortak(sorgu: str) -> str:
     """Aramanın eşleştirmede kullanılan ortak biçimi. Değiştirecek bir şey yoksa metin olduğu gibi döner."""
@@ -208,11 +236,13 @@ def sorgu_ortak(sorgu: str) -> str:
     foto = bool(FOTO_BAGLAMI.search(duz)) and not TELEFON_BAGLAMI.search(duz)
     s = re.sub(r"\s+", " ", ilan_metni(s, foto)).strip()
     # "m 365", "e 2", "v 50": tek harf + sayı aynı model kodudur ("iphone x 256" değil)
-    s = re.sub(r"(?<![a-z0-9])(?!x )([a-z]) (\d{1,4})(?![a-z0-9.,]|\s*(?:adet|gb|tb|ay|yil))", r"\1\2", s)
+    s = re.sub(r"(?<![a-z0-9])(?!x )([a-z])[ -](\d{1,4})(?![a-z0-9.,]|\s*(?:adet|gb|tb|ay|yil))", r"\1\2", s)
     if foto:  # "sony 28 70": odak aralığı
         s = re.sub(r"\b(sony|canon|nikon|fuji\w*|sigma|tamron|panasonic)((?: (?:fe|ef|rf|z|e))?) (\d{2}) (\d{2,3})(?![a-z0-9.,])",
                    lambda m: f"{m.group(1)}{m.group(2)} {m.group(3)}-{m.group(4)}" if int(m.group(3)) < int(m.group(4)) else m.group(0), s)
-    s = _tur_sozunu_ayir(s)
+    s = _marka_basa(_tur_sozunu_ayir(s))
+    s = re.sub(r"(?<![a-z0-9])apple (?=iphone|1[1-9](?![0-9.,]))", "", s) if re.search(r"apple iphone", s) else \
+        re.sub(rf"(?<![a-z0-9])apple (?=1[1-9](?:\s?{_SURUM})?(?![a-z0-9.,]))", "iphone ", s)
     # Marka yazılmadan "17 pro max", "13 mini": numara + sürüm adıyla başlayan arama iPhone'dur
     if re.match(rf"1[1-9]\s?{_SURUM}(?![a-z0-9])(?!\s*(?:inc|inch))", s) and not re.search(
             r"xiaomi|redmi|poco|honor|oneplus|realme|scooter|macbook|ipad|dji|samsung|galaxy|pixel|oppo|vivo", s):

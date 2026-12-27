@@ -334,9 +334,10 @@
    "yok_kabul": true,
    "kabul": [
     "09fadf93c9",
-    "18f8b8d6ee"
+    "18f8b8d6ee",
+    "bc78e19e7c"
    ],
-   "not": "'14 PM' ilanı takas/pasaport kayıtlı; öneri olmaması da doğru"
+   "not": "Ölçümden SONRA düzeltilen etiket: '14 pro max 17 pro max dönüşümlü' kasası değişmiş bir 14 Pro Max'tir; ilk etikette gözden kaçmıştı (ilk ölçümde yanlış sayıldı)"
   },
   {
    "dosya": "dji_disa_aktarim.json",
