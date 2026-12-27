@@ -37,6 +37,7 @@ def surum_adlari(b: str) -> str:
     b = re.sub(r"\bp[ui]ro(?=\s|ma)", "pro", b)  # "17 pıro max", "17 puromakx" (K-88)
     b = re.sub(r"\bpro[\s\-_.]*ma(ks|kx|cs|c|x)\b|(?<=\d)pro[\s\-_.]*ma(ks|kx|cs|c|x)\b|\bp\s?max\b|(?<=\d)\s*pmx?\b|(?<=\d\s)pmx?\b",
                " pro max", b)
+    b = re.sub(r"(?<=\d)\s*max pro\b", " pro max", b)
     return re.sub(r"(?<=\d)(pro|max|plus|mini|ultra)\b", r" \1", b)  # "17pro max" (K-87)
 
 

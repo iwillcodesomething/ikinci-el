@@ -29,7 +29,7 @@ _OKUNUS = [
     (r"semsung|samsun(?=\s+(?:galaxy|[saz]\d))", "samsung"), (r"huavei|huwei|hauwei", "huawei"),
     (r"play\s?station\s*(?=[345]\b)|ps\s+(?=[345]\b)|pleysteysin\s*(?=[345]\b)", "ps"), (r"go\s+pro(?=\s*(?:hero|\d|max))", "gopro"),
     (r"insta\s+360", "insta360"), (r"air\s+pods?|erpods", "airpods"), (r"mac\s+book|makbuk", "macbook"),
-    (r"electric(?=\s+scooter)", "elektrikli"), (r"dgi|djı|d\.?j\.?i\.?(?=\s)", "dji"), (r"mavik", "mavic"),
+    (r"electric(?=\s+scooter)", "elektrikli"), (r"dgi|djı|d\.?j\.?i\.?(?=\s)", "dji"), (r"mavik", "mavic"), (r"fantom(?=\s*\d)", "phantom"), (r"soni(?=\s+(?:a?\d|a[179]|alpha|alfa))", "sony"),
     (r"aksiyon(?=\s*[3-9]\b)", "action"), (r"osma(?=\s+(?:action|pocket|poket|mobile|\d))", "osmo"), (r"po[ck]et(?=\s*\d)", "pocket"),
 ]
 _OKUNUS = [(re.compile(rf"(?<![a-z0-9])(?:{d})" + ("" if d.endswith(")") else r"(?![a-z])")), y) for d, y in _OKUNUS]
@@ -179,7 +179,8 @@ _CIHAZ = re.compile(r"\b(iphone|ipad|galaxy|samsung|redmi|xiaomi|poco|pixel|huaw
 
 
 # Aramanın başında ya da sonunda ürünün ne olduğunu söyleyen söz: "sony a7 iii fotoğraf makinesi", "dji mini 4 pro drone"
-_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|aynasiz|(?:vr )?gozlu[kg]u?|body|govde(?:si)?|drone?u?|"
+_FOTO_SOZU = re.compile(r"makin|kamera|camera|aynasiz|full ?frame|body|govde")  # yalnızca fotoğraf/kamera aramasında ayrılır
+_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|(?:foto(?:graf)? )?makin[ea](?:si)?|full ?frame|aynasiz|(?:vr )?gozlu[kg]u?|body|govde(?:si)?|drone?u?|"
              r"(?:akilli |cep )?telefonu?|(?:(?:elektrikli|katlanir|katlanabilir) )*(?:kick)?scooteri?|tablet(?:i)?|akilli saati?|saati?|"
              r"(?:kablosuz |bluetooth )?kulaklik|laptop|notebook|dizustu(?: bilgisayar)?|(?:oyun )?konsolu?|(?:robot |dikey |sarjli )*supurge(?:si)?)")
 _TUR_SON = re.compile(rf"^(.*?\S) ({_TUR_SOZU})$")
@@ -198,17 +199,21 @@ def _tur_sozunu_ayir(s: str) -> str:
     duz = s.translate(_ASCII)
     if len(duz) != len(s) or not _MODEL_KODU.search(duz) or tur_sorgusu_mu(s):
         return s
+    ilk = duz = re.sub(r"\s+", " ", duz)
     duz = re.sub(r"\s+", " ", _ILAN_SOZU.sub(" ", duz)).strip()
     for desen, ad, kalan in ((_TUR_SON, 2, 1), (_TUR_BAS, 1, 2)):
         m = desen.match(duz)
         if not m or not _MODEL_KODU.search(m.group(kalan)):
             continue
-        if kategori_bul(m.group(kalan)) == kategori_bul(duz):
+        kat = kategori_bul(m.group(kalan))
+        if _FOTO_SOZU.search(m.group(ad)) and kat != "fotograf":
+            continue  # "bosch serie 6 çamaşır makinesi", "xiaomi 360 güvenlik kamerası": tür adı ürünün parçasıdır
+        if kat == kategori_bul(duz):
             duz = m.group(kalan)
-        elif desen is _TUR_SON:
+        elif desen is _TUR_SON and "scooter" in m.group(ad):
             n = _MODEL_KODU.search(m.group(1))
             duz = f"{m.group(1)[:n.start()]}{m.group(2).split()[-1]} {m.group(1)[n.start():]}".strip()
-    return duz if _MODEL_KODU.search(duz) else s
+    return duz if duz != ilk and _MODEL_KODU.search(duz) else s
 
 
 def _marka_basa(s: str) -> str:
@@ -231,7 +236,7 @@ def sorgu_ortak(sorgu: str) -> str:
     s = re.sub(r"(?<=[a-z0-9])['’](?:[a-zçğöşü]{1,4})\b", "", s)  # "iphone 17'nin"
     s = _marka_duzelt(s)
     # Bitişik ad + numara: "iphone17", "mini4pro", "avata2" ("insta360" adın kendisi; "a7c", "ps5" kısa koddur)
-    s = re.sub(r"(?<![a-z0-9])(?!insta360|ilce)([a-z]{3,})(\d+)(?=(?:pro|max|plus|mini|ultra|promax|lite|[a-z]?(?![a-z])))", r"\1 \2", s)
+    s = re.sub(r"(?<![a-z0-9])(?!insta360|ilce|ddr|lpddr)([a-z]{3,})(\d+)(?=(?:pro|max|plus|mini|ultra|promax|lite|[a-z]?(?![a-z])))", r"\1 \2", s)
     duz = s.translate(_ASCII)
     foto = bool(FOTO_BAGLAMI.search(duz)) and not TELEFON_BAGLAMI.search(duz)
     s = re.sub(r"\s+", " ", ilan_metni(s, foto)).strip()
@@ -252,7 +257,9 @@ def sorgu_ortak(sorgu: str) -> str:
         # Birimsiz depolama: "17 pro max 512", "s24 ultra 256", "1 tera"
         s = re.sub(r"(?<![\d/])(64|128|256|512)\s*(?:g|giga|gigabyte|gib)?(?![a-z0-9/]|\s*(?:gb|tb|/))", r"\1gb", s)
         s = re.sub(r"(?<![a-z0-9])([12])\s*(?:tera|terabyte|t)(?![a-z])", r"\1tb", s)
-        s = re.sub(r"(?<![a-z0-9])1024\s*(?:gb)?(?![a-z0-9])", "1tb", s)
+        s = re.sub(r"(?<![a-z0-9.,])(?:1024\s*(?:gb)?|1000\s*gb)(?![a-z0-9])", "1tb", s)
+        s = re.sub(r"(?<![a-z0-9.,])(?:2048|2000)\s*gb(?![a-z0-9])", "2tb", s)
+        s = re.sub(r"(?<![a-z0-9])(?:yarim|yarım|0[.,]5)\s*(?:tb|tera\w*)(?![a-z])", "512gb", s)
     s = re.sub(r"\s+", " ", s).strip()
     return ham if s == ilk else s
 

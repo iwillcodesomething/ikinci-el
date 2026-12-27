@@ -53,13 +53,16 @@ class EsYazilis(unittest.TestCase):
         for a, b in [("canon r6 mark ii", "canon r6 2"), ("nikon z6 iii", "nikon z6 3"), ("canon 5d mark iv", "canon 5d mark 4"),
                      ("sony rx100 vii", "sony rx100 m7"), ("samsung s24 ultra 256gb", "samsng s24 ultra 256"), ("ps5", "play station 5"),
                      ("airpods pro 2", "airpods pro 2. nesil"), ("iphone 13 mini", "13 mini"), ("xiaomi m365", "xiaomi m 365"),
+                     ("iphone 17 pro max", "iphone 17 pro maxx"), ("iphone 17 pro max", "apple 17 pro max"), ("iphone 15 512gb", "iphone 15 yarım tera"),
+                     ("navee v50", "nave v50"), ("segway f2", "segway f-2"), ("sony a7 iii", "sonny a7.3"), ("sony a6400", "6400 sony"),
                      ("sony 85mm f1.8", "sony 85 1.8"), ("sony 24-70mm f2.8 gm", "sony 24-70 f/2,8 gm"), ("roborock s8", "roborock s8 robot süpürge")]:
             self.assertEqual(yazilis.sorgu_ortak(a), yazilis.sorgu_ortak(b), (a, b))
 
     def test_farkli_urunler_birlesmez(self):
         for q in ("canon r50", "nikon z50", "samsung a73", "galaxy a52", "sony a99", "iki kapılı dolap", "insta360 x4", "elektrikli scooter",
                   "nike air max 90 42 numara", "bebek arabası 3 kişilik", "lg 55 inç televizyon", "canyon bisiklet", "on running ayakkabı 42",
-                  "bmw 320i 2015", "wh-1000xm5"):
+                  "bmw 320i 2015", "bosch serie 6 çamaşır makinesi", "singer 4411 dikiş makinesi", "xiaomi 360 güvenlik kamerası", "honor magic 5",
+                  "swatch saat", "audi a7 3.0 tdi", "audi a7 2015", "vw golf 7 1.6 tdi", "yamaha r6 2008", "3 lü koltuk", "canon 600d", "ddr4 ram", "wh-1000xm5"):
             self.assertEqual(yazilis.sorgu_ortak(q), q)
         self.assertNotEqual(oneri(SONY, "sony a7 iii"), oneri(SONY, "sony a7 ii"))
 
