@@ -3,7 +3,7 @@
 "iphone 17 pro max 50.000 tl altı izmir" → aranan ürün "iphone 17 pro max", bütçe en çok 50.000 TL, şehir İzmir.
 Bütçe ve şehir model adında aranmaz; "Benim için önemli" ölçütleri gibi uygulanır ve yalnızca o arama için geçerlidir,
 kayıtlı seçimler değişmez. Bütçe sayılması için sayının yanında "tl/bin" gibi bir para sözü ya da "altı, en fazla" gibi bir
-sınır sözü gerekir; "a7 iii", "512", "28-70", "2024 model", "10 bin shutter" bütçe değildir.
+sınır sözü gerekir; bunlar yoksa yalnızca "40.000", "45k" gibi tutar olduğu belli yazımlar sayılır. "a7 iii", "512", "28-70", "2024 model", "10 bin shutter" bütçe değildir.
 """
 
 import re
@@ -55,6 +55,8 @@ def _tutar(sayi: str, kat: Optional[str], para: Optional[str]) -> Optional[int]:
     else:
         n = float(sayi.replace(",", "."))
     n *= {"bin": 1_000, "k": 1_000, "milyon": 1_000_000, "mn": 1_000_000}.get(kat or "", 1)
+    if kat == "k" and n >= 1_000_000:
+        return None  # "i9 14900k": işlemci adı
     if not kat and not para and (n < EN_AZ_SAYI or 1990 <= n <= 2040):
         return None  # model numarası ya da yıl olabilir
     return int(n) if 100 <= n < 100_000_000 else None
@@ -87,11 +89,32 @@ def _butce_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
                 break
     if not cok and not az:
         for m in _YALIN.finditer(_duz(ham)):
-            if m.group(3) or m.group(2) == "bin":
+            if m.group(3) or m.group(2) in ("bin", "milyon", "mn"):
                 n = _tutar(*m.groups()[:3])
                 if n:
                     return _kes(ham, *m.span()), n, None
     return ham, cok, az
+
+
+# Sayının tutar değil kapasite, ayar ya da güç olduğu ürünler: "anker powerbank 20.000", "vestel klima 12000", "18k altın kolye"
+_TUTAR_DEGIL = re.compile(r"(?<![a-z])(?:power ?bank|klima|altin|gumus|gold|projeksiyon|jenerator|lumen|tasinabilir sarj)")
+
+
+def _yalin_tutar(ham: str) -> Tuple[str, Optional[int]]:
+    """Para ve sınır sözü olmadan yazılmış tutar: "sony a7c 40.000", "s24 ultra 45k", aramanın sonunda "iphone 17 pro max 50000".
+    Noktalı binlik en az 2.000; "k" en az 15 ("4k", "8k", "12k" görüntü boyutudur); yalın sayı aramanın sonunda, en az 10.000,
+    bine tam bölünüyor ve kalan bölümde model numarası varsa ("rtx 4070", "i5 12500", "rolex 126610" tutar değildir)."""
+    d = _duz(ham)
+    if _TUTAR_DEGIL.search(d):
+        return ham, None
+    for m in _YALIN.finditer(d):
+        sayi, kat, _ = m.groups()
+        n = _tutar(sayi, kat, "tl")
+        noktali = not kat and re.fullmatch(r"\d{1,3}(?:\.\d{3})+", sayi)
+        yalin = not kat and sayi.isdigit() and m.end() == len(d) and re.search(r"\d", d[:m.start()])
+        if n and ((noktali and n >= 2_000) or (kat == "k" and n >= 15_000) or (yalin and n >= 10_000 and n % 1_000 == 0)):
+            return _kes(ham, *m.span()), n
+    return ham, None
 
 
 # ---------------- şehir ----------------
@@ -138,6 +161,8 @@ def ayir(sorgu: str) -> Istek:
         kalan = _kes(kalan, *m.span())
         m = _SOHBET.search(_duz(kalan))
     kalan = re.sub(r"^[\s,;:.–-]+|[\s,;:–?!.-]+$", "", kalan)
+    if not cok and not az:
+        kalan, cok = _yalin_tutar(kalan)
     if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
         return Istek(sorgu or "", None, None, None)
     return Istek(kalan, cok, az, sehir)

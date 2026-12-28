@@ -200,5 +200,5 @@ Sınırlar:
 - On birinci turdaki iki düzeltme bağımsız olarak ölçülmedi.
 - Konum yalnızca iPhone taramasında var ve ilanların neredeyse hepsi Ankara'dan; başka şehirde gerçek ürün ilanı bulunan bir tarama yok. O durum yalnızca örnek veriyle sınandı.
 - İlçe adı ("çankaya") şehir gibi süzülmez.
-- Sınır sözü ve para sözü olmadan yazılan tutar ("sony a7c 40000") bütçe sayılmaz.
+- Para ve sınır sözü olmadan yazılan tutar ("sony a7c 40.000", "s24 ultra 45k") ölçümden sonra eklendi; yalnızca örnek ve karşı örnek testleriyle denetlendi. Model numarası olmayan aramada yalın sayı ("elektrikli scooter 10000") bütçe sayılmaz.
 - Siteye giden adres testle denetlendi, telefonda denenmedi.

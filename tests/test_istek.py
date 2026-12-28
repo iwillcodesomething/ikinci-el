@@ -41,6 +41,20 @@ class Ayirma(unittest.TestCase):
         self.esit("sony a7 iii 28-70 60000 altı", "sony a7 iii 28-70", 60000)
         self.esit("fiat egea 2019 500 bin tl altı", "fiat egea 2019", 500000)
 
+    def test_para_sozu_olmadan_tutar(self):
+        self.esit("mercedes c 180 izmir 1.5 milyon", "mercedes c 180", 1500000, sehir="İzmir")
+        self.esit("samsung s24 ultra 45k", "samsung s24 ultra", 45000)
+        self.esit("sony a7c 40.000", "sony a7c", 40000)
+        self.esit("elektrikli scooter 10.000", "elektrikli scooter", 10000)
+        self.esit("iphone 17 pro max 50000", "iphone 17 pro max", 50000)
+        self.esit("iphone 17 pro max 50000 izmir", "iphone 17 pro max", 50000, sehir="İzmir")
+        self.esit("rtx 4070 20000", "rtx 4070", 20000)
+        for y in ("4k kamera", "canon r6 4k", "insta360 x4 8k", "blackmagic ursa 12k", "dji 5.4k", "rtx 4070", "rtx 5090", "i5 12500", "i9 14900k", "i9 14900k altı", "i7 12700k",
+                  "ryzen 7 5800x", "rolex 126610", "sony 6400", "canon 2000d", "anker powerbank 20.000", "xiaomi powerbank 20000", "anker 20000",
+                  "vestel klima 12000", "vestel 12000", "18k altın kolye", "sony a7 iii 12.500 shutter", "sony a7 iii 20k shutter", "galaxy s24 5000 mah",
+                  "sigma 50mm 1.4", "nikon z 24-200", "playstation 5 825 gb", "iphone 15 128", "macbook m3 1000 gb"):
+            self.esit(y, y)
+
     def test_sehir(self):
         self.esit("sony a7 iii ankara", "sony a7 iii", sehir="Ankara")
         self.esit("İstanbul'da sony a7 iii", "sony a7 iii", sehir="İstanbul")
