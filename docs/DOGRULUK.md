@@ -15,6 +15,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 15 (K-89) | 26/26 |
 | 16 (K-90) | 26/26 |
 | 17 (K-91) | 26/26 |
+| 18 (K-92) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -161,3 +162,19 @@ Sınırlar:
 - Tablo yalnızca açıklaması okunmuş ilanda vardır: iPhone taramasında 31, Sony yedeğinde 152 ilan. Diğerlerinde başlığa bakılır.
 - "Garantili seri" yazan ve tablosu okunmamış ilan garantili sayılır; garantinin sürdüğü ilan açılınca doğrulanır.
 - Tanınmayan söz ilanda yan yana aranır; başka sözcükle anlatılmışsa ("parça değişimi yok") bulunamadı denir.
+
+## 11. Yanlışlıkla elenen gerçek ilanlar (K-92, motor 18) — 2026-12-28
+2.7.1 denetimi önerinin değil listenin eksiğini buldu: yedi olağan aramada 17 gerçek ürün ilanı parça adı, bozuk yazılmış söz, "+" ya da komşu kategori yüzünden eleniyordu. Hepsi yeniden üretildi; 16'sı listeye döndü. "Sorunsuz Pro 2 Scooter" markası yazmadığı için bilerek dışarıda kaldı. Denenen 81 aramanın hiçbirinde öneri değişmedi, listeden ilan çıkmadı; 14 aramada listeye ilan eklendi.
+
+**İlan düzeyinde ölçüm (liste_dogruluk.json, 11 arama, 249 etiket).** Araç: `python araclar/liste_dogruluk.py`. Motor donduruldu (2819f21); düzeltmede kullanılmamış modellerin (A7C II, A7S II/III, A7R II/III, Neo, Neo 2, Avata 2, Action 4, Action 6, Pocket 4) başlığında serisi geçen ilanları başlık ve fiyata bakılarak "ürün" (111) ya da "ürün değil" (138) diye etiketlendi ve motor çalıştırılmadan commit'lendi (fd5571c). **İlk ölçüm: 247/249. 2.7.1 aynı sette: 247/249.**
+
+Yani bu modellerde düzeltme ne kazandırdı ne kaybettirdi: 2.7.1'in elediği gerçek ilan yalnızca bir taneydi ve parça olan 138 ilandan fazladan giren olmadı. Düzeltmenin kazancı yalnızca bildirilen ilanlarla ve testlerle gösterildi, bağımsız olarak ölçülmedi.
+
+Kalan iki yanlış iki sürümde de aynı, bu işte düzeltilmedi:
+- "sony a7r ii" → "Sony A7 AR II Body Tertemiz" (yazım hatası) listede yok.
+- "dji osmo pocket 4" → "DJI OSMO POCKET 4 P VLOG COMBO" listede; "4 P" ayrı yazılınca 4P olduğu anlaşılmıyor.
+
+Sınırlar:
+- Fiyat kanıtı en az 5 güvenilir ilan ister; az ilanlı aramada başlığında parça adı geçen ürün elenmeye devam eder.
+- Ortancanın %70'inden ucuz gerçek ürün, başlığında "+" ya da "ile" olmadan parça adı geçiyorsa yine elenir.
+- Yalnızca marka ya da tür aramasında ("dji", "elektrikli scooter") fiyat kanıtı kullanılmaz.
