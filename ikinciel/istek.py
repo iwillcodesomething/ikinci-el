@@ -3,7 +3,8 @@
 "iphone 17 pro max 50.000 tl altı izmir" → aranan ürün "iphone 17 pro max", bütçe en çok 50.000 TL, şehir İzmir.
 Bütçe ve şehir model adında aranmaz; "Benim için önemli" ölçütleri gibi uygulanır ve yalnızca o arama için geçerlidir,
 kayıtlı seçimler değişmez. Bütçe sayılması için sayının yanında "tl/bin" gibi bir para sözü ya da "altı, en fazla" gibi bir
-sınır sözü gerekir; bunlar yoksa yalnızca "40.000", "45k" gibi tutar olduğu belli yazımlar sayılır. "a7 iii", "512", "28-70", "2024 model", "10 bin shutter" bütçe değildir.
+sınır sözü gerekir; bunlar yoksa yalnızca "40.000", "45k" gibi tutar olduğu belli yazımlar sayılır. "a7 iii", "512", "28-70", "2024 model" bütçe değildir.
+Deklanşör ("20 bin shutter altı"), garanti süresi ("6 ay garantili") ve pil yüzdesi ("pil 95 üstü") de ölçüttür (K-94).
 """
 
 import re
@@ -18,6 +19,9 @@ class Istek(NamedTuple):
     en_cok: Optional[int]
     en_az: Optional[int]
     sehir: Optional[str]
+    shutter: Optional[int] = None  # en çok deklanşör sayısı (K-94)
+    garanti: Optional[int] = None  # en az garanti süresi, ay
+    pil: Optional[int] = None      # en az pil sağlığı, %
 
 
 def _duz(s: str) -> str:
@@ -100,6 +104,68 @@ def _butce_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
 _TUTAR_DEGIL = re.compile(r"(?<![a-z])(?:power ?bank|klima|altin|gumus|gold|projeksiyon|jenerator|lumen|tasinabilir sarj)")
 
 
+# ---------------- ürünün durumu: deklanşör, garanti süresi, pil (K-94) ----------------
+_SHUTTER = r"(?:shutt?er|shuter|sutter|deklansor|cekim|perde)(?:'?(?:l[iu]k?|da|de|[iu]n|i|u))?(?: sayi(?:si|li)?)?(?![a-z])"
+_SINIR_COK = r"(?:en (?:fazla|cok)|maks(?:imum)?|max(?:imum)?|azami)"
+_SINIR_AZ = r"(?:en az|min(?:imum)?|asgari)"
+_ALTI = (r"(?:\s*(?:(?:ve |veya )?(?:daha )?(?:alt[iı](?:nda(?:ki)?|na)?|asagi(?:si|da)?|az|dusuk)|kadar|(?:gec|as)me(?:sin|yen)|as(?:masin|mayan)|"
+         r"civari(?:nda)?|" + _SINIR_COK + r")(?: olan| olsun)?(?![a-z]))")
+_USTU = r"(?:\s*(?:\+|(?:ve |veya )?(?:daha )?(?:ustu(?:nde(?:ki)?|ne)?|uzeri(?:nde(?:ki)?)?|yukari(?:si|da)?|fazla(?:si)?|yuksek)(?: olan| olsun)?(?![a-z])))"
+_ADET = r"(?<![a-z0-9.,/-])(?:\d{1,3}(?:\.\d{3})?(?:\s*(?:bin|k))?\s*[-–]\s*)?(\d{1,3}(?:[. ]\d{3})+(?!\d)|\d+(?:[.,]\d)?(?!\d))(?:'(?:y?[ae]|n?[iu]n|d[ae]n?))?(?:\s*(bin|k)" + _EK + r")?(?![a-z0-9])"
+_PARASIZ = r"(?!\s*(?:tl|₺|lira)(?![a-z]))"
+_ON = r"(?<![a-z0-9])"
+# "20 bin shutter altı", "en fazla 30000 shutter", "20 binin altında shutter"; sınır sözü yoksa da sayı üst sınırdır
+_SHUTTER_ONCE = re.compile(rf"(?:{_ON}{_SINIR_COK}\s*)?{_ADET}{_PARASIZ}({_ALTI})?\s*{_SHUTTER}{_ALTI}?")
+_SHUTTER_SONRA = re.compile(rf"{_ON}(?:{_SINIR_COK}\s*)?{_SHUTTER}\s*:?\s*(?:{_SINIR_COK}\s*)?{_ADET}{_PARASIZ}{_ALTI}?")
+_GARANTI = r"garanti(?:si|li|lisi)?(?: suresi)?(?: olan| olsun| kalan| var| devam eden)?(?![a-z])"
+_SURE = r"(?<![a-z0-9.,/-])(\d{1,2})\s*(ay|yil|sene)(?:lik)?(?![a-z])"
+_GARANTILER = [re.compile(rf"(?:{_ON}{_SINIR_AZ}\s*)?{_SURE}(?:\s*(?:daha|ve uzeri|uzeri|ustu|resmi|magaza|turkiye|distributor|apple|sony|samsung|xiaomi))*\s*{_GARANTI}"),
+               re.compile(rf"{_ON}{_GARANTI}\s*:?\s*(?:{_SINIR_AZ}\s*)?{_SURE}{_USTU}?")]
+_PIL = r"(?:pil|batarya)(?:i|li|si|in)?(?: (?:sagligi|durumu|yuzdesi|kapasitesi))?"
+_YUZDE = r"(?:%\s*|yuzde\s*)?(?<![0-9.,a-z-])(100|[5-9]\d)(?!\d|[.,]\d)(?:'(?:y?[ae]|n?[iu]n|d[ae]n?))?(?![a-z])"
+_PILLER = [re.compile(rf"(?:{_ON}{_SINIR_AZ}\s*)?(?<![a-z0-9]){_PIL}\s*:?\s*(?:{_SINIR_AZ}\s*)?{_YUZDE}(?!\s*(?:mah|ah|wh|w|adet|ay|gun)(?![a-z])){_USTU}?"),
+           re.compile(rf"(?:{_ON}{_SINIR_AZ}\s*)?{_YUZDE}{_USTU}?\s*{_PIL}(?![a-z]){_USTU}?")]
+PIL_KATEGORILERI = {"telefon", "tablet", "dizustu", "saat"}  # pil yüzdesi okunan ürünler; "np-fz100 pil", "powerbank" değil
+
+
+def _shutter_ayir(ham: str) -> Tuple[str, Optional[int]]:
+    d = _duz(ham)
+
+    def sayi(m, k):
+        n = _tutar(m.group(k), m.group(k + 1), "tl")
+        return n if n and 300 <= n <= 1_000_000 else None
+    once = next((m for m in _SHUTTER_ONCE.finditer(d) if sayi(m, 1)), None)
+    sonra = next((m for m in _SHUTTER_SONRA.finditer(d) if sayi(m, 1)), None)
+    if once and sonra:
+        # "40 bin altı shutter 20 bin": ilk sayı bütçedir. "sony 6400 shutter 20 bin": 6400 modeldir
+        model = not once.group(2) and once.group(1).isdigit() and re.fullmatch(r"[1-9]\d{3}", once.group(1))
+        once = None if once.group(3) or model else once
+    m = once or sonra
+    if not m or (m is once and re.search(r"(?<![a-z])(?:sony|alpha|alfa|canon|nikon) $", d[:m.start(1)]) and not m.group(2)):
+        return ham, None  # "canon 1300 shutter": sayı modelin adı olabilir
+    return _kes(ham, *m.span()), sayi(m, 1)
+
+
+def _garanti_ayir(ham: str) -> Tuple[str, Optional[int]]:
+    for desen in _GARANTILER:
+        m = desen.search(_duz(ham))
+        if m:
+            ay = int(m.group(1)) * (1 if m.group(2) == "ay" else 12)
+            if 1 <= ay <= 60:
+                return _kes(ham, *m.span()), ay
+    return ham, None
+
+
+def _pil_ayir(ham: str) -> Tuple[str, Optional[int]]:
+    from .kategori import kategori_bul
+    for desen in _PILLER:
+        m = desen.search(_duz(ham))
+        if m:
+            kalan = _kes(ham, *m.span())
+            return (kalan, int(m.group(1))) if kategori_bul(kalan) in PIL_KATEGORILERI else (ham, None)
+    return ham, None
+
+
 def _yalin_tutar(ham: str) -> Tuple[str, Optional[int]]:
     """Para ve sınır sözü olmadan yazılmış tutar: "sony a7c 40.000", "s24 ultra 45k", aramanın sonunda "iphone 17 pro max 50000".
     Noktalı binlik en az 2.000; "k" en az 15 ("4k", "8k", "12k" görüntü boyutudur); yalın sayı aramanın sonunda, en az 10.000,
@@ -153,7 +219,10 @@ _SOHBET = re.compile(
 def ayir(sorgu: str) -> Istek:
     """Aramayı ürün, bütçe ve şehre ayırır. Ayrılacak bir şey yoksa ya da ürün kalmıyorsa arama olduğu gibi döner."""
     ham = re.sub(r"\s+", " ", sorgu or "").strip()
-    kalan, cok, az = _butce_ayir(ham)
+    kalan, shutter = _shutter_ayir(ham)
+    kalan, garanti = _garanti_ayir(kalan)
+    kalan, pil = _pil_ayir(kalan)
+    kalan, cok, az = _butce_ayir(kalan)
     kalan, sehir = _sehir_ayir(kalan)
     d = re.sub(r"\s+", " ", _duz(kalan))
     m = _SOHBET.search(d)
@@ -165,7 +234,7 @@ def ayir(sorgu: str) -> Istek:
         kalan, cok = _yalin_tutar(kalan)
     if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
         return Istek(sorgu or "", None, None, None)
-    return Istek(kalan, cok, az, sehir)
+    return Istek(kalan, cok, az, sehir, shutter, garanti, pil)
 
 
 def urun(sorgu: str) -> str:

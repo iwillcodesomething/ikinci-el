@@ -75,6 +75,7 @@ ES_ANLAM = {
     "kamera": ["camera", "fotograf makinesi", "gopro", "insta360"],
     "fotograf": ["kamera", "camera", "dslr", "aynasiz"],
     "konsol": ["playstation", "ps5", "ps4", "xbox", "nintendo", "switch", "steam deck"],
+    "drone": ["dron", "quadcopter"],
     "koltuk": ["kanepe", "berjer", "chester"],
     "araba": ["puset", "baston", "travel sistem"],
     "puset": ["bebek arabasi", "baston"],
@@ -90,6 +91,9 @@ ES_DESEN = {
     "elektrikli": r"\b\d{2,4}\s*(w|watt)\b|\b(24|36|42|48|52|60|72)\s*v(olt)?\b|aku\w*|batarya\w*|motorlu|sarjli|e-?(bike|scooter)",
     "kablosuz": r"bluetooth|wireless|\btws\b|airpods|buds|\bbt\b|true wireless",
     "akilli": r"smart|watch|amazfit|fitbit|garmin|\bband\b",
+    # Drone başlıkta çoğunlukla yalnızca seri adıyla yazılır: "Dji Neo 2 fly more combo", "MİNİ 4 pro" (K-94)
+    "drone": r"\bdj[ıi]?\W+(?:mini|air|neo|flip|lito|avata|mavic|fpv(?!\W+(?:rc|goggle|gozlu|controller))|inspire|spark|phantom)|\b(?:mavic|avata|phantom)\W*\d|"
+             r"\bmini\W*(?:\d\W*(?:pro|se)|se)\b|\bair\W*[23]s?\b|\bquadcopter\b|\bfimi\b|\bautel\b",
     "sarjli": r"aku\w*|batarya\w*|kablosuz|cordless|\d{2}\s*v\b",
 }
 # Bileşik türün genel parçası ("kahve makinesi", "koltuk takımı"): tek başına aranmaz
@@ -381,6 +385,20 @@ def yalniz_parca_mi(baslik: str, sorgu_kelimeleri: List[str]) -> Optional[str]:
     return kalan[0] if kalan and all(_PARCA_ADI.fullmatch(w) for w in kalan) else None
 
 
+# Drone aramasında ilanın kendisi kumanda ya da gözlükse: "DJI rc 2 neo . neo 2 . kumanda", "DJI Goggles N3 FPV Drone Gözlüğü" (K-94)
+_DRONE_EKIPMANI = re.compile(r"\W*(?:sifir \w+ )?(?:dj\w*\W+)?(?:fpv\W+)?(rc|remote|kumanda|goggles?|googles?)(?![a-z])")
+
+
+def tur_parcasi_mi(baslik: str, kokler: List[str]) -> Optional[str]:
+    """Tür aramasında başlık türün adını değil modeli yazıyorsa ("DJI Neo Orijinal Batarya ve Şarj Hub Seti") parça denetimi."""
+    if "drone" in kokler:
+        m = _DRONE_EKIPMANI.match(k(baslik)) or \
+            re.search(r"(?<![a-z+])(?:orijinal|orjinal|plus) (?:\w+ ){0,3}?(batarya|pil)(?![a-z])|\b(airdrop|air drop|aparat\w*|aparti)\b", k(baslik))
+        if m:
+            return next(g for g in m.groups() if g)
+    return yalniz_parca_mi(baslik, list(kokler) + (kume_bilgisi(baslik)["anahtar"] or "").split())
+
+
 # sahibinden kategori yolunun parça/aksesuar/sarf olduğu yerler
 PARCA_YOLU = re.compile(r"^(yedek parca|ikinci el ve sifir alisveris (teknik elektronik (pil|guc kaynagi|"
                         r"devre montaj|elektronik malzeme)|[a-z ]*aksesuar(lar|lari)?\b|[a-z ]*yedek parca))")
@@ -516,7 +534,9 @@ def _alt_tur_bilgisi(sorgu: str, kat: str):
     for kats, aile, varsayilan, turler in ALT_TURLER:
         if kat in kats and re.search(aile, q):
             return varsayilan, turler
-    return ("ana", "aranan tür"), [COCUK]
+    # Bilinen alt türü olmayan aramada kategori yolu kanıt değildir: sahibinden drone'ları "hobi-oyuncak" altında tutar, her
+    # gerçek drone "çocuk ürünü" diye eleniyordu (K-94)
+    return ("ana", "aranan tür"), [COCUK[:3] + (r"",)]
 
 
 def _alt_tur_seti(sorgu: str, kat: str):
@@ -596,7 +616,7 @@ def kume_bilgisi(baslik: str) -> Dict:
             break
     if not m:
         return {"marka": mk, "anahtar": None, "ad": None}
-    sonra = [KUME_DUZELT.get(w, w) for w in re.split(r"[^\w]+", b[m.end():]) if w][:6]
+    sonra = [KUME_DUZELT.get(w, w) for w in re.split(r"[^\w]+", re.sub(r"(?<=\w) ?\(.*", "", b[m.end():])) if w][:6]
     parcalar, gorunen = [], []
     for w in sonra:
         if w in KUME_DUR:
