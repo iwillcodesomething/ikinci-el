@@ -1,0 +1,193 @@
+{
+ "aciklama": "On birinci tur (2026-12-28, motor 19 dondurulduktan sonra): bütçe, şehir ve sohbet sözlerinin başka yazılışları. Onuncu setin sorguları düzeltme sırasında ayrıştırıcıda görüldüğü için bağımsız ölçüm budur; cevaplar motor çalıştırılmadan yazıldı.",
+ "vakalar": [
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 54.999 tl'den ucuz",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "en fazla 52 bin liraya iphone 17 pro max",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max ankara çankaya 60 bin altı",
+   "model": "17",
+   "fiyat_min": 40000,
+   "fiyat_max": 60000
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 256 gb 45-55 bin tl arası",
+   "model": "17",
+   "fiyat_min": 45000,
+   "fiyat_max": 55000
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max antalya",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 512gb 50 bin altı",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 3000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 20 bini geçmesin",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "a7 ii 17500 liraya kadar",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 almak istiyorum bütçem 30 bin",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 konya'dan",
+   "kabul": [
+    "8b0ff9e214"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii bütçe: 45000",
+   "kabul": [
+    "db2ceea6ae"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii kaç para",
+   "kabul": [
+    "db2ceea6ae"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii 70 bin tl civarı",
+   "kabul": [
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii 60000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 24-28 bin",
+   "model": "a7",
+   "fiyat_min": 24000,
+   "fiyat_max": 28000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii sahibinden satılık 20 bin altı",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 lazım acil",
+   "kabul": [
+    "41a444daef"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2 alacağım 33000 tl",
+   "kabul": [
+    "abb1d0c53a"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo 2 20-21 bin tl",
+   "model": "neo 2",
+   "fiyat_min": 20000,
+   "fiyat_max": 21000
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 en az 12000 tl",
+   "model": "act[iı]on 4",
+   "fiyat_min": 12000
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 4 istanbul 20 bin altı",
+   "kabul": [
+    "033d7a9b42"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 8000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter izmir 10 bin altı",
+   "kabul": [
+    "02098dc312"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter arıyorum en fazla 9000 lira",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi mi pro 2 7000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "volta vsm 11 bin tl'ye kadar",
+   "kabul": [
+    "42346edb8e"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "mi pro 2 scooter 8000 lira",
+   "kabul": [
+    "02098dc312"
+   ]
+  }
+ ]
+}
