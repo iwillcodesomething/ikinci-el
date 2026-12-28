@@ -1,0 +1,357 @@
+{
+ "aciklama": "Onuncu tur (2026-12-28): aramaya yazılan bütçe, şehir ve dolgu sözleri. Cevaplar motor değişmeden önce yazılıp commit'lendi: ek söz öneriyi değiştirmiyorsa ürünün daha önce doğrulanmış olağan önerisi, bütçeye uyan ürün yoksa ham fiyatlardan 'yok'. 'uyari': öneride bu söz geçen bir uyarı da olmalı (konumu yazmayan ilan). Bildirilen aramalar bu sette yoktur.",
+ "vakalar": [
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 55 bin tl altı",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "55000 tl'ye kadar iphone 17 pro max",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 512 gb 60 bin altı",
+   "kabul": [
+    "cad80a5712"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max maksimum 58.000 tl",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 40 bin altı",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max bursa",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max istanbul",
+   "yok": true
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max ankara",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "ankara'da iphone 17 pro max arıyorum",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max %95 pil",
+   "model": "95"
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 256",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max almayı düşünüyorum",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 60 bin lira bütçem var",
+   "kabul": [
+    "2033d4f2f8",
+    "7de1ef7abb"
+   ]
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 52-60 bin arası",
+   "model": "17",
+   "fiyat_min": 52000,
+   "fiyat_max": 60000
+  },
+  {
+   "dosya": "iphone17promax_disa_aktarim_2.json",
+   "sorgu": "iphone 17 pro max 512 gb ankara 60000 tl altı",
+   "kabul": [
+    "cad80a5712"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 20000 tl altı",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 18 bine kadar",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii en çok 17 bin",
+   "kabul": [
+    "b4f262c19f"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 16000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 30 bin tl altında",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 max 29000",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a6400 istanbul",
+   "kabul": [
+    "8b0ff9e214"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii ankara",
+   "kabul": [
+    "b4f262c19f"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii 70000 tl altı",
+   "kabul": [
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii bütçe 72 bin",
+   "kabul": [
+    "f0a227b55e"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii arıyorum",
+   "kabul": [
+    "db2ceea6ae"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii 45.000 tl altı",
+   "kabul": [
+    "db2ceea6ae"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii var mı",
+   "kabul": [
+    "db2ceea6ae"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 iii 10 bin shutter altı",
+   "model": "a7",
+   "fiyat_min": 20000
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony 6400",
+   "kabul": [
+    "8b0ff9e214"
+   ]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7 ii 20000-25000 tl",
+   "model": "a7",
+   "fiyat_min": 20000,
+   "fiyat_max": 25000
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 17 bin altı",
+   "kabul": [
+    "41a444daef"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 en fazla 16.000 tl",
+   "kabul": [
+    "41a444daef"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 3 10000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 10.000 tl ve altı",
+   "kabul": [
+    "8172b2fd6b"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 sahibinden",
+   "kabul": [
+    "8172b2fd6b"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2 35 bin tl'den ucuz",
+   "kabul": [
+    "abb1d0c53a"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo 2 izmir",
+   "kabul": [
+    "fe9dd6e593"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo 2 21000 tl'yi geçmesin",
+   "kabul": [
+    "fe9dd6e593"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 4 20k altı",
+   "kabul": [
+    "033d7a9b42"
+   ]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2 30000 tl altı",
+   "yok": true
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4 almak istiyorum 9 bin bütçe",
+   "kabul": [
+    "8172b2fd6b"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter 8 bin altı",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter 12000 liraya kadar",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter lazım",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter bursa",
+   "kabul": [
+    "02098dc312"
+   ],
+   "uyari": "konum"
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "elektrikli scooter 10-15 bin arası",
+   "fiyat_min": 10000,
+   "fiyat_max": 15000
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi mi pro 2 10 bin tl altı",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "xiaomi mi pro 2 fiyatları ne kadar",
+   "kabul": [
+    "02098dc312"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "volta vsm 12000 tl altı",
+   "kabul": [
+    "42346edb8e",
+    "b0f9306267"
+   ]
+  },
+  {
+   "dosya": "elektrikli_scooter_disa_aktarim.json",
+   "sorgu": "volta vsm 9000 altı",
+   "yok": true
+  }
+ ]
+}
