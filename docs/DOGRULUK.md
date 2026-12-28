@@ -222,5 +222,26 @@ Sınırlar:
 - On üçüncü turdaki düzeltmeler bağımsız olarak ölçülmedi.
 - Pil yüzdesi yazan Türkiye kayıtlı iPhone ilanlarının çoğunda açıklama okunmamış; öneri bu durumda "açıklaması okunmadı" uyarısıyla gelir.
 - Mağazanın "ürünlerimiz 6 ay–1 yıl garantilidir" gibi genel sözü süre olarak okunur.
-- "garantili elektrikli scooter" gibi durum sözcüklü tür aramaları hâlâ öneri vermeyebilir.
+- "garantili elektrikli scooter" gibi durum sözcüklü tür aramaları hâlâ öneri vermeyebilir (motor 21'de giderildi, §14).
 - "drone" araması farklı modelleri tek öneride birleştirir; modeli yazmak daha doğru sonuç verir.
+
+## 14. Kıyasın çok üstündeki tek ilan, tanınmayan sözler, motor gücü (K-95, motor 21) — 2026-12-28
+| Set | 2.7.2 | Motor 20 (yayımlanmamış 2.7.3) | Motor 21 ilk ölçüm | Bu sürümde |
+|---|---|---|---|---|
+| On dördüncü tur (dogruluk_on_dorduncu.json, 34 arama) | 7/34 | 9/34 | 31/34 | 34/34 |
+
+**Fiyat sınırı nasıl seçildi:** eldeki 14 setin 538 aramasında öneri verilen ve kıyası olan 328 sonuç fiyat farkına göre sıralandı. Doğru önerilerde en büyük fark %43 ("faturalı garantili"), sonra %30 ("2 TB") ve %22 idi. Yanlışlar %83'ten başlıyordu ("512 silver", "lacivert 512", "1tb turuncu"). Arada örnek yok; sınır %50 seçildi.
+
+**On dördüncü tur bağımsızdır.** Motor donduruldu (31ebc53), 34 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi (3a44c28). Beş arama başka modele kaymaması gereken karşı örnektir (a7 iv, a7 v, a6600, avata 3, mavic 3 pro). Üç yanlış vardı:
+- "dji avata 3 acele" → Avata 2 önerildi; başlıktaki "(3 bataryalı)" model numarası sanıldı. "dji avata 3" yalın yazıldığında aynı hata eski sürümlerde de vardı. Düzeltildi.
+- "sony a6400 pazarlıklı" → açıklamasında "pazarlık yapılabilir" yazan 33.000 TL'lik ilan önerildi. Doğru; cevap listesi eksikti, genişletildi.
+- "sony a7 ii sahibinden sadece body" → yanında tutma kolu verilen 16.999 TL'lik gövde önerildi. Etiket gereğinden dardı, genişletildi.
+
+**Değişen eski etiket:** dördüncü turdaki "iphone 17 pro max 1tb turuncu" daha önce 139.999 TL'lik yenilenmiş ilanı doğru sayıyordu. İlan kıyasının %103 üstünde; yeni cevap "öneri yok, nedeni söylenir". Diğer 13 set ve ilan düzeyindeki ölçüm (247/249) değişmedi.
+
+Sınırlar:
+- On dördüncü turdan sonraki düzeltme bağımsız olarak ölçülmedi.
+- Fiyat denetimi kıyas ister; benzeri üçten az olan ilanda çalışmaz. Parça aramalarında kapalıdır.
+- Scooter ilanlarının çoğunda güç yazmıyor (152 ilan); aramaya güç yazılınca seçenek azalır.
+- "xiaomi mi pro 4 350w" gibi "scooter" yazmayan aramada ürün telefon sanılabildiği için güç ayrılmaz.
+- "çocuk scooter 150w" araması çocuk ürünü olduğunu yazmayan bir scooter'ı önerebilir; güç yazılmadan da türü yazmayan ilanlar listeye giriyor.

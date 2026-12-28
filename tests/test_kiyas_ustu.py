@@ -69,7 +69,8 @@ class TaninmayanSoz(unittest.TestCase):
 
     def test_baska_model_onerilmez(self):
         for d, q in ((SONY, "sony a7 iv"), (SONY, "sony a7 iv takassız"), (SONY, "sony a6700"), (SONY, "sony a6700 body only"),
-                     (SONY, "sony a7cr"), (SONY, "sony a7 v"), (DJI, "dji air 3"), (DJI, "dji air 3 takassız")):
+                     (SONY, "sony a7cr"), (SONY, "sony a7 v"), (DJI, "dji air 3"), (DJI, "dji air 3 takassız"),
+                     (DJI, "dji avata 3")):
             self.assertIsNone(oneri_id(d, q), q)
         self.assertTrue(oneri_id(DJI, "dji mini 3 takassız").endswith("f8311f"))
 

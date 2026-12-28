@@ -578,7 +578,7 @@ SERI_DISI = {"sifir", "temiz", "satilik", "acil", "az", "kullanilmis", "orijinal
 # "DEVİR 15", "pil 92", "%93": sayı bir ölçümün değeridir, model numarası değildir (K-88)
 OLCU_ONCE = re.compile(r"(%|\b(devir\w*|dongu\w*|cycle|pil\w*|batarya\w*|sarj\w*|saglik|sagligi|shutter|deklansor|cekim|"
                        r"taksit|garanti\w*|menzil\w*|hiz|son|km|fiyat|yas))\s*[:=%]?\s*$")
-SURE_SONRA = r"\s*(ay|aylik|gun|gunluk|yil|yillik|hafta|haftalik|saat|saatlik|adet|tane|defa|kez|kere|taksit|devir|dongu)\b"
+SURE_SONRA = r"\s*(ay|aylik|gun|gunluk|yil|yillik|hafta|haftalik|saat|saatlik|adet|tane|defa|kez|kere|taksit|devir|dongu|bataryali|pilli)\b"  # "Avata 2 … (3 bataryalı)" Avata 3 değildir (K-95)
 BIRIM_SONRA = r"\s*(gb|tb|mah|mp|w|watt|v|volt|km|kg|tl|bin|inc|inch|hz|fps|mm|cm)\b"
 
 
@@ -595,6 +595,8 @@ def sayi_model_mi(b: str, w: str, sorgu: str = "", aralik: bool = True, birim: b
             continue
         if re.match(SURE_SONRA, sonra) or (birim and re.match(BIRIM_SONRA + r"|\s*\"", sonra)):
             continue
+        if re.search(r"[(+|/,]\s*$", once) and re.match(r"\s*(batarya|pil|kumanda|lens|objektif|filtre)", sonra):
+            continue  # "Avata 2 Fly More Combo (3 Pil)", "+ 2 batarya": yanında verilenlerin sayısı (K-95)
         # "scooter 5 10 defa binildi", "4-5 yaş", "14 15 günlük": aralığın ilk sayısı ("action 4 2 aylık" değil)
         ar = re.match(r"(\s*-\s*|\s+)(\d{1,3})(?=" + SURE_SONRA + r"|\s*yas\b)", sonra)
         if ar and w.isdigit() and ("-" in ar.group(1) or int(ar.group(2)) == int(w) + 1 or
