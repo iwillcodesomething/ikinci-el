@@ -308,20 +308,25 @@ def _aramayi_kaydet(sorgu: str) -> None:
 
 def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
     from .kaynaklar import _slug
-    adresler = {ad: s.format(q=quote_plus(sorgu), slug=quote(_slug(sorgu.replace("+", " plus "))))
+    from . import istek, kriter
+    urun = istek.urun(sorgu)  # siteye yalnızca ürün adı gider; bütçe fiyat filtresi olur (K-93)
+    adresler = {ad: s.format(q=quote_plus(urun), slug=quote(_slug(urun.replace("+", " plus "))))
                 for ad, s in TARAYICI_SITELERI.items()}
     # Yerel fiyat hafızası yeterliyse aksesuarlar sahibinden'in kendi fiyat filtresiyle baştan dışlanır (K-39)
-    alt = _fiyat_alt_siniri(sorgu) if _AYAR["db"] else None
+    alt = _fiyat_alt_siniri(urun) if _AYAR["db"] else None
     if not alt and _AYAR["db"]:
-        alt = _sifir_alt_siniri(sorgu)
+        alt = _sifir_alt_siniri(urun)
+    olcut = kriter.birlestir(_kriterler(sorgu), istek.ayir(sorgu))
+    ust = kriter.fiyat_ust_siniri(olcut)
+    if olcut.get("butce_min"):
+        alt = max(alt or 0, int(olcut["butce_min"]))
+    if alt and ust and alt >= ust:
+        alt = None  # bütçe öğrenilen alt sınırın altında: alt sınır bütün ilanları gizlerdi
     if alt and "sahibinden" in adresler:
         adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_min=alt)
-    if _AYAR["db"] and "sahibinden" in adresler:
-        from . import kriter
-        ust = kriter.fiyat_ust_siniri(_kriterler(sorgu))
-        if ust:
-            # Bütçe girildiyse daha pahalı sayfalar hiç açılmaz (daha az istek, K-52)
-            adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_max=ust)
+    if ust and "sahibinden" in adresler:
+        # Bütçe girildiyse daha pahalı sayfalar hiç açılmaz (daha az istek, K-52)
+        adresler["sahibinden"] = _url_param(adresler["sahibinden"], price_max=ust)
     return adresler
 
 
@@ -403,7 +408,8 @@ def ayar_kaydet(metin: str) -> str:
 
 
 def _sifir_yolu(sorgu: str) -> str:
-    ad = re.sub(r"[^\w-]+", "-", (sorgu or "").lower()).strip("-") or "bos"
+    from .istek import urun
+    ad = re.sub(r"[^\w-]+", "-", urun(sorgu).lower()).strip("-") or "bos"
     dizin = os.path.join(os.path.dirname(_AYAR["db"]), "sifir")
     os.makedirs(dizin, exist_ok=True)
     return os.path.join(dizin, f"{ad}.json")
@@ -422,7 +428,8 @@ def _sifir_cek(sorgu: str) -> Dict:
         with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
             json.dump(veri, f, ensure_ascii=False)
         return veri
-    if _tur.tur_sorgusu_mu(sorgu) or _tur.marka_sorgusu_mu(sorgu):
+    from .istek import urun
+    if _tur.tur_sorgusu_mu(urun(sorgu)) or _tur.marka_sorgusu_mu(urun(sorgu)):
         # "elektrikli scooter", "dji": model yok, Akakçe'nin ilk sonucu rastgele bir ürün olur (K-54)
         veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
                 "mesaj": "Ürün türü ya da yalnızca marka aramasında sıfır fiyatla karşılaştırma yapılmaz; marka ve "
@@ -1496,9 +1503,15 @@ def _dom_aciklama(html: str) -> str:
 
 
 def _sorgu_url(url: str) -> str:
+    """Sayfa adresindeki arama. Adreste yalnızca ürün adı vardır; kutuya yazılan ("… 50000 tl altı") son aramalardan bulunur,
+    böylece tarama da aynı bütçe ve şehirle değerlendirilir (K-93)."""
     from urllib.parse import parse_qs, urlparse as _up
     q = parse_qs(_up(url).query)
-    return (q.get("query_text") or q.get("q") or [""])[0]
+    aranan = (q.get("query_text") or q.get("q") or [""])[0]
+    if aranan and _AYAR["db"]:
+        a = _tarama_anahtari(aranan)
+        return next((s for s in json.loads(son_aramalar()) if _tarama_anahtari(s) == a), aranan)
+    return aranan
 
 
 def _url_param(url: str, _ezme: bool = True, **degerler) -> str:
@@ -1938,7 +1951,7 @@ def _istatistik_ekle(sorgu, liste: int = 0, detay: int = 0, ilan: int = 0, durma
         return
     veri["son_sorgu"] = sorgu
     eski = _ist_bul(veri["aramalar"], sorgu)
-    sorgu = _ist_anahtari(sorgu)
+    sorgu = _tarama_anahtari(sorgu)
     if eski and eski != sorgu:
         veri["aramalar"][sorgu] = veri["aramalar"].pop(eski)
     a = veri["aramalar"].get(sorgu)
@@ -2001,7 +2014,7 @@ def tarama_sifirla(sorgu: str) -> None:
     if eski and (eski.get("liste_istegi") or eski.get("detay_istegi")):
         # Ara'ya yeniden basmak (ya da son aramalardan seçmek) önceki taramanın sayılarını silmez: dışa aktarım
         # yeni tarama başlayana kadar onları gösterir (K-59)
-        veri.setdefault("onceki", {})[_ist_anahtari(sorgu)] = eski
+        veri.setdefault("onceki", {})[_tarama_anahtari(sorgu)] = eski
     veri["son_sorgu"] = sorgu
     with open(_istatistik_yolu(), "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False)
@@ -2033,12 +2046,18 @@ def _ist_anahtari(sorgu: str) -> str:
     return re.sub(r"\s+", " ", katla(sorgu or "")).strip()
 
 
+def _tarama_anahtari(sorgu: str) -> str:
+    """Tarama sayaçları ürünündür: "a7c 40 bin altı" araması sitede "a7c" olarak taranır (K-93)."""
+    from .istek import urun
+    return _ist_anahtari(urun(sorgu))
+
+
 def _ist_bul(aramalar: Dict, sorgu: str):
     """Anahtar eski sürümlerde yazıldığı gibi ("A7C") de olabilir."""
-    a = _ist_anahtari(sorgu)
+    a = _tarama_anahtari(sorgu)
     if a in aramalar:
         return a
-    return next((k for k in aramalar if _ist_anahtari(k) == a), None)
+    return next((k for k in aramalar if _tarama_anahtari(k) == a), None)
 
 
 def _taramalar(sorgu: str) -> List[Dict]:

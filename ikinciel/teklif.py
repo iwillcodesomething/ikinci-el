@@ -13,12 +13,12 @@ from statistics import median
 from typing import Dict, List, Optional, Tuple
 
 from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
-from . import objektif as obj_mod, ozellik as ozellik_mod
+from . import istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 18  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 19  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -487,7 +487,10 @@ def _serbest_soz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
 
 def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     """Yazılan arama → (durum sözcükleri, ortak biçimdeki arama). "dji pocket 3 kutulu" → (("kutulu",), "dji pocket 3")."""
-    ilk, sade = ozellik_mod.ozellik_ayir(sorgu or "")
+    sorgu = istek_mod.urun(sorgu)
+    sorgu = re.sub(r"(?i)%\s?(\d{2,3})\s+(pil|batarya)\w*|(pil|batarya)\w*\s+%\s?(\d{2,3})",
+                   lambda m: f"pil {m.group(1) or m.group(4)}", sorgu)  # "%100 pil" = "pil 100" (K-93)
+    ilk, sade = ozellik_mod.ozellik_ayir(sorgu)
     s = yazilis.sorgu_ortak(sade)
     sonra, kalan = ozellik_mod.ozellik_ayir(s)  # rakamı sözcükle yazılmış model ("a7 üç kutulu") ancak şimdi tanınır
     if sonra:
@@ -1349,7 +1352,9 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     """Sorguya uyan ilanları puanlar; öneri, en ucuz uygun ilan ve sıralı liste döner.
     kriterler: kişinin isteğe bağlı "Benim için önemli" seçimleri (K-52); boşsa olağan puanlama."""
     from . import kriter as kriter_mod
-    kriterler = kriterler or {}
+    # Aramada yazan bütçe ve şehir, "Benim için önemli" ölçütleri gibi uygulanır; yalnızca bu arama için (K-93)
+    istek = istek_mod.ayir(sorgu)
+    kriterler = kriter_mod.birlestir(kriterler, istek)
     adaylar, elenen = [], []
     # Renk ve aksesuar adı modelin parçası değildir; eleme özgün sorguyla, kategori/kıyas sade sorguyla yapılır (K-88)
     # Yazılış farkları önce ortak biçime gelir: "a7 3", "a7m3", "alpha 7 iii" aynı aramadır (K-89)
@@ -1413,6 +1418,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     # Seri araması ("dji avata"): numarasız modelin hiç ilanı yok ama numaralı modeller (Avata 2, Avata 360) var. Tek
     # genel öneri yapılmaz; marka aramasındaki gibi modele göre liste verilir (K-88)
     marka_modu = tur_mod.marka_sorgusu_mu(sorgu)
+    istek_elenen = 0
+    konum_var = any(i.get("konum") for i in adaylar)
     # "Sony A7C - Smallrig Kafes" 43.000 TL: yanında verilen parça başlıkta geçiyor diye ürün elenmez. Kanıt fiyattır:
     # aynı üründen en az 5 güvenilir ilan varsa ve fiyat onların ortancasına yakınsa ilan ürünün kendisidir (K-92)
     guvenilir = [i["fiyat"] for i in adaylar if not i["model_belirsiz"]]
@@ -1665,8 +1672,11 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                                          "supheli": supheli.seviye(sup_skor), "hafiza_gb": i.get("hafiza_gb")},
                                         i, kriterler)
             if neden_k:
+                istek_elenen += bool(re.match(r"Kriteriniz: (?:bütçe|en az [\d.]+ TL|şehir)", neden_k))
                 ele(i, neden_k)
                 continue
+        if istek.sehir and not i.get("konum"):
+            maddeler.append({"puan": 0, "metin": f"Konum yazmıyor; {istek.sehir} şehrinde olduğu doğrulanmadı", "tur": "bilgi"})
         ilan_ozellik = ozellik_mod.ilan_ozellikleri(i, ozellikler) if ozellikler else []
         toplam = max(0, min(100, TABAN + sum(m["puan"] for m in maddeler)))
         hasarli = any(m["tur"] == "hasar" for m in maddeler)
@@ -1691,6 +1701,9 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     # Teklif aralığı (V2, K-62): puanı değiştirmez; kartta "Önerilen teklif" olarak görünür
     pazarlik.hepsine_uygula(kartlar, {i["id"]: i for i in ilanlar}, _katla)
     uygunlar = [k for k in kartlar if k["uygun"]]
+    if istek.sehir and konum_var:
+        # Taramada konum okunuyorsa konumu yazmayan ilan (ör. internet mağazası) aranan şehirde diye önerilmez (K-93)
+        uygunlar = [k for k in uygunlar if k["konum"]]
     tekler = [k for k in uygunlar if k["grup"] == "tek"]
     set_adaylari = [k for k in uygunlar if k["grup"] == "kit"]
     havuz = tekler or uygunlar
@@ -1771,6 +1784,12 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         kartlar[0] = oneri
     temiz = [k for k in (tekler or uygunlar) if not k["hasarli"] and k["supheli"] == "düşük"]
     en_ucuz = min(temiz, key=lambda k: k["fiyat"]) if temiz else None
+    istek_ozeti = None
+    if istek.en_cok or istek.en_az or istek.sehir:
+        istek_ozeti = {"sehir": istek.sehir, "yazilan": kriter_mod.ozet({a: v for a, v in kriter_mod.birlestir({}, istek).items()}, kat),
+                       "elenen": istek_elenen,
+                       "oneri_yok": not oneri and not marka_modu,
+                       "konum_belirsiz": bool(istek.sehir and oneri and not oneri["konum"])}
     kaynaklar: Dict[str, int] = {}
     for k in kartlar:
         kaynaklar[k["kaynak"]] = kaynaklar.get(k["kaynak"], 0) + 1
@@ -1779,6 +1798,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         "ozellik": list(ozellikler),  # aramada yazan durum sözcükleri (K-90)
         "ozellik_yok": [o for o in ozellikler if oneri and o not in oneri["ozellikler"]],
         "hafiza_yok": hafiza_yok,
+        # Aramada yazan bütçe/şehir (K-93): ne anlaşıldı, uyan öneri yoksa kaç ilan bu yüzden elendi, konum doğrulanamadı mı
+        "istek": istek_ozeti,
         "renk": sorted(renkler),  # aramada yazan renk aileleri; boşsa renk aranmadı (K-88)
         "kategori": kat,
         "kategori_adi": kat_mod.KATEGORI_ADI[kat],

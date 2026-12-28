@@ -16,6 +16,7 @@ import re
 from functools import lru_cache
 from typing import Optional
 
+from . import istek
 from .normalize import MARKALAR as _TELEFON_MARKALARI
 from .normalize import katla, surum_adlari
 
@@ -276,7 +277,7 @@ def _marka_basa(s: str) -> str:
 @lru_cache(maxsize=2_000)
 def sorgu_ortak(sorgu: str) -> str:
     """Aramanın eşleştirmede kullanılan ortak biçimi. Değiştirecek bir şey yoksa metin olduğu gibi döner."""
-    ham = sorgu or ""
+    ham = istek.urun(sorgu)  # bütçe, şehir ve "almak istiyorum" gibi sözler ürün adı değildir (K-93)
     s = re.sub(r"\s+", " ", katla(ham)).strip()
     if not s:
         return ham

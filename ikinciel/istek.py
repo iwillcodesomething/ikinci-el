@@ -1,0 +1,148 @@
+"""Arama kutusuna ürün adıyla birlikte yazılan istek: bütçe, şehir ve sohbet sözleri (K-93).
+
+"iphone 17 pro max 50.000 tl altı izmir" → aranan ürün "iphone 17 pro max", bütçe en çok 50.000 TL, şehir İzmir.
+Bütçe ve şehir model adında aranmaz; "Benim için önemli" ölçütleri gibi uygulanır ve yalnızca o arama için geçerlidir,
+kayıtlı seçimler değişmez. Bütçe sayılması için sayının yanında "tl/bin" gibi bir para sözü ya da "altı, en fazla" gibi bir
+sınır sözü gerekir; "a7 iii", "512", "28-70", "2024 model", "10 bin shutter" bütçe değildir.
+"""
+
+import re
+from functools import lru_cache
+from typing import List, NamedTuple, Optional, Tuple
+
+_HARF = str.maketrans("çğıöşüâîûÇĞİIÖŞÜÂÎÛ’‘`´", "cgiosuaiucgiiosuaiu''''")
+
+
+class Istek(NamedTuple):
+    urun: str                   # aramanın kalan, ürünü anlatan bölümü (yazıldığı gibi)
+    en_cok: Optional[int]
+    en_az: Optional[int]
+    sehir: Optional[str]
+
+
+def _duz(s: str) -> str:
+    """Uzunluğu değişmeden katlar; bulunan yerler yazılan metinden kesilebilir."""
+    return "".join(c.lower() if len(c.lower()) == 1 else c for c in s.translate(_HARF))
+
+
+# ---------------- bütçe ----------------
+_EK = r"(?:'?(?:n?[iu]n|y?[iua]|y?e|d[ae]n?|t[ae]n?|n?[ae]|lik|luk))?"
+_RAKAM = r"(\d{1,3}(?:[. ]\d{3})+(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))(?:'(?:y?[ae]|n?[iu]n|d[ae]n?))?"
+_SAYI = r"(?<![a-z0-9.,/-])" + _RAKAM
+_KAT = r"(?:\s*(bin|k|milyon|mn)" + _EK + r")?"
+_PARA = r"(?:\s*(tl|₺|lira|try)" + _EK + r")?"
+# Paranın değil başka bir ölçünün sınırı: "10 bin shutter altı", "en fazla 5000 km", "20 bin mah"
+_OLCU = (r"(?!\s*(?:km|kilometre|mah|gb|tb|mm|mp|inc|shutter|shuter|deklansor|cekim|kare|watt?|w|volt|v|devir|dongu|m?hz|rpm|adet|ay|yil|gun|model|"
+         r"btu|kg|litre|saat|cc|hp|dpi|pil)(?![a-z]))")
+_TUTAR = _SAYI + _KAT + _PARA + r"(?![a-z0-9])" + _OLCU
+# "17 pro max 50 bin": "max" modelin adıdır
+_ONCE_COK = r"(?:en (?:fazla|cok|yuksek)|(?<!pro )(?<!promax )(?:maks|max)(?:imum)?|azami|ust (?:sinir|limit)i?|butce(?:m|si)?(?: en (?:fazla|cok))?)\s*:?\s*"
+_ONCE_AZ = r"(?:en (?:az|dusuk)|min(?:imum)?|asgari|alt (?:sinir|limit)i?)\s*:?\s*"
+_SONRA_COK = (r"\s*(?:(?:ve |ya da |veya )?alt[iı](?:nda(?:ki)?|na)?|(?:ve )?asagisi?|(?:kadar|civari(?:nda)?|gecmesin|gecmeyen|asmasin|asmayan)|"
+              r"(?:daha )?(?:ucuz|dusuk|asagi|az)|(?:maks|max)(?:imum)?|en (?:fazla|cok)|butce(?:m|li|yle|si|mle)?(?: var)?)(?![a-z])")
+_SONRA_AZ = r"\s*(?:(?:ve |ya da |veya )?(?:ustu(?:nde(?:ki)?|ne)?|uzeri(?:nde)?|yukari(?:si)?)|(?:daha )?(?:pahali|yuksek))(?![a-z])"
+_ARALIK = re.compile(_SAYI + _KAT + _PARA + r"(\s*(?:-|–|ile|ila|ve)\s*|\s+)" + _RAKAM + _KAT + _PARA + r"(?![a-z0-9])" + _OLCU +
+                     r"(\s*(?:arasi(?:nda(?:ki)?)?|araligi(?:nda)?))?(?![a-z])")
+_COK = [re.compile(r"(?<![a-z0-9])" + _ONCE_COK + _TUTAR + "(?:" + _SONRA_COK + ")?"), re.compile(_TUTAR + _SONRA_COK)]
+_AZ = [re.compile(r"(?<![a-z0-9])" + _ONCE_AZ + _TUTAR + "(?:" + _SONRA_AZ + ")?"), re.compile(_TUTAR + _SONRA_AZ)]
+_YALIN = re.compile(_TUTAR)  # "sony a7c 40000 tl": sınır sözü yok ama para sözü var, harcanabilecek tutardır
+EN_AZ_SAYI = 1000  # para sözü yazılmadan bundan küçük sayı bütçe sayılmaz ("en fazla 45", "16 altı")
+
+
+def _tutar(sayi: str, kat: Optional[str], para: Optional[str]) -> Optional[int]:
+    if re.fullmatch(r"\d{1,3}(?:[. ]\d{3})+", sayi):
+        n = float(re.sub(r"[. ]", "", sayi))
+    else:
+        n = float(sayi.replace(",", "."))
+    n *= {"bin": 1_000, "k": 1_000, "milyon": 1_000_000, "mn": 1_000_000}.get(kat or "", 1)
+    if not kat and not para and (n < EN_AZ_SAYI or 1990 <= n <= 2040):
+        return None  # model numarası ya da yıl olabilir
+    return int(n) if 100 <= n < 100_000_000 else None
+
+
+def _kes(ham: str, bas: int, son: int) -> str:
+    return re.sub(r"\s+", " ", f"{ham[:bas]} {ham[son:]}").strip()
+
+
+def _butce_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
+    cok = az = None
+    m = _ARALIK.search(_duz(ham))
+    while m:
+        s1, k1, p1, ayrac, s2, k2, p2, arasi = m.groups()
+        # "28-70", "rtx 4070 20.000 tl": yan yana iki sayı tek başına fiyat aralığı değildir
+        if (arasi or k2 or p2) and (ayrac.strip() or k1 or p1):
+            a, b = _tutar(s1, k1 or k2, p1 or p2), _tutar(s2, k2, p2)
+            if a and b and a < b:
+                return _kes(ham, *m.span()), b, a
+        m = _ARALIK.search(_duz(ham), m.start() + len(s1))  # "ipad air 5 10-15 bin": aralık ikinci sayıdan başlayabilir
+    for desenler, ust in ((_COK, True), (_AZ, False)):
+        for d in desenler:
+            for m in d.finditer(_duz(ham)):
+                n = _tutar(*m.groups()[:3])
+                if n:
+                    ham = _kes(ham, *m.span())
+                    cok, az = (n, az) if ust else (cok, n)
+                    break
+            if (cok if ust else az):
+                break
+    if not cok and not az:
+        for m in _YALIN.finditer(_duz(ham)):
+            if m.group(3) or m.group(2) == "bin":
+                n = _tutar(*m.groups()[:3])
+                if n:
+                    return _kes(ham, *m.span()), n, None
+    return ham, cok, az
+
+
+# ---------------- şehir ----------------
+SEHIRLER = ("Adana Adıyaman Afyonkarahisar Ağrı Aksaray Amasya Ankara Antalya Ardahan Artvin Aydın Balıkesir Bartın Batman Bayburt Bilecik "
+            "Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan Erzurum Eskişehir "
+            "Gaziantep Giresun Gümüşhane Hakkari Hatay Iğdır Isparta İstanbul İzmir Kahramanmaraş Karabük Karaman Kars Kastamonu Kayseri "
+            "Kilis Kırıkkale Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Mardin Mersin Muğla Muş Nevşehir Niğde Ordu Osmaniye "
+            "Rize Sakarya Samsun Siirt Sinop Sivas Şanlıurfa Şırnak Tekirdağ Tokat Trabzon Tunceli Uşak Van Yalova Yozgat Zonguldak").split()
+_SEHIR = {_duz(s): s for s in SEHIRLER}
+_SEHIR.update({"afyon": "Afyonkarahisar", "antep": "Gaziantep", "maras": "Kahramanmaraş", "urfa": "Şanlıurfa", "izmit": "Kocaeli", "adapazari": "Sakarya"})
+_ORTAK_AD = {"van", "ordu", "batman", "mus", "agri", "usak", "kars", "aydin", "tokat"}  # başka anlamı da olan adlar: yalnızca ekle ("van'da")
+_S_EK = r"(?:'?(?:d[ae]n?(?:ki)?|t[ae]n?(?:ki)?)|(?: ili| sehri)?(?: ic(?:i|inde)))"
+_SEHIR_DESEN = re.compile(r"(?<![a-z0-9'])(" + "|".join(sorted(_SEHIR, key=len, reverse=True)) + rf")({_S_EK})?(?![a-z0-9'])")
+
+
+def _sehir_ayir(ham: str) -> Tuple[str, Optional[str]]:
+    bulunan: List[str] = []
+    while True:
+        m = next((m for m in _SEHIR_DESEN.finditer(_duz(ham)) if m.group(2) or m.group(1) not in _ORTAK_AD), None)
+        if not m or not _kes(ham, *m.span()):
+            return ham, ", ".join(bulunan) or None
+        ham = _kes(ham, *m.span())
+        if _SEHIR[m.group(1)] not in bulunan:
+            bulunan.append(_SEHIR[m.group(1)])
+
+
+# ---------------- sohbet sözleri ----------------
+_SOHBET = re.compile(
+    r"(?<![a-z0-9'])(?:(?:satin )?alma(?:k|yi)?(?: (?:istiyorum|isterim|istiyom|dusunuyorum|planliyorum|lazim))|(?:satin )?al(?:acagim|icam|acam)|"
+    r"ariyorum|ariyom|bakiyorum|istiyorum|lazim|gerekiyor|var mi(?:dir)?|bul(?:ur musun)?|"
+    r"oner(?:ir misin|isi)?|goster(?:ir misin)?|(?:fiyat(?:i|lari|lar)? )?ne kadar|kac (?:para|tl|lira)|sahibinden(?:\.com|\.com'?da)?|letgo(?:'?da)?|"
+    r"butce(?:m|si)?(?: var)?|civarinda|lutfen|bana|en iyi)(?![a-z0-9'])")
+
+
+@lru_cache(maxsize=2_000)
+def ayir(sorgu: str) -> Istek:
+    """Aramayı ürün, bütçe ve şehre ayırır. Ayrılacak bir şey yoksa ya da ürün kalmıyorsa arama olduğu gibi döner."""
+    ham = re.sub(r"\s+", " ", sorgu or "").strip()
+    kalan, cok, az = _butce_ayir(ham)
+    kalan, sehir = _sehir_ayir(kalan)
+    d = re.sub(r"\s+", " ", _duz(kalan))
+    m = _SOHBET.search(d)
+    while m:
+        kalan = _kes(kalan, *m.span())
+        m = _SOHBET.search(_duz(kalan))
+    kalan = re.sub(r"^[\s,;:.–-]+|[\s,;:–?!.-]+$", "", kalan)
+    if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
+        return Istek(sorgu or "", None, None, None)
+    return Istek(kalan, cok, az, sehir)
+
+
+def urun(sorgu: str) -> str:
+    """Siteye ve eşleştirmeye giden metin: bütçe, şehir ve sohbet sözleri olmadan aranan ürün."""
+    return ayir(sorgu).urun
