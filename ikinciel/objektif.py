@@ -21,6 +21,11 @@ _DIYAFRAM = re.compile(r"^\s*(?:\w+\s+){0,3}?(?:[ft]?\s*[/.]?\s*([1-9][.,]\d)|[f
 _EK = r"(?:lens(?:li|i|le)?|objektif(?:li)?|af|fe|oss|gm|g|art|dg|dn|di|iii|ii|g2|rf|ef|ef-?s|e|z|nikkor|usm|pz|vxd|rxd|stm|macro|makro|kit|set|seti|ve|ile|\+)"
 
 
+# Odak ve üretici yazmadan "yanında objektifi olsun" demenin yolları: "lensli", "objektifli", "lens dahil", "kitli lens", "kit lensiyle" (K-94)
+_LENS_SOZU = (r"(?:\+|ve|ile)?\s*(kit(?:li)?(?: (?:lens|objektif)(?:li|i|iyle)?)?|(?:lens|objektif)(?:li|iyle|le)?)"
+              r"(?:\s+(?:set[i]?|dahil|ile|ile birlikte|birlikte|olan|olsun|kit))?")
+
+
 class Objektif(NamedTuple):
     uretici: Optional[str]
     odak: Optional[str]      # "35" ya da "24-70"
@@ -97,7 +102,7 @@ def objektif_ayir(sorgu: str) -> Tuple[Optional[Objektif], str]:
     elif ur:
         ob = Objektif(ur.group(1), None, None, None)
     else:
-        m = re.fullmatch(r"(?:\+|ve|ile)?\s*(kit(?: lens(?:li)?)?|lensli|lens)(?:\s+set[i]?)?", kalan)
+        m = re.fullmatch(_LENS_SOZU, kalan)
         return (Objektif(None, None, None, "kit" if "kit" in m.group(1) else "lensli"), s[bas:g.end()].strip()) if m else (None, sorgu)
     # Kalan sözler yalnızca objektifi anlatmalı; tanınmayan söz varsa ("a7 iii sigma 24-70 lens hood") eski yol
     artik = _ODAK.sub(" ", kalan)

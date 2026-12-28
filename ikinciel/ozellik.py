@@ -95,7 +95,8 @@ def ozellik_ayir(sorgu: str) -> Tuple[Tuple[str, ...], str]:
             kalan = re.sub(r"\s+", " ", kalan[:m.start()] + " " + kalan[m.end():]).strip(" -,/")
     # Belirli bir ürün kalmalı: model kodu ("a7 iii") ya da marka + seri adı ("volta vsm"); "garantili volta" marka aramasıdır
     if not adlar or not (model_kodu_var(_k(kalan)) or
-                         (marka(_k(kalan)) and not marka_sorgusu_mu(kalan) and not tur_sorgusu_mu(kalan))):
+                         (marka(_k(kalan)) and not marka_sorgusu_mu(kalan) and not tur_sorgusu_mu(kalan)) or
+                         (adlar == ["kumandalı"] and tur_sorgusu_mu(kalan))):  # "kumandalı drone" (K-94)
         return (), sorgu
     return tuple(adlar), kalan
 

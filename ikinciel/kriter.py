@@ -149,6 +149,8 @@ def ozet(kriterler: Dict, kat: str) -> List[str]:
             out.append(f"{t['ad']}: {v}")
     if kriterler.get("butce_min"):  # yalnızca aramada yazılır, panelde yoktur (K-93)
         out.append(f"Fiyat en az: {int(kriterler['butce_min']):,} TL".replace(",", "."))
+    if kriterler.get("garanti_min"):  # yalnızca aramada yazılır (K-94)
+        out.append(f"Garanti süresi en az: {sure_adi(kriterler['garanti_min'])}")
     return out
 
 
@@ -162,7 +164,30 @@ def birlestir(kriterler: Optional[Dict], istek) -> Dict:
         k["butce_min"] = istek.en_az
     if istek.sehir:
         k["sehir"] = istek.sehir
+    if istek.shutter:
+        k["shutter_max"] = min(istek.shutter, k["shutter_max"]) if k.get("shutter_max") else istek.shutter
+    if istek.pil:
+        k["pil_min"] = max(istek.pil, k.get("pil_min") or 0)
+    if istek.garanti:
+        k["garanti_min"] = istek.garanti
     return k
+
+
+def sure_adi(ay: int) -> str:
+    return f"{int(ay) // 12} yıl" if ay % 12 == 0 else f"{int(ay)} ay"
+
+
+def belirsizler(maddeler, istek) -> List[str]:
+    """Aramada yazılan ölçütlerden bu ilanda hiç yazmayanlar (K-94). Panelden seçilen ölçütte bilinmeyen ilan kalır ve
+    önerilebilir; aramada açıkça istenen ölçütte bilinmeyen uyuyor sayılmaz, listede kalır ama önerilmez."""
+    out = []
+    if istek.shutter and _shutter(maddeler) is None:
+        out.append("deklanşör sayısı")
+    if istek.garanti and _garanti_ay(maddeler) is None:
+        out.append("garanti süresi")
+    if istek.pil and _pil(maddeler) is None:
+        out.append("pil sağlığı")
+    return out
 
 
 # ---------------- uygulama ----------------
@@ -176,6 +201,21 @@ def _pil(maddeler) -> Optional[int]:
         if x:
             return int(x.group(1))
     return None
+
+
+def _garanti_ay(maddeler) -> Optional[int]:
+    """Yazan garanti süresi (ay); "Garantisi yok" 0, süre yazmıyorsa None."""
+    for m in maddeler:
+        x = re.match(r"Garantisi var \((\d+) (ay|yıl)\)", m["metin"])
+        if x:
+            return int(x.group(1)) * (12 if x.group(2) == "yıl" else 1)
+        if m["metin"].startswith("Garantisi yok"):
+            return 0
+    return None
+
+
+def _shutter(maddeler) -> Optional[int]:
+    return _sayi_madde(maddeler, r"Shutter sayısı \w+ \(([\d.]+)")
 
 
 def _sayi_madde(maddeler, desen) -> Optional[int]:
@@ -221,9 +261,12 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
     p = _pil(kart["maddeler"])
     if kriterler.get("pil_min") and p is not None and p < kriterler["pil_min"]:
         return f"Kriteriniz: pil sağlığı en az %{int(kriterler['pil_min'])}"
-    s = _sayi_madde(kart["maddeler"], r"Shutter sayısı \w+ \(([\d.]+)")
+    s = _shutter(kart["maddeler"])
     if kriterler.get("shutter_max") and s is not None and s > kriterler["shutter_max"]:
         return f"Kriteriniz: deklanşör en çok {int(kriterler['shutter_max']):,}".replace(",", ".")
+    g = _garanti_ay(kart["maddeler"])
+    if kriterler.get("garanti_min") and g is not None and g < kriterler["garanti_min"]:
+        return f"Kriteriniz: garanti en az {sure_adi(kriterler['garanti_min'])}"
     d = _sayi_madde(kart["maddeler"], r"Pil şarj döngüsü (\d+)")
     if kriterler.get("dongu_max") and d is not None and d > kriterler["dongu_max"]:
         return f"Kriteriniz: pil döngüsü en çok {int(kriterler['dongu_max'])}"

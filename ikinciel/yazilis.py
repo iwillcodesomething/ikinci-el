@@ -31,7 +31,7 @@ _OKUNUS = [
     (r"semsung|samsun(?=\s+(?:galaxy|[saz]\d))", "samsung"), (r"huavei|huwei|hauwei", "huawei"),
     (r"play\s?station\s*(?=[345]\b)|ps\s+(?=[345]\b)|pleysteysin\s*(?=[345]\b)", "ps"), (r"go\s+pro(?=\s*(?:hero|\d|max))", "gopro"),
     (r"insta\s+360", "insta360"), (r"air\s+pods?|erpods", "airpods"), (r"mac\s+book|makbuk", "macbook"),
-    (r"electric(?=\s+scooter)", "elektrikli"), (r"dgi|djı|d\.?j\.?i\.?(?=\s)", "dji"), (r"mavik", "mavic"), (r"fantom(?=\s*\d)", "phantom"), (r"soni(?=\s+(?:a?\d|a[179]|alpha|alfa))", "sony"),
+    (r"electric(?=\s+scooter)", "elektrikli"), (r"dgi|djı|d\.?j\.?i\.?(?=\s)", "dji"), (r"mavik", "mavic"), (r"dron", "drone"), (r"fantom(?=\s*\d)", "phantom"), (r"soni(?=\s+(?:a?\d|a[179]|alpha|alfa))", "sony"),
     (r"aksiyon(?=\s*[3-9]\b)", "action"), (r"osma(?=\s+(?:action|pocket|poket|mobile|\d))", "osmo"), (r"po[ck]et(?=\s*\d)", "pocket"),
 ]
 _OKUNUS = [(re.compile(rf"(?<![a-z0-9])(?:{d})" + ("" if d.endswith(")") else r"(?![a-z])")), y) for d, y in _OKUNUS]

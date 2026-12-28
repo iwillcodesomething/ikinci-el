@@ -127,10 +127,15 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
 
     ist_ = s.get("istek") or {}
     if ist_.get("oneri_yok") and (ist_["elenen"] or s.get("liste")):
-        ekle("bilgi", f"Aramada yazdığınız ölçüte ({' · '.join(ist_['yazilan'])}) uyan öneri yok; {ist_['elenen']} ilan bu yüzden elendi.",
-             "Bütçeyi ya da şehri değiştirin veya yazmadan arayın.", "istek_yok")
+        ekle("bilgi", f"Aramada yazdığınız ölçüte ({' · '.join(ist_['yazilan'])}) uyan öneri yok; {ist_['elenen']} ilan bu yüzden elendi." +
+             (f" {ist_['belirsiz']} ilanda aradığınız bilgi ({', '.join(ist_['belirsiz_ad'])}) yazmıyor; uyduğu doğrulanmadığı için önerilmedi."
+              if ist_.get("belirsiz") else ""),
+             "Ölçütü değiştirin veya yazmadan arayın.", "istek_yok")
         if not s.get("liste"):
             return d
+    elif ist_.get("belirsiz") and s.get("oneri"):
+        ekle("bilgi", f"{ist_['belirsiz']} ilanda aradığınız bilgi ({', '.join(ist_['belirsiz_ad'])}) yazmıyor; uyduğu doğrulanmadığı "
+             "için önerilmedi, listede duruyor.", None, "olcut_belirsiz")
     if ist_.get("konum_belirsiz"):
         ekle("uyari", f"Önerilen ilanın konumu okunamadı; aradığınız şehirde ({ist_['sehir']}) olduğu doğrulanmadı.",
              "Elden teslim için ilanı açıp konumuna bakın.", "konum_belirsiz")

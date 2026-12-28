@@ -89,14 +89,29 @@ class IlanTablosuSeti(unittest.TestCase):
 
 class ButceVeSehirSeti(unittest.TestCase):
     def test_onuncu_set(self):
-        # Bütçe, şehir, sohbet sözü; 2.7.2: 15/51, ilk ölçüm 50/51. "10 bin shutter altı" bütçe değildir ve bu turda desteklenmedi (K-93)
+        # Bütçe, şehir, sohbet sözü; 2.7.2: 15/51, ilk ölçüm 50/51 (K-93). "%95 pil"in cevabı K-94'te değişti: pil yüzdesi artık en az
+        # değerdir, %96 yazan 51.000 TL'lik ilan uyar (eskiden yalnızca "95" yazan ilan aranıyordu)
         r = dogruluk.olc("dogruluk_onuncu.json")
-        self.assertEqual([x["sorgu"] for x in r["sonuclar"] if not x["dogru"]], ["sony a7 iii 10 bin shutter altı"])
+        self.assertEqual([x["sorgu"] for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 51)
 
     def test_on_birinci_set(self):
         # Motor 19 dondurulduktan sonra yazılan başka yazılışlar; ilk ölçüm 26/28 (2.7.2: 7/28) (K-93)
         r = dogruluk.olc("dogruluk_on_birinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 28)
+
+
+class DurumOlcutuSeti(unittest.TestCase):
+    def test_on_ikinci_set(self):
+        # Bildirilen deklanşör, garanti süresi, pil, "lensli" ve "drone" aramaları; önceki ana dal (motor 19): 4/33 (K-94)
+        r = dogruluk.olc("dogruluk_on_ikinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 33)
+
+    def test_on_ucuncu_set(self):
+        # Motor 20 dondurulduktan sonra yazılan başka yazılışlar; ilk ölçüm 25/28 (motor 19: 7/28, 2.7.2: 3/28) (K-94)
+        r = dogruluk.olc("dogruluk_on_ucuncu.json")
         self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 28)
 

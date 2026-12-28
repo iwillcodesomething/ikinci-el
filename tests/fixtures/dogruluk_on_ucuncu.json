@@ -1,0 +1,33 @@
+{
+ "aciklama": "On üçüncü tur (2026-12-28): deklanşör, garanti süresi, pil, objektif ve drone aramalarının başka yazılışları. Motor 20 dondurulup commit'lendikten sonra, motor bu aramalarda çalıştırılmadan ham ilan metinlerinden yazıldı (K-94).",
+ "vakalar": [
+  {"dosya": "sony_yedek_8.json", "sorgu": "a7c 25 bin shutter altı", "kabul": ["cfaa7b", "b529bb", "df34ba", "fcef9a"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 5000 shutterın altında", "kabul": ["07a1c0", "fcef9a"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c shutter max 15000 45 bin tl altı", "kabul": ["cfaa7b", "b529bb"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 40 bin tl'ye kadar 1 yıl garantili", "kabul": ["ad4c04"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 3 ay garantili", "kabul": ["b529bb", "ad4c04", "ce30f9"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c kutulu 20 bin shutter altı", "kabul": ["cfaa7b", "b529bb", "fcef9a", "ad4c04", "07a1c0"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony alpha 7 iii 8 bin çekim altı", "kabul": ["e945ec", "1d9720"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "a7m3 maksimum 15 bin deklanşör", "kabul": ["e945ec", "1d9720", "5cd71b"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a73 shutter 3000 altı", "kabul": ["71c7e1", "42d96a", "e04d81", "27a5b7"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 25k shutterdan az", "kabul": ["e945ec", "1d9720", "dea621", "49e540", "5cd71b", "c3a555"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 30 bin tl altı 20 bin shutter altı", "yok": true, "uyari": "deklansor"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 1 sene garantili 50 bin altı", "kabul": ["100fc3", "8fb069", "ad9342", "71c7e1"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 6 ay garantili 10 bin shutter altı", "kabul": ["d6bd4a", "82dd02", "71c7e1"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 3 yıl garantili", "yok": true, "uyari": "garanti"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max pil 97 ve üstü", "kabul": ["976263", "0c3a8a", "7af66b", "220808", "3e4446", "f525f9", "1ad3b9", "07c1bd", "95de60", "000ff3", "e79809", "ff86c0", "78b0da", "590520", "8009fc", "9e96fe", "7d5756", "f6f27d", "7b0dd1", "80b074", "fa184f", "f3fb1f", "0156a0", "c8655b", "ca2b48ef74"]},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max batarya sağlığı en az 90", "kabul": ["976263", "0c3a8a", "7af66b", "220808", "3e4446", "f525f9", "1ad3b9", "07c1bd", "95de60", "000ff3", "e79809", "ff86c0", "78b0da", "590520", "8009fc", "9e96fe", "7d5756", "f6f27d", "7b0dd1", "80b074", "fa184f", "f3fb1f", "0156a0", "c8655b", "7de1ef7abb", "396c2d", "0169d2", "cf032a", "d18c81", "48c476", "5bff73", "867fe0"]},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max pil 100 56 bin altı", "kabul": ["976263", "0c3a8a"]},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max yüzde 99 pil", "kabul": ["976263", "0c3a8a", "7af66b", "220808", "3e4446", "f525f9", "1ad3b9", "07c1bd", "95de60", "000ff3", "e79809", "ff86c0", "78b0da", "590520", "8009fc", "9e96fe", "7d5756", "f6f27d", "7b0dd1", "80b074", "fa184f", "f3fb1f", "0156a0"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii lens ile birlikte", "model": "(?=.*(a ?-?7 ?-?(iii|3|m3|mark 3)|a73|7iii))(?=.*(\\d{2,3} ?mm|lens|\\d{2,3} ?[-/] ?\\d{2,3}|\\d\\d \\d\\d))", "fiyat_min": 30000, "fiyat_max": 62000},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c lensli", "kabul": ["40f645", "7f029f", "8e59f8", "5d0d2e", "3a0477", "f71555"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c objektif dahil", "kabul": ["40f645", "7f029f", "8e59f8", "5d0d2e", "3a0477", "f71555"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii tamron lensli", "kabul": ["8c358b", "758cd0", "1ef494", "4f9672", "d5603c", "4950d3", "55f8de"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji dron 25 bin altı", "model": "neo|mini|flip|avata|mavic|air ?\\d|lito|phantom|inspire", "degil": ["osmo", "pocket", "goggles", "gozlu", "rc 2 neo", "orijinal batarya", "neo 2 batarya", "plus batarya", "pervane", "alici", "gimbal", "kiral"], "fiyat_max": 25000},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "sıfır drone", "model": "neo|mini|flip|avata|mavic|air ?\\d|lito|phantom|inspire", "degil": ["osmo", "pocket", "goggles", "gozlu", "rc 2 neo", "orijinal batarya", "neo 2 batarya", "plus batarya", "pervane", "alici", "gimbal", "kiral"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo 2 drone", "kabul": ["bb1005", "2a8f93", "d6e593", "648d5c"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "kumandalı drone", "model": "neo|mini|flip|avata|mavic|air ?\\d|lito|phantom|inspire", "degil": ["osmo", "pocket", "goggles", "gozlu", "rc 2 neo", "orijinal batarya", "neo 2 batarya", "plus batarya", "pervane"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 40 bin altı", "kabul": ["b529bb", "cfaa7b"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii body 45k altı", "kabul": ["e945ec", "1d9720", "dea621", "100fc3"]}
+ ]
+}

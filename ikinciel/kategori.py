@@ -39,7 +39,7 @@ SAAT = re.compile(r"\b(watch|saat|band|fit ?\d|gear s\d)\b")
 KONSOL = re.compile(r"\b(ps[345]|playstation|xbox|nintendo|switch|steam ?deck|rog ally|legion go|"
                     r"(oyun |el )konsol\w*|konsol(u|lar\w*)?(?!\s*masa))\b")
 FOTOGRAF = re.compile(
-    r"\b(fotograf makinesi|kamera|camera|dslr|aynasiz|mirrorless|gopro|insta ?360|dji|osmo|pocket \d|"
+    r"\b(fotograf makinesi|kamera|camera|dslr|aynasiz|mirrorless|gopro|insta ?360|dji(?! drone$)|osmo|pocket \d|"
     r"eos|alpha|lumix|fujifilm|fuji|nikon|canon|olympus|om-?\d|pentax|leica|hasselblad|ricoh|"
     r"a7\w*|a6\d{3}|a9\w*|a1\b|zv-?\w+|rx\d+\w*|fx\d+|x-?t\d+|x-?s\d+|x-?h\d|x-?e\d|x100\w*|gfx|"
     r"r\d{1,2}\b|r\d{2,3}\b|\d{2,4}d\b|z ?\d{1,2}\b|z\d{2}\b|d\d{3,4}\b|gh\d|g\d{2,3}\b|s5\w*|fz\d+)\b")

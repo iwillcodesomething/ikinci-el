@@ -66,7 +66,7 @@
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
    "sorgu": "iphone 17 pro max %95 pil",
-   "model": "95"
+   "kabul": ["7de1ef7abb"]
   },
   {
    "dosya": "iphone17promax_disa_aktarim_2.json",
