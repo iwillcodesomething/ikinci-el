@@ -353,4 +353,5 @@ def karsilastir(ikinci_el: Dict, urunler: List[Dict], sorgu: str, ayar: Optional
 
 
 def akakce_arama_url(sorgu: str) -> str:
-    return AKAKCE_ARAMA.format(q=quote_plus(sorgu))
+    from .istek import urun
+    return AKAKCE_ARAMA.format(q=quote_plus(urun(sorgu)))

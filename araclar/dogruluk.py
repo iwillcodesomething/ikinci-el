@@ -40,7 +40,8 @@ def olc(set_dosyasi: str = "dogruluk.json") -> dict:
                 db.kapat()
             uygulama.baslat(d)
             yuklu = v["dosya"]
-        s = json.loads(uygulama.sonuc(v["sorgu"]))["sonuc"]
+        paket = json.loads(uygulama.sonuc(v["sorgu"]))
+        s = paket["sonuc"]
         o = s.get("oneri") or {}
         hatalar = []
         if v.get("yok"):
@@ -66,6 +67,8 @@ def olc(set_dosyasi: str = "dogruluk.json") -> dict:
                 hatalar.append("fiyat çok düşük")
             if v.get("fiyat_max") and o["fiyat"] > v["fiyat_max"]:
                 hatalar.append("fiyat yüksek")
+        if v.get("uyari") and v["uyari"] not in " ".join(teklif._katla(m["metin"]) for m in paket.get("denetim") or []):
+            hatalar.append(f"uyarı yok ({v['uyari']})")
         sonuclar.append({"dosya": v["dosya"], "sorgu": v["sorgu"], "dogru": not hatalar, "hatalar": hatalar,
                          "oneri": (o.get("baslik"), o.get("fiyat")) if o else None})
     dogru = sum(1 for x in sonuclar if x["dogru"])

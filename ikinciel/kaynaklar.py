@@ -5,6 +5,8 @@ from typing import Optional
 import re
 from urllib.parse import quote, quote_plus, urlparse
 
+from . import istek
+
 OTOMATIK = "otomatik"
 KULLANICI = "yalnizca_kullanici_girdisi"
 
@@ -21,6 +23,7 @@ class Kaynak:
     def arama_url(self, sorgu: str) -> Optional[str]:
         if not self.arama_sablonu:
             return None
+        sorgu = istek.urun(sorgu)  # siteye bütçe, şehir ve sohbet sözleri gitmez (K-93)
         alanlar = {"q": quote_plus(sorgu), "slug": quote(_slug(sorgu)), "marka": "", "model": "", "kategori": ""}
         if "{marka}" in self.arama_sablonu or "{model}" in self.arama_sablonu:
             from .normalize import marka_bul, model_bul  # döngüsel içe aktarmayı önler

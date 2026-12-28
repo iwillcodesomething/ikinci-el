@@ -147,7 +147,22 @@ def ozet(kriterler: Dict, kat: str) -> List[str]:
             out.append(f"{t['ad']}: {int(v):,}".replace(",", "."))
         else:
             out.append(f"{t['ad']}: {v}")
+    if kriterler.get("butce_min"):  # yalnızca aramada yazılır, panelde yoktur (K-93)
+        out.append(f"Fiyat en az: {int(kriterler['butce_min']):,} TL".replace(",", "."))
     return out
+
+
+def birlestir(kriterler: Optional[Dict], istek) -> Dict:
+    """Kayıtlı ölçütlerle aramada yazılan bütçe ve şehri yalnızca bu arama için birleştirir (K-93). Kayıtlı seçim değişmez.
+    Bütçede dar olan geçerlidir; aramada şehir yazıldıysa o arama için o şehir geçerlidir."""
+    k = dict(kriterler or {})
+    if istek.en_cok:
+        k["butce"] = min(istek.en_cok, k["butce"]) if k.get("butce") else istek.en_cok
+    if istek.en_az:
+        k["butce_min"] = istek.en_az
+    if istek.sehir:
+        k["sehir"] = istek.sehir
+    return k
 
 
 # ---------------- uygulama ----------------
@@ -199,6 +214,8 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
                     m["puan"] = 0
     if kriterler.get("butce") and kart["fiyat"] > kriterler["butce"]:
         return f"Kriteriniz: bütçe {int(kriterler['butce']):,} TL".replace(",", ".")
+    if kriterler.get("butce_min") and kart["fiyat"] < kriterler["butce_min"]:
+        return f"Kriteriniz: en az {int(kriterler['butce_min']):,} TL".replace(",", ".")
     if kriterler.get("hafiza_min") and kart.get("hafiza_gb") and kart["hafiza_gb"] < kriterler["hafiza_min"]:
         return f"Kriteriniz: en az {int(kriterler['hafiza_min'])} GB depolama"
     p = _pil(kart["maddeler"])

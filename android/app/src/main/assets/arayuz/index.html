@@ -161,7 +161,8 @@ function goster(p,kriterden){yukleniyor(false);if(p.hata){$("#sonuc").innerHTML=
   if(!kriterden)kriterYukle(p.sorgu);
   if(p.alimlar&&p.alimlar.length)h+=p.alimlar.map(a=>`<div class="kart oneri"><div class="etiket">Aldınız · ${kac(a.tarih.slice(0,10))}</div><p class="bas">${kac(a.baslik||"")}</p><div class="kucuk">${tl(a.odenen)} · ${kac(a.tasarruf.metin)}</div><p><button class="ikincil" onclick="aldimGeriAl(${kac(JSON.stringify(a.ilan_id))})">Geri al</button></p></div>`).join("");
   if(s.kriterler&&s.kriterler.length)h+=`<div class="kart kucuk"><b>Kriterleriniz:</b> ${s.kriterler.map(kac).join(" · ")}</div>`;
-  if(!s.liste.length){h+=`<div class="kart bos"><b>Henüz uygun ilan yok.</b><br>Yukarıdaki "sahibinden'de aç" ile sonuçları açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, İndirilenler/ikinci-el klasöründeki yedeği "Ayarlar → Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
+  if(!s.liste.length&&s.istek&&s.istek.elenen)h+=denetimKart(p.denetim);
+  else if(!s.liste.length){h+=`<div class="kart bos"><b>Henüz uygun ilan yok.</b><br>Yukarıdaki "sahibinden'de aç" ile sonuçları açın; gezdiğiniz sonuç ve ilan sayfaları otomatik okunur.<br><br>Uygulamayı yeniden kurduysanız, İndirilenler/ikinci-el klasöründeki yedeği "Ayarlar → Yedeği içe aktar" ile yükleyin; okunmuş açıklamalar geri gelir.</div>`}
   else{h+=hedefKart(p);if(s.oneri)h+=ilanKart(s.oneri,"En iyi teklif","oneri")+sorularKart(p.sorular);
     if(s.marka_sorgusu&&s.modeller)h+=modelKart(s.modeller);
     if(s.tur_sorgusu&&s.aranan_alt_tur)h+=`<div class="kart kucuk"><b>Aranan tür:</b> ${kac(s.aranan_alt_tur)} · parça, aksesuar, takas ilanları ve diğer türler ayıklandı; her ilan kendi marka/modeliyle kıyaslandı.</div>`;

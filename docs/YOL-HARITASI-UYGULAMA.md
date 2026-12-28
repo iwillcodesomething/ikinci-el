@@ -278,3 +278,4 @@ Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni be
 - 2.7.0: doğruluk seti (18 gerçek arama, 2.6.1'de 13/18, şimdi 18/18) ve uygulamanın ilk kararlı sürümü.
 - 2.7.1: denetimde bulunan 9 yanlış öneri giderildi; iki yeni turda ilk ölçüm 43/49 ve 30/36 (K-88).
 - 2.7.2: parça adı, bozuk yazım ya da komşu kategori yüzünden elenen gerçek ilanlar listeye alındı (K-92).
+- 2.7.3: arama kutusuna yazılan bütçe, şehir ve sohbet sözleri ölçüt olarak anlaşılır (K-93).

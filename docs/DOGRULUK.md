@@ -16,6 +16,7 @@ Ekrem'in gerçek taramalarından (Sony yedeği, iPhone 17 Pro Max, DJI, elektrik
 | 16 (K-90) | 26/26 |
 | 17 (K-91) | 26/26 |
 | 18 (K-92) | 26/26 |
+| 19 (K-93) | 26/26 |
 
 ## 2. Bağımsız set (dogruluk_bagimsiz.json, 13 arama) — 2026-12-26
 Motor 12 donduruldu; düzeltmelerde hiç kullanılmamış 13 arama seçildi. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilanlara (başlık, fiyat) bakılarak yazıldı ve ölçümden önce commit'lendi (3b30ab7). Bir aramada birden çok ilan doğru kabul edilebilir (ör. en ucuz üç gövde); A7 II için kural yazıldı (model, set değil, 10–24 bin TL).
@@ -178,3 +179,26 @@ Sınırlar:
 - Fiyat kanıtı en az 5 güvenilir ilan ister; az ilanlı aramada başlığında parça adı geçen ürün elenmeye devam eder.
 - Ortancanın %70'inden ucuz gerçek ürün, başlığında "+" ya da "ile" olmadan parça adı geçiyorsa yine elenir.
 - Yalnızca marka ya da tür aramasında ("dji", "elektrikli scooter") fiyat kanıtı kullanılmaz.
+
+## 12. Aramaya yazılan bütçe, şehir ve sohbet sözleri (K-93, motor 19) — 2026-12-28
+2.7.2 denetimi "40 bin altı", "ankara", "almak istiyorum" gibi sözlerin ya sessizce yok sayıldığını ya da öneriyi tamamen engellediğini buldu. Bildirilen aramaların hepsi yeniden üretildi ve giderildi.
+
+| Set | 2.7.2 | İlk ölçüm | Bu sürümde |
+|---|---|---|---|
+| Onuncu tur (dogruluk_onuncu.json, 51 arama) | 15/51 | 50/51 | 50/51 |
+| On birinci tur (dogruluk_on_birinci.json, 28 arama) | 7/28 | 26/28 | 28/28 |
+
+**Onuncu tur bağımsız değildir.** Cevaplar motor değişmeden önce yazılıp commit'lendi (ac227cb), ama ayrıştırıcı yazılırken bu setin aramalarının nasıl bölündüğüne de bakıldı ve oradaki hatalar düzeltildi. Kalan yanlış "sony a7 iii 10 bin shutter altı": çekim sayısı bütçe sanılmıyor, ama sınır olarak da uygulanmıyor ve öneri çıkmıyor (2.7.2'de de öyle).
+
+**On birinci tur bağımsızdır.** Motor donduruldu (bf0de1d), başka yazılışlarla 28 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi (b2eea57). Motorun iki yanlışı vardı:
+- "512gb 50 bin altı" → 512 GB'ların hepsi bütçenin üstündeyken hafızası yazmayan 48.000 TL'lik telefon önerildi. Artık öneri yapılmaz.
+- "lazım acil" → "acil" sözü ayrılmamıştı.
+
+Önceki on arama seti tam doğru, ilan düzeyindeki ölçüm 247/249 kaldı; eski 81 aramanın hiçbirinde öneri ya da liste değişmedi.
+
+Sınırlar:
+- On birinci turdaki iki düzeltme bağımsız olarak ölçülmedi.
+- Konum yalnızca iPhone taramasında var ve ilanların neredeyse hepsi Ankara'dan; başka şehirde gerçek ürün ilanı bulunan bir tarama yok. O durum yalnızca örnek veriyle sınandı.
+- İlçe adı ("çankaya") şehir gibi süzülmez.
+- Para ve sınır sözü olmadan yazılan tutar ("sony a7c 40.000", "s24 ultra 45k") ölçümden sonra eklendi; yalnızca örnek ve karşı örnek testleriyle denetlendi. Model numarası olmayan aramada yalın sayı ("elektrikli scooter 10000") bütçe sayılmaz.
+- Siteye giden adres testle denetlendi, telefonda denenmedi.

@@ -125,6 +125,15 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     def ekle(seviye, metin, oneri=None, kod=None):
         d.append({"seviye": seviye, "metin": metin, "ne_yapmali": oneri, "kod": kod})
 
+    ist_ = s.get("istek") or {}
+    if ist_.get("oneri_yok") and (ist_["elenen"] or s.get("liste")):
+        ekle("bilgi", f"Aramada yazdığınız ölçüte ({' · '.join(ist_['yazilan'])}) uyan öneri yok; {ist_['elenen']} ilan bu yüzden elendi.",
+             "Bütçeyi ya da şehri değiştirin veya yazmadan arayın.", "istek_yok")
+        if not s.get("liste"):
+            return d
+    if ist_.get("konum_belirsiz"):
+        ekle("uyari", f"Önerilen ilanın konumu okunamadı; aradığınız şehirde ({ist_['sehir']}) olduğu doğrulanmadı.",
+             "Elden teslim için ilanı açıp konumuna bakın.", "konum_belirsiz")
     if not s.get("liste"):
         ekle("bilgi", "Henüz uygun ilan yok.", "sahibinden'i uygulama içinde açıp aramayı gezin.", "ilan_yok")
         return d

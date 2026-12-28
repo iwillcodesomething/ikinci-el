@@ -87,6 +87,20 @@ class IlanTablosuSeti(unittest.TestCase):
         self.assertGreaterEqual(r["vaka"], 35)
 
 
+class ButceVeSehirSeti(unittest.TestCase):
+    def test_onuncu_set(self):
+        # Bütçe, şehir, sohbet sözü; 2.7.2: 15/51, ilk ölçüm 50/51. "10 bin shutter altı" bütçe değildir ve bu turda desteklenmedi (K-93)
+        r = dogruluk.olc("dogruluk_onuncu.json")
+        self.assertEqual([x["sorgu"] for x in r["sonuclar"] if not x["dogru"]], ["sony a7 iii 10 bin shutter altı"])
+        self.assertGreaterEqual(r["vaka"], 51)
+
+    def test_on_birinci_set(self):
+        # Motor 19 dondurulduktan sonra yazılan başka yazılışlar; ilk ölçüm 26/28 (2.7.2: 7/28) (K-93)
+        r = dogruluk.olc("dogruluk_on_birinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 28)
+
+
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
         self.assertIsNone(hafiza_bul("SIFIR KAPALI KUTU GARANTİLİ SERİ 17 PRO MAX 256/512/1TB/2TB"))

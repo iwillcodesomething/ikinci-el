@@ -47,6 +47,8 @@ OZELLIKLER = {
     "garantili": (r"garantili|garantisi (?:var|devam eden|suren)", r"garanti(?:lid?i?r?|l|si|)(?![a-z])" + _YOK + _SOZDE),
     "takaslı": (r"takasli|takas olur", r"takasli|takas (?:olur|olabilir|yapilir|imkani|evet|mevcut)" + _YOK),
     "kumandalı": (r"(?<!uzaktan )kumandali", r"kumanda(?:li|si|)(?![a-z])" + _YOK),
+    # Satıcı türü taranan ilanlarda ayrı bir alan değil; dükkân olduğunu kendisi yazan ilan öne geçer (K-93)
+    "mağazadan": (r"(?:magaza|dukkan)(?:dan|si|)", r"(?:magaza|dukkan|sube|firma)(?:miz|miz[a-z]+|lar[iı]miz[a-z]*)(?![a-z])"),
     "çantalı": (r"cantali", r"canta(?:li|si|)(?![a-z])" + _YOK),
 }
 # Yalnızca telefonda anlamlı olanlar; "tr", "yd", "çift hat" başka üründe model adının ya da başka bir sözün parçası olabilir
@@ -58,6 +60,7 @@ SOMUT = {"kumandalı", "çantalı", "kutulu", "faturalı", "garantili", "takasl�
 ALANDAN = {
     "garantili": ("garanti", r"var|garantili|yil|ay\b", r"yok|garantisiz"),
     "takaslı": ("takas", r"evet|var", r"hayir|yok"),
+    "mağazadan": ("kimden", r"magaza|galeri|kurumsal|yetkili", r"sahib"),
     "yurt içi": ("alindigi yer", r"yurt ?ici|turkiye", r"yurt ?disi"),
     "yurt dışı": ("alindigi yer", r"yurt ?disi", r"yurt ?ici|turkiye"),
 }
@@ -101,6 +104,10 @@ def _yaziyor(ad: str, metin: str) -> bool:
     """Bilinen özellikte kanıt deseni; serbest sözde ("değişensiz", "pil 100") sözcüklerin yan yana geçmesi."""
     if ad in _KANIT:
         return bool(_KANIT[ad].search(metin))
+    pil = re.fullmatch(r"(?:pil|batarya) (\d{2,3})", _k(ad))
+    if pil:  # "pil 100", "%100 pil", "pil sağlığı: %100" aynı bilgidir (K-93)
+        n = pil.group(1)
+        return bool(re.search(rf"(?<![a-z])(?:pil|batarya)(?: sagligi| durumu)?\W{{0,4}}{n}(?!\d)|(?<!\d){n}\W{{0,3}}(?:pil|batarya)(?![a-z])", metin))
     sozler = [re.escape(w) for w in re.findall(r"\w+", _k(ad))]
     return bool(sozler) and bool(re.search(r"(?<![a-z0-9])" + r"\W{1,3}".join(sozler) + r"(?![a-z0-9])" + _YOK, metin))
 
