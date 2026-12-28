@@ -88,6 +88,16 @@ class UrunKendisi(unittest.TestCase):
         self.assertIsNotNone(teklif.eleme_nedeni(ilan("Navee v25i pro2 scooter"), "xiaomi mi pro 2"))
 
 
+class ListeOlcumu(unittest.TestCase):
+    def test_ilan_duzeyinde_etiketler(self):
+        """İlk ölçüm 247/249 (2.7.1 de 247/249); kalan iki yanlış docs/DOGRULUK.md §11'de yazılı."""
+        import liste_dogruluk
+        dogru, toplam, hatalar = liste_dogruluk.olc()
+        self.assertEqual(toplam, 249)
+        self.assertLessEqual({h.split(": ", 2)[2] for h in hatalar},
+                             {"Sony A7 AR II Body Tertemiz", "DJI OSMO POCKET 4 P VLOG COMBO 2 YIL GARANTİ GND BİLİŞİM"})
+
+
 def tara_(ilanlar):
     return teklif.degerlendir(ilanlar, "sony a6400")
 
