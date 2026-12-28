@@ -210,7 +210,7 @@ def sorgu_cozumle(sorgu: str) -> Dict:
         if sayi_birim.match(w):
             onceki_sayi = True  # "65 inç", "42 numara", "26 jant": yapılandırma, ayrıca denetlenir
             continue
-        if onceki_sayi and w in ("inc", "inch", "numara", "beden", "jant", "kg", "litre", "lt", "gb", "tb", "w"):
+        if onceki_sayi and w in ("inc", "inch", "numara", "beden", "jant", "kg", "litre", "lt", "gb", "tb", "w", "watt", "cm", "mm", "v", "hz"):
             onceki_sayi = False
             continue
         onceki_sayi = False
@@ -701,6 +701,21 @@ def guc_sinifi(metin: str) -> Optional[str]:
     if w <= 1000:
         return "501–1000 W"
     return "1000 W üstü"
+
+
+_WATT = re.compile(r"(?<![\d.,])(\d{2,4}|\d\.\d{3})\s*(?:w|watt|what|wat|vat)(?:'?l[iu]k)?(?![a-z0-9])")
+
+
+def guc_watt(ilan: Dict) -> Optional[int]:
+    """İlanda yazan güç (watt). Önce başlık; yoksa açıklamada "motor/güç" sözünün yanındaki sayı, o da yoksa en büyüğü (K-95)."""
+    def sayilar(t, desen=_WATT):
+        return [(int(m.group(1).replace(".", "")), t[max(0, m.start() - 25):m.end() + 25]) for m in desen.finditer(t)]
+    baslik = sayilar(k(ilan.get("baslik") or ""))
+    if baslik:
+        return max(n for n, _ in baslik)
+    ac = sayilar(k(ilan.get("aciklama") or ""))
+    yakin = [n for n, cevre in ac if re.search(r"motor|guc", cevre)]
+    return max(yakin or [n for n, _ in ac], default=None)
 
 
 def menzil(metin: str) -> Optional[int]:

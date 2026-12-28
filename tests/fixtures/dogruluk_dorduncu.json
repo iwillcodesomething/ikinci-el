@@ -2,7 +2,7 @@
  "aciklama": "Dördüncü tur (2026-12-27, motor 14 dondurulmuş, b8abf8b): hiçbir sette, denetim bulgusunda ve düzeltmede kullanılmamış aramalar; renk, aksesuar/parça, numarasız seri ve yakın model ağırlıklı. Doğru cevaplar motor çalıştırılmadan, yalnızca ham ilan başlıkları ve fiyatlarına bakılarak yazıldı ve ölçümden önce commit'lendi. Alanlar dogruluk.json'daki gibi.",
  "vakalar": [
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 512gb turuncu", "kabul": ["cad80a5712"], "not": "512 GB turuncuların en ucuzu 59.000 (hatasız)"},
-  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 1tb turuncu", "kabul": ["1ffe306102"], "not": "tek 1 TB turuncu (yenilenmiş)"},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 1tb turuncu", "yok": true, "uyari": "ustunde oldugu icin", "not": "K-95 ile DEĞİŞEN etiket: tek 1 TB turuncu ilan (yenilenmiş, 139.999 TL) kıyasının %103 üstünde; önerilmez, nedeni söylenir"},
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 256gb abis", "kabul": ["e34e34310c", "f9b2347edc", "ce44615e25", "79bd5081fd"], "not": "Abis = mavi; YD yazan 56.999 ve 61.999 önerilmez"},
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max siyah", "yok": true, "not": "bu renkte ilan yok"},
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro turuncu", "kabul": ["7d2e1221c0"], "not": "67.000; Pro Max olmamalı"},

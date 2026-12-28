@@ -195,12 +195,12 @@ _CIHAZ = re.compile(r"\b(iphone|ipad|galaxy|samsung|redmi|xiaomi|poco|pixel|huaw
 
 # Aramanın başında ya da sonunda ürünün ne olduğunu söyleyen söz: "sony a7 iii fotoğraf makinesi", "dji mini 4 pro drone"
 _FOTO_SOZU = re.compile(r"makin|kamera|camera|aynasiz|full ?frame|body|govde")  # yalnızca fotoğraf/kamera aramasında ayrılır
-_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|(?:foto(?:graf)? )?makin[ea](?:si)?|full ?frame|aynasiz|(?:vr )?gozlu[kg]u?|body|govde(?:si)?|drone?u?|"
+_TUR_SOZU = (r"(?:(?:(?:dijital|aynasiz|full ?frame|aksiyon) )*(?:fotograf makin[ea](?:si)?|kamera(?:si)?|camera)|(?:foto(?:graf)? )?makin[ea](?:si)?|full ?frame|aynasiz|(?:vr )?gozlu[kg]u?|(?:only |sadece |yalniz(?:ca)? )?(?:body|govde(?:si)?)(?: only)?|drone?u?|"
              r"(?:akilli |cep )?telefonu?|(?:(?:elektrikli|katlanir|katlanabilir) )*(?:kick)?scooteri?|tablet(?:i)?|akilli saati?|saati?|"
              r"(?:kablosuz |bluetooth )?kulaklik|laptop|notebook|dizustu(?: bilgisayar)?|(?:oyun )?konsolu?|(?:robot |dikey |sarjli )*supurge(?:si)?)")
 _TUR_SON = re.compile(rf"^(.*?\S) ({_TUR_SOZU})$")
 _TUR_BAS = re.compile(rf"^({_TUR_SOZU}) (\S.*)$")
-_ILAN_SOZU = re.compile(r"(?<![a-z0-9.])(?:ikinci el|2 ?\.? ?el|satilik|en ucuz|en uygun|ucuz|uygun fiyatli|uygun|temiz|kullanilmis|"
+_ILAN_SOZU = re.compile(r"(?<![a-z0-9.])(?:ikinci el|2 ?\.? ?el|ilk el(?:den)?|ilk sahibi(?:nden)?|satilik|only|sadece|yalnizca|acele|kelepir|hesapli|firsat|kampanyali?|indirimli|en ucuz|en uygun|ucuz|uygun fiyatli|uygun|temiz|kullanilmis|"
                         r"fiyat(?:i|lari|lar)?)(?![a-z0-9])")
 _MODEL_KODU = re.compile(r"(?<![a-z0-9.,])(?!\d+(?:gb|tb|mm|inc|inch|w|v|kg|lt|l|cm|hz|mah|ah)\b)[a-z-]*\d+[a-z0-9]*(?!\s*(?:gb|tb|inc|inch|numara|beden|jant|kg|"
                          r"litre|lt|watt|w|v|cm|mm|hz|yas|kisilik)\b)(?![a-z0-9.,])")

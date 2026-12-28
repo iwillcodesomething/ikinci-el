@@ -12,13 +12,13 @@ from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from . import deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
+from . import alanlar as alan_mod, deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
 from . import istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 20  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 21  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -485,6 +485,43 @@ def _serbest_soz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     return ((" ".join(cikan),), sade) if cikan and model_bul(sade) == model else ((), sorgu)
 
 
+# Ürünün ya da satışın durumunu anlatan Türkçe ekler: "pazarlıksız", "hediyeli", "öğrenciden". Model adı bu ekleri almaz (K-95)
+_DURUM_EKI = re.compile(r"[a-z]{3,}(?:s[iu]z|l[iu])|[a-z]{5,}(?:[dt][ae]n)")
+_DURUM_SOZU = {"orijinal", "orjinal", "saglam", "hediye", "kargo", "elden", "nakit", "kapora"}
+_BOS_SOZ = {"sadece", "yalnizca", "only", "acele", "kelepir", "temiz", "satilik", "ucuz", "uygun", "firsat", "hesapli"}  # ürünü anlatmaz
+_EK_DEGIL = {"diskli", "disksiz", "motorlu", "lensli", "lenssiz", "objektifli", "objektifsiz", "kitli", "gimbalsiz", "tripodlu", "hucresel", "simli"}
+
+
+def _belirli_urun(sorgu: str) -> bool:
+    """Model kodu ("sony a7c") ya da marka + seri adı ("dji neo") yazan arama."""
+    return yazilis.model_kodu_var(_katla(sorgu)) or \
+        bool(tur_mod.marka(tur_mod.k(sorgu)) and not tur_mod.marka_sorgusu_mu(sorgu) and not tur_mod.tur_sorgusu_mu(sorgu))
+
+
+def _durum_sozu(sorgu: str) -> Tuple[Tuple[str, ...], str]:
+    """Telefon dışındaki üründe tanınmayan tek söz bütün ilanları eliyordu ("sony a7c takassız" → 0 ilan). Durum anlatan söz modelden
+    ayrılır, telefonda olduğu gibi yazan ilan öne geçer, yoksa bulunamadığı söylenir (K-95). Model ya da nesil olabilecek söz ayrılmaz."""
+    if not sorgu or kat_mod.kategori_bul(sorgu) == "telefon" or tur_mod.tur_sorgusu_mu(sorgu) or \
+            aksesuar_sorgusu(renk_mod.renk_ayir(sorgu)[1]) or not _belirli_urun(sorgu):
+        return (), sorgu
+    renkler = renk_mod.renk_ayir(sorgu)[1].split()
+    cikan, bos = [], []
+    for w in sorgu.split():
+        k = _katla(w).strip(".,!-")
+        if k in _BOS_SOZ:
+            bos.append(w)
+            continue
+        if k in _DURUM_SOZU:
+            cikan.append(w)
+            continue
+        if k in _EK_DEGIL or k in tur_mod.NITELEYICI or k in tur_mod.KUME_DOLGU or tur_mod.marka(k) or w not in renkler:
+            continue
+        if _DURUM_EKI.fullmatch(k):
+            cikan.append(w)
+    sade = " ".join(w for w in sorgu.split() if w not in cikan + bos)
+    return (tuple(cikan), sade) if cikan + bos and _belirli_urun(sade) else ((), sorgu)
+
+
 def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     """Yazılan arama → (durum sözcükleri, ortak biçimdeki arama). "dji pocket 3 kutulu" → (("kutulu",), "dji pocket 3")."""
     sorgu = istek_mod.urun(sorgu)
@@ -497,6 +534,8 @@ def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
         s = yazilis.sorgu_ortak(kalan)
     ozellikler = ilk + tuple(o for o in sonra if o not in ilk)
     soz, s = _serbest_soz(s)
+    ozellikler += soz
+    soz, s = _durum_sozu(s)
     ozellikler += soz
     if s and _kod_markasi(s):
         k = _katla(s)
@@ -883,6 +922,9 @@ PARCA_NEDENI = ("Aksesuar veya parça ilanı", "Parça veya aksesuar ilanı")
 _ACIK_PARCA = re.compile(
     r"\b(uyumlu\w*|icin|yedek\w*|sadece|yalnizca|yalniz|anakart\w*|lcd|panel\w*|gimbal\w*|motor\w*|controller|kumanda\w*|"
     r"alici|verici|transceiver|kasasi|bos kutu\w*|kutusu|parca\w*|aksesuar (set|paket|kit)\w*|aksesuar\w*\W*$)\b|aksesuar\w*\W*$")
+# Kıyasının bu orandan pahalı ilan "en mantıklı" diye önerilmez (K-95). Eldeki 14 setin doğru önerilerinde en büyük fark %43
+# ("faturalı garantili"), yanlışlarda en küçüğü %83'tür ("512 silver": 80.000 TL'lik telefona 146.199 TL)
+COK_PAHALI = 0.5
 URUN_FIYATI = 0.7  # aynı aramadaki güvenilir ilanların ortancasına oranı
 
 
@@ -1399,7 +1441,10 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             aciklama = i.get("aciklama") or ""
             if aciklama.strip():
                 # Açıklama okundu: model orada (ör. sahibinden "Model Alpha a7C") geçiyorsa aday, geçmiyorsa elenir
-                ac = baslik_hazirla(aciklama, sorgu)
+                # Satıcı metinde başka modelden söz edebilir ("bunu satıp A7CR alacağım"); tablodaki Model alanı esastır (K-95)
+                tablo = "" if tur_mod.tur_sorgusu_mu(sorgu) else alan_mod.alan(aciklama, "model")
+                tablo = f"{alan_mod.alan(aciklama, 'marka')} {tablo}" if yazilis.model_kodu_var(tablo) else ""
+                ac = baslik_hazirla(tablo or aciklama, sorgu)
                 q = _nesil(" ".join(_sorgu_kelimeleri(sorgu))).split()
                 if _aciklamada_var(ac, q):
                     ek = None if tur_mod.tur_sorgusu_mu(sorgu) else _aciklamada_surum(ac, sorgu) or _aciklama_celiskisi(ac, sorgu)
@@ -1685,12 +1730,12 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                                          "supheli": supheli.seviye(sup_skor), "hafiza_gb": i.get("hafiza_gb")},
                                         i, kriterler)
             if neden_k:
-                istek_elenen += bool(re.match(r"Kriteriniz: (?:bütçe|en az [\d.]+ TL|şehir|garanti en az)" + ("|Kriteriniz: deklanşör" if istek.shutter else "")
+                istek_elenen += bool(re.match(r"Kriteriniz: (?:bütçe|en az [\d.]+ TL|şehir|garanti en az|güç en)" + ("|Kriteriniz: deklanşör" if istek.shutter else "")
                                               + ("|Kriteriniz: pil sağlığı" if istek.pil else ""), neden_k))
                 ele(i, neden_k)
                 continue
         # Aramada yazılan deklanşör, garanti ya da pil ölçütü ilanda yazmıyorsa ilan listede kalır ama önerilmez (K-94)
-        eksik_olcut = kriter_mod.belirsizler(maddeler, istek)
+        eksik_olcut = kriter_mod.belirsizler(maddeler, istek, i)
         if eksik_olcut:
             set_uygun = False
             istek_belirsiz += 1
@@ -1721,7 +1766,15 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     kartlar.sort(key=lambda k: (k["model_belirsiz"], GRUP_SIRASI[k["grup"]], k["renk_belirsiz"], -k["puan"], k["fiyat"]))
     # Teklif aralığı (V2, K-62): puanı değiştirmez; kartta "Önerilen teklif" olarak görünür
     pazarlik.hepsine_uygula(kartlar, {i["id"]: i for i in ilanlar}, _katla)
-    uygunlar = [k for k in kartlar if k["uygun"]]
+    pahali = []
+    # Parça aramasında ("scooter motoru") kıyas grubu değişik parçalardır; farkı pahalılık göstermez
+    parca_aramasi = bool(aks) or aksesuar_mi(_katla(sorgu)) or bool(tur_mod.parca_mi(sorgu, []))
+    for k in kartlar:
+        if k["kiyas"] and not parca_aramasi and k["fiyat"] > (1 + COK_PAHALI) * k["kiyas"]:
+            k["cok_pahali"], k["teklif_araligi"] = True, None  # 149.999 TL'lik ilana "146.250 TL teklif edin" denmez
+            if k["uygun"]:
+                pahali.append(k)
+    uygunlar = [k for k in kartlar if k["uygun"] and not k.get("cok_pahali")]
     if istek.sehir and konum_var:
         # Taramada konum okunuyorsa konumu yazmayan ilan (ör. internet mağazası) aranan şehirde diye önerilmez (K-93)
         uygunlar = [k for k in uygunlar if k["konum"]]
@@ -1733,14 +1786,14 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     h_sorgu = hafiza_bul(sorgu)
     if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
         havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
-    elif h_sorgu and (istek_elenen or istek_belirsiz) and any(i.get("hafiza_gb") == h_sorgu for i in adaylar):
+    elif h_sorgu and (istek_elenen or istek_belirsiz or pahali) and any(i.get("hafiza_gb") == h_sorgu for i in adaylar):
         havuz = []  # 512 GB ilanların hepsi bütçenin üstünde: hafızası yazmayan ucuz telefon 512 GB diye önerilmez (K-93)
     if objektif and objektif.diyafram and any(obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif) for k in havuz):
         havuz = [k for k in havuz if obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif)]
     if "yurt dışı" in ozellikler:
         # Yurt dışı cihaz olağan aramada önerilmez (K-50); burada kullanıcı onu istiyor. Kendi grubunun medyanıyla kıyaslanır (K-91)
         yd = [k for k in kartlar if k["grup"] == "kayitsiz" and k["supheli"] != "yüksek" and not k["model_belirsiz"]
-              and not k["olcut_belirsiz"] and "yurt dışı" in k["ozellikler"] and (not h_sorgu or k.get("hafiza_gb") == h_sorgu)]
+              and not k["olcut_belirsiz"] and not k.get("cok_pahali") and "yurt dışı" in k["ozellikler"] and (not h_sorgu or k.get("hafiza_gb") == h_sorgu)]
         havuz = yd or havuz
     if ozellikler and havuz:
         # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
@@ -1776,7 +1829,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     en_iyi_kayitsiz = None
     if kayitsiz_kabul:
         ky = [k for k in kartlar if k["grup"] == "kayitsiz" and k["supheli"] != "yüksek" and not k["model_belirsiz"]
-              and not k["olcut_belirsiz"]]
+              and not k["olcut_belirsiz"] and not k.get("cok_pahali")]
         ky.sort(key=lambda k: (not k["aciklama_var"], -k["puan"], k["fiyat"]))
         en_iyi_kayitsiz = ky[0] if ky and not (oneri and oneri["grup"] == "kayitsiz") else None
     # Sınır hesabı: açıklaması okunmamış hangi ilan, okununca kendi grubunun en iyisini geçebilir? (K-42)
@@ -1813,16 +1866,27 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         istek_ozeti = {"sehir": istek.sehir, "yazilan": kriter_mod.ozet({a: v for a, v in kriter_mod.birlestir({}, istek).items()}, kat),
                        "elenen": istek_elenen, "belirsiz": istek_belirsiz,
                        "belirsiz_ad": [ad for ad, v in (("deklanşör sayısı", istek.shutter), ("garanti süresi", istek.garanti),
-                                                        ("pil sağlığı", istek.pil)) if v],
+                                                        ("pil sağlığı", istek.pil), ("güç (watt)", istek.guc or istek.guc_ust)) if v],
                        "oneri_yok": not oneri and not marka_modu,
                        "konum_belirsiz": bool(istek.sehir and oneri and not oneri["konum"])}
+    # Fiyatı yüzünden önerilmeyen ilan: hiç öneri yoksa ya da aranan özelliği yalnızca o yazıyorsa nedeni söylenir (K-95)
+    yok_ozellik = [o for o in ozellikler if oneri and o not in oneri["ozellikler"]]
+    pahali = [k for k in pahali if not oneri or any(o in k["ozellikler"] for o in yok_ozellik)] if not marka_modu else []
+    en_az_pahali = min(pahali, key=lambda k: k["fiyat"]) if pahali else None
+    # Uygun ilan çıkmadıysa: aramadaki hangi söz hiçbir başlıkta geçmiyor?
+    bilinmeyen_soz = []
+    if not oneri and not marka_modu and not aks and not any(not k["model_belirsiz"] for k in kartlar):
+        basliklar = " ".join(_katla(i.get("baslik") or "") for i in ilanlar)
+        bilinmeyen_soz = [w for w in _sorgu_kelimeleri(sorgu) if re.fullmatch(r"[a-z]{3,}", w) and not tur_mod.marka(w) and w not in basliklar]
     kaynaklar: Dict[str, int] = {}
     for k in kartlar:
         kaynaklar[k["kaynak"]] = kaynaklar.get(k["kaynak"], 0) + 1
     return {
         "sorgu": sorgu_yazilan,
         "ozellik": list(ozellikler),  # aramada yazan durum sözcükleri (K-90)
-        "ozellik_yok": [o for o in ozellikler if oneri and o not in oneri["ozellikler"]],
+        "ozellik_yok": yok_ozellik,
+        "cok_pahali": {"adet": len(pahali), **{a: en_az_pahali[a] for a in ("id", "baslik", "fiyat", "kiyas", "fiyat_farki")}} if en_az_pahali else None,
+        "bilinmeyen_soz": bilinmeyen_soz,
         "hafiza_yok": hafiza_yok,
         # Aramada yazan bütçe/şehir (K-93): ne anlaşıldı, uyan öneri yoksa kaç ilan bu yüzden elendi, konum doğrulanamadı mı
         "istek": istek_ozeti,

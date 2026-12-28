@@ -153,12 +153,24 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
             ekle("uyari", "Son taramada site doğrulama/engel gösterdi; otomatik gezme bekletildi.",
                  "Bekleme bitene kadar sayfaları elle gezin.", "engel")
         return d
-    if s.get("renk") and not s.get("oneri"):
+    p = s.get("cok_pahali")
+    if p:
+        from .teklif import tl_bicim
+        ekle("uyari", (f"Aradığınıza uyan {'tek ilan' if p['adet'] == 1 else 'ilanların en ucuzu'} {tl_bicim(p['fiyat'])}; benzer ilanların ortancası "
+                       f"{tl_bicim(p['kiyas'])}. Fiyatı ortancanın %{p['fiyat_farki']} üstünde olduğu için " +
+                       ("öneri yapılmadı." if not s.get("oneri") else "bu ilan önerilmedi.")),
+             "Aramadaki renk, özellik ya da hafızadan birini çıkarın; ilan listede duruyor.", "cok_pahali")
+    if s.get("bilinmeyen_soz"):
+        sozler = ", ".join(f'"{w}"' for w in s["bilinmeyen_soz"])
+        ekle("bilgi", f"Aramadaki {sozler} sözü taranan hiçbir başlıkta geçmiyor; uygun ilan bu yüzden çıkmadı.",
+             "Bu sözü çıkarıp yeniden arayın. Modelin adıysa taramada o model yok.", "soz_yok")
+    if s.get("renk") and not s.get("oneri") and not p:
         ekle("bilgi", f"Aranan renk ({', '.join(s['renk'])}) uygun ilanların hiçbirinde yazmıyor; bu yüzden öneri yapılmadı.",
              "Rengi yazmayan ilanlar listede duruyor; ilan açılınca rengi okunur. Rengi yazmadan da arayabilirsiniz.",
              "renk_yok")
     if s.get("ozellik_yok"):
-        ekle("bilgi", f"Aranan özellik ({', '.join(s['ozellik_yok'])}) öneride yazmıyor; uygun ilanlar arasında yazan da bulunamadı. "
+        ekle("bilgi", f"Aranan özellik ({', '.join(s['ozellik_yok'])}) öneride yazmıyor; " + (
+             "yazan ilanın fiyatı çok yüksek. " if p else "uygun ilanlar arasında yazan da bulunamadı. ") +
              "Ürünün en iyi teklifi gösteriliyor.", "Almadan önce satıcıya sorun.", "ozellik_yok")
     if s.get("hafiza_yok") and not s.get("oneri"):
         ekle("bilgi", f"Aranan hafıza ({_hafiza(s['hafiza_yok'])}) ilanların hiçbirinde yok; başka hafızalı ilanlar elendi, bu yüzden "
