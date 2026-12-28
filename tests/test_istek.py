@@ -51,7 +51,7 @@ class Ayirma(unittest.TestCase):
 
     def test_sohbet(self):
         for y in ("sony a7 iii almak istiyorum", "sony a7 iii arıyorum", "sony a7 iii sahibinden", "sony a7 iii var mı", "sony a7 iii ne kadar",
-                  "bana en iyi sony a7 iii bul"):
+                  "sony a7 iii lazım acil", "bana en iyi sony a7 iii bul"):
             self.esit(y, "sony a7 iii")
 
 
@@ -96,6 +96,12 @@ class Oneri(unittest.TestCase):
         d = denetim.oz_denetim(s, {}, None)
         self.assertEqual((s["liste"], s["istek"]["elenen"], [x["kod"] for x in d]), ([], 8, ["istek_yok"]))
         self.assertIn("20.000", d[0]["metin"])
+
+
+    def test_aranan_hafiza_butce_ustundeyse_baskasi_onerilmez(self):
+        s = tara(TEL, "iphone 17 pro max 512gb 50 bin altı")
+        self.assertTrue(s["oneri"] is None and s["istek"]["oneri_yok"])
+        self.assertEqual(tara(TEL, "iphone 17 pro max 512gb 60 bin altı")["oneri"]["hafiza_gb"], 512)
 
 
 class KayitliOlcut(unittest.TestCase):

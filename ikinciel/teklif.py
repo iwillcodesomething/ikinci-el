@@ -1712,6 +1712,8 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     h_sorgu = hafiza_bul(sorgu)
     if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
         havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
+    elif h_sorgu and istek_elenen and any(i.get("hafiza_gb") == h_sorgu for i in adaylar):
+        havuz = []  # 512 GB ilanların hepsi bütçenin üstünde: hafızası yazmayan ucuz telefon 512 GB diye önerilmez (K-93)
     if objektif and objektif.diyafram and any(obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif) for k in havuz):
         havuz = [k for k in havuz if obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif)]
     if "yurt dışı" in ozellikler:

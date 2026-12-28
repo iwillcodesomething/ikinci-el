@@ -123,7 +123,7 @@ _SOHBET = re.compile(
     r"(?<![a-z0-9'])(?:(?:satin )?alma(?:k|yi)?(?: (?:istiyorum|isterim|istiyom|dusunuyorum|planliyorum|lazim))|(?:satin )?al(?:acagim|icam|acam)|"
     r"ariyorum|ariyom|bakiyorum|istiyorum|lazim|gerekiyor|var mi(?:dir)?|bul(?:ur musun)?|"
     r"oner(?:ir misin|isi)?|goster(?:ir misin)?|(?:fiyat(?:i|lari|lar)? )?ne kadar|kac (?:para|tl|lira)|sahibinden(?:\.com|\.com'?da)?|letgo(?:'?da)?|"
-    r"butce(?:m|si)?(?: var)?|civarinda|lutfen|bana|en iyi)(?![a-z0-9'])")
+    r"butce(?:m|si)?(?: var)?|civarinda|lutfen|acil(?:en)?|bana|en iyi)(?![a-z0-9'])")
 
 
 @lru_cache(maxsize=2_000)
