@@ -1,0 +1,71 @@
+{
+ "aciklama": "İlan düzeyinde etiketler (K-92): her aramada başlık ve fiyata bakılarak, motor çalıştırılmadan yazıldı. 'urun' listede olmalı, 'urun_degil' (parça, aksesuar, başka model) olmamalı. Kapsam: başlığında o seri geçen bütün ilanlar; 99 TL'lik yer tutucu fiyatlar, yalnız 'gövde' satan Neo 2 ilanı ve düzeltme sırasında sonucu görülen bir Pocket 4P ilanı dışarıda.",
+ "sorular": [
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7c ii",
+   "urun": ["031f871e7c", "088f7a774b", "0be6aaaab1", "12528e2469", "13f5624b4e", "1d34092734", "210bbfe2f0", "2a098e041d", "2baf8a5559", "3ce03f294c", "497de374e0", "55163c6342", "824304556d", "89e3525c5c", "99dd0842f8", "b65c865284", "b9aa665494", "bdf0097181", "e0e3bf1b67", "e5dea41836", "e6a2bbc2a2", "f0a227b55e", "facd26b97c"],
+   "urun_degil": ["22f68e59f8"]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7s ii",
+   "urun": ["2c45869a70", "3228f1dbd0", "5a693ad1d5", "646aa7f890", "978f3ac8f7", "bc73044427", "c2b6e4b12e", "cf8a4424ea", "dd60394f3c"],
+   "urun_degil": ["0ecc3d21ab", "0f77f83a8b", "37cd9f4113", "39127f7c3b", "494583ae68", "531e6d9960", "5982f68668", "669c276755", "821a4d5cb5", "95939cae9a", "96a32a23df", "b43a7a37d9", "c05d057c50", "e73125b0bd", "f505de660f"]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7s iii",
+   "urun": ["0f77f83a8b", "494583ae68", "b43a7a37d9", "e73125b0bd"],
+   "urun_degil": ["0ecc3d21ab", "2c45869a70", "3228f1dbd0", "37cd9f4113", "39127f7c3b", "531e6d9960", "5982f68668", "5a693ad1d5", "646aa7f890", "669c276755", "821a4d5cb5", "95939cae9a", "96a32a23df", "978f3ac8f7", "bc73044427", "c05d057c50", "c2b6e4b12e", "cf8a4424ea", "dd60394f3c", "f505de660f"]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r ii",
+   "urun": ["14207ec886", "62e576595e", "63e2d88f4e", "720446bbcb", "7d8b12d15e", "8a67130883", "e68267ec1b", "fe083cd260"],
+   "urun_degil": ["0ecc3d21ab", "2131989fa8", "2e86e50ebf", "37cd9f4113", "39127f7c3b", "531e6d9960", "5982f68668", "669c276755", "76084c69ee", "821a4d5cb5", "95939cae9a", "96a32a23df", "ae4eeac0fe", "c05d057c50", "c2be5bbc1a", "c867f2deda", "db2ceea6ae", "f505de660f"]
+  },
+  {
+   "dosya": "sony_yedek_8.json",
+   "sorgu": "sony a7r iii",
+   "urun": ["2131989fa8", "76084c69ee", "ae4eeac0fe", "db2ceea6ae"],
+   "urun_degil": ["0ecc3d21ab", "14207ec886", "2e86e50ebf", "37cd9f4113", "39127f7c3b", "531e6d9960", "5982f68668", "62e576595e", "63e2d88f4e", "669c276755", "720446bbcb", "7d8b12d15e", "821a4d5cb5", "8a67130883", "95939cae9a", "96a32a23df", "c05d057c50", "c2be5bbc1a", "c867f2deda", "e68267ec1b", "f505de660f", "fe083cd260"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo",
+   "urun": ["0bf61c21a3", "0c2844f206", "3f1b35a827", "411dfc5a3a", "4507d095ff", "7f9defb1b4", "80c38aaf09", "827c2ca77a", "d56f975bdb", "d833771c96", "fe66026ee9"],
+   "urun_degil": ["0f901b20b6", "110ddfdbf4", "17082a8f93", "1c5473eff6", "328b648d5c", "338417b3ef", "7bc95183df", "7fd9258ef4", "8684b37b57", "a661ad2768", "a6f945e561", "aaeec1881e", "fe9dd6e593", "fed7da7974"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji neo 2",
+   "urun": ["110ddfdbf4", "17082a8f93", "328b648d5c", "7bc95183df", "7fd9258ef4", "8684b37b57", "a661ad2768", "aaeec1881e", "fe9dd6e593", "fed7da7974"],
+   "urun_degil": ["0bf61c21a3", "0c2844f206", "0f901b20b6", "1c5473eff6", "338417b3ef", "3f1b35a827", "411dfc5a3a", "4507d095ff", "7f9defb1b4", "80c38aaf09", "827c2ca77a", "a6f945e561", "d56f975bdb", "d833771c96", "fe66026ee9"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji avata 2",
+   "urun": ["0fbde7e0cd", "277c77ba59", "6373ca38a4", "7f5696d971", "896f12366a", "abb1d0c53a", "e5d6db6bea", "f34a448308", "fe05f6c333"],
+   "urun_degil": ["0db45cb35b", "3d8d4283b7", "8a5cc297c9", "967097972e", "96a98d6e66", "9af8966a83", "c0d1906af6"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 4",
+   "urun": ["02c0feadad", "15f1106b5e", "180ba495ee", "1b5e168b37", "301f74d835", "32f1eaf9fc", "4df3527773", "4f86d370d3", "6562d821b8", "6cb0c4615b", "8172b2fd6b", "951dc3c65c", "9e5631e291", "b2e8a67ff2", "b52e80cfd8", "c21ca7c101", "cb8c082514"],
+   "urun_degil": ["209be6028b", "2a0d288529", "2c8918b8c4", "70f98d4075"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo action 6",
+   "urun": ["209be6028b", "2a0d288529", "2c8918b8c4", "70f98d4075"],
+   "urun_degil": ["02c0feadad", "15f1106b5e", "180ba495ee", "1b5e168b37", "301f74d835", "32f1eaf9fc", "4df3527773", "4f86d370d3", "6562d821b8", "6cb0c4615b", "8172b2fd6b", "951dc3c65c", "9e5631e291", "b2e8a67ff2", "b52e80cfd8", "c21ca7c101", "cb8c082514"]
+  },
+  {
+   "dosya": "dji_disa_aktarim.json",
+   "sorgu": "dji osmo pocket 4",
+   "urun": ["033d7a9b42", "169ca70826", "27a7c5321b", "2d1a209a53", "2e03e6bd48", "3d1b0d93e1", "4b9d48da64", "59c77d210b", "5a50055034", "9aa530d776", "dabcf11f08", "fe77f8ff1d"],
+   "urun_degil": ["30cb99de9d", "4d0af34f3a", "73b9349cfe", "8493f9069f", "d064a84d40"]
+  }
+ ]
+}
