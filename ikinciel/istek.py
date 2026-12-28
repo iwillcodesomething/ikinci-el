@@ -105,7 +105,7 @@ _TUTAR_DEGIL = re.compile(r"(?<![a-z])(?:power ?bank|klima|altin|gumus|gold|proj
 
 
 # ---------------- ürünün durumu: deklanşör, garanti süresi, pil (K-94) ----------------
-_SHUTTER = r"(?:shutt?er|shuter|sutter|deklansor|cekim|perde)(?:'?(?:l[iu]k?|da|de|[iu]n|i|u))?(?: sayi(?:si|li)?)?(?![a-z])"
+_SHUTTER = r"(?:shutt?er|shuter|sutter|deklansor|cekim|perde)(?:'?(?:l[iu]k?|dan|den|da|de|[iu]n|i|u))?(?: sayi(?:si|li)?)?(?![a-z])"
 _SINIR_COK = r"(?:en (?:fazla|cok)|maks(?:imum)?|max(?:imum)?|azami)"
 _SINIR_AZ = r"(?:en az|min(?:imum)?|asgari)"
 _ALTI = (r"(?:\s*(?:(?:ve |veya )?(?:daha )?(?:alt[iı](?:nda(?:ki)?|na)?|asagi(?:si|da)?|az|dusuk)|kadar|(?:gec|as)me(?:sin|yen)|as(?:masin|mayan)|"

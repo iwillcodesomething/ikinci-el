@@ -18,7 +18,7 @@ class Ayirma(unittest.TestCase):
     def test_deklansor(self):
         for y in ("sony a7c shutter 20 bin altı", "sony a7c 20 bin shutter altı", "sony a7c 20k shutter", "sony a7c en fazla 20000 shutter",
                   "sony a7c shutter en fazla 20.000", "20 binin altında shutter sony a7c", "sony a7c shutter'ı 20 bini geçmesin",
-                  "sony a7c deklanşör sayısı 20 bin altı", "sony a7c 20.000 çekimin altında", "sony a7c 10-20 bin shutter"):
+                  "sony a7c deklanşör sayısı 20 bin altı", "sony a7c 20.000 çekimin altında", "sony a7c 10-20 bin shutter", "sony a7c 20k shutterdan az"):
             self.esit(y, "sony a7c", shutter=20000)
         self.esit("sony 6400 shutter 20 bin altı", "sony 6400", shutter=20000)
         self.esit("sony a7 3 shutter 50 bin altı", "sony a7 3", shutter=50000)
@@ -103,6 +103,10 @@ class Drone(unittest.TestCase):
             self.assertNotRegex(k["baslik"].lower(), r"osmo|pocket|goggles|^dj[iı] rc", k["baslik"])
         # Fiyatları çok ayrışan türde model başka modellerin medyanıyla kıyaslanmaz
         self.assertTrue(all(k["kiyas"] is None for k in s["liste"] if "MAVİC 4 PRO" in k["baslik"]))
+
+    def test_durum_sozu_tur_aramasinda(self):
+        s = tara(DJI, "kumandalı drone")
+        self.assertEqual((s["ozellik"], s["ozellik_yok"]), (["kumandalı"], []))
 
     def test_parca_drone_degildir(self):
         for b in ("DJI Neo Orijinal Batarya ve Şarj Hub Seti", "DJI rc 2 neo . neo 2 . flip . kumanda", "DJI Goggles N3 FPV Drone Gözlüğü",

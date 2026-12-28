@@ -104,10 +104,16 @@ class ButceVeSehirSeti(unittest.TestCase):
 
 class DurumOlcutuSeti(unittest.TestCase):
     def test_on_ikinci_set(self):
-        # Bildirilen deklanşör, garanti süresi, pil, "lensli" ve "drone" aramaları; 2.7.3: 3/33 (K-94)
+        # Bildirilen deklanşör, garanti süresi, pil, "lensli" ve "drone" aramaları; önceki ana dal (motor 19): 4/33 (K-94)
         r = dogruluk.olc("dogruluk_on_ikinci.json")
         self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 33)
+
+    def test_on_ucuncu_set(self):
+        # Motor 20 dondurulduktan sonra yazılan başka yazılışlar; ilk ölçüm 25/28 (motor 19: 7/28, 2.7.2: 3/28) (K-94)
+        r = dogruluk.olc("dogruluk_on_ucuncu.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 28)
 
 
 class NedenlerTest(unittest.TestCase):

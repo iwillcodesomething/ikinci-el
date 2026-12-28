@@ -202,3 +202,25 @@ Sınırlar:
 - İlçe adı ("çankaya") şehir gibi süzülmez.
 - Para ve sınır sözü olmadan yazılan tutar ("sony a7c 40.000", "s24 ultra 45k") ölçümden sonra eklendi; yalnızca örnek ve karşı örnek testleriyle denetlendi. Model numarası olmayan aramada yalın sayı ("elektrikli scooter 10000") bütçe sayılmaz.
 - Siteye giden adres testle denetlendi, telefonda denenmedi.
+
+## 13. Aramaya yazılan deklanşör, garanti süresi ve pil; objektif sözü; drone (K-94, motor 20) — 2026-12-28
+| Set | 2.7.2 | Motor 19 (yayımlanmamış 2.7.3) | Motor 20 ilk ölçüm | Bu sürümde |
+|---|---|---|---|---|
+| On ikinci tur (dogruluk_on_ikinci.json, 33 arama) | 2/33 | 4/33 | ölçülmedi | 33/33 |
+| On üçüncü tur (dogruluk_on_ucuncu.json, 28 arama) | 3/28 | 7/28 | 25/28 | 28/28 |
+
+**On ikinci tur bağımsız değildir:** bildirilen aramaları içerir, cevaplar motor değişmeden yazıldı ama motor bu sete bakılarak düzeltildi. Üç cevabım eksikti ve sonradan genişletildi: başlığında A7C yazmayan 3.000 çekimlik ilan, %96 pilli 51.000 TL'lik iPhone ve "a7 ii lensli" için uygun diğer ilanlar.
+
+**On üçüncü tur bağımsızdır.** Motor donduruldu (c5cd6a4), 28 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi. Üç yanlış vardı:
+- "25k shutterdan az" → ek tanınmadı, öneri çıkmadı. Düzeltildi.
+- "kumandalı drone" → durum sözcüğü tür aramasında ayrılmıyordu. Düzeltildi.
+- "pil 97 ve üstü" → %97 pilli 512 GB iPhone (64.000 TL) önerildi. Ölçüte uyuyor; cevap listesi 60.000 TL'de kesilmişti, listeye eklendi.
+
+On birinci tura kadarki eski setler tam doğru, ilan düzeyindeki ölçüm 247/249 kaldı. Onuncu turda iki satır değişti: eskiden çıkmayan "10 bin shutter altı" önerisi artık çıkıyor; "%95 pil"in cevabı "en az" anlamına göre güncellendi. Eski 81 aramanın önerisi değişmedi; "a7 iii" ve "a7 ii" listelerinden nesli objektif adından okunan ya da başka model olan 6 ilan çıktı.
+
+Sınırlar:
+- On üçüncü turdaki düzeltmeler bağımsız olarak ölçülmedi.
+- Pil yüzdesi yazan Türkiye kayıtlı iPhone ilanlarının çoğunda açıklama okunmamış; öneri bu durumda "açıklaması okunmadı" uyarısıyla gelir.
+- Mağazanın "ürünlerimiz 6 ay–1 yıl garantilidir" gibi genel sözü süre olarak okunur.
+- "garantili elektrikli scooter" gibi durum sözcüklü tür aramaları hâlâ öneri vermeyebilir.
+- "drone" araması farklı modelleri tek öneride birleştirir; modeli yazmak daha doğru sonuç verir.
