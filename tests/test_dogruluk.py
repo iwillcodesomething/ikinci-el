@@ -115,6 +115,12 @@ class DurumOlcutuSeti(unittest.TestCase):
         self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 28)
 
+    def test_on_dorduncu_set(self):
+        # Kıyas üstü fiyat, tanınmayan söz ve güç; motor 21 dondurulduktan sonra yazıldı, ilk ölçüm 31/34 (motor 20: 9/34, 2.7.2: 7/34) (K-95)
+        r = dogruluk.olc("dogruluk_on_dorduncu.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 34)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):

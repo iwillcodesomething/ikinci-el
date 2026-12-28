@@ -17,7 +17,7 @@ import os
 import re
 from typing import Dict, List, Optional
 
-from . import kategori as kat_mod
+from . import kategori as kat_mod, tur as tur_mod
 
 UC_DURUM = ["kabul_etmem", "varsayilan", "onemli_degil"]
 
@@ -151,6 +151,10 @@ def ozet(kriterler: Dict, kat: str) -> List[str]:
         out.append(f"Fiyat en az: {int(kriterler['butce_min']):,} TL".replace(",", "."))
     if kriterler.get("garanti_min"):  # yalnızca aramada yazılır (K-94)
         out.append(f"Garanti süresi en az: {sure_adi(kriterler['garanti_min'])}")
+    if kriterler.get("guc_min"):  # yalnızca aramada yazılır (K-95)
+        out.append(f"Güç en az: {int(kriterler['guc_min'])} W")
+    if kriterler.get("guc_max"):
+        out.append(f"Güç en çok: {int(kriterler['guc_max'])} W")
     return out
 
 
@@ -170,6 +174,10 @@ def birlestir(kriterler: Optional[Dict], istek) -> Dict:
         k["pil_min"] = max(istek.pil, k.get("pil_min") or 0)
     if istek.garanti:
         k["garanti_min"] = istek.garanti
+    if istek.guc:
+        k["guc_min"] = istek.guc
+    if istek.guc_ust:
+        k["guc_max"] = istek.guc_ust
     return k
 
 
@@ -177,7 +185,7 @@ def sure_adi(ay: int) -> str:
     return f"{int(ay) // 12} yıl" if ay % 12 == 0 else f"{int(ay)} ay"
 
 
-def belirsizler(maddeler, istek) -> List[str]:
+def belirsizler(maddeler, istek, ilan: Dict) -> List[str]:
     """Aramada yazılan ölçütlerden bu ilanda hiç yazmayanlar (K-94). Panelden seçilen ölçütte bilinmeyen ilan kalır ve
     önerilebilir; aramada açıkça istenen ölçütte bilinmeyen uyuyor sayılmaz, listede kalır ama önerilmez."""
     out = []
@@ -187,6 +195,8 @@ def belirsizler(maddeler, istek) -> List[str]:
         out.append("garanti süresi")
     if istek.pil and _pil(maddeler) is None:
         out.append("pil sağlığı")
+    if (istek.guc or istek.guc_ust) and tur_mod.guc_watt(ilan) is None:
+        out.append("güç (watt)")
     return out
 
 
@@ -267,6 +277,12 @@ def uygula(kart: Dict, ilan: Dict, kriterler: Dict) -> Optional[str]:
     g = _garanti_ay(kart["maddeler"])
     if kriterler.get("garanti_min") and g is not None and g < kriterler["garanti_min"]:
         return f"Kriteriniz: garanti en az {sure_adi(kriterler['garanti_min'])}"
+    if kriterler.get("guc_min") or kriterler.get("guc_max"):
+        w = tur_mod.guc_watt(ilan)
+        if w is not None and kriterler.get("guc_min") and w < 0.95 * kriterler["guc_min"]:
+            return f"Kriteriniz: güç en az {int(kriterler['guc_min'])} W (ilanda {w} W)"
+        if w is not None and kriterler.get("guc_max") and w > kriterler["guc_max"]:
+            return f"Kriteriniz: güç en çok {int(kriterler['guc_max'])} W (ilanda {w} W)"
     d = _sayi_madde(kart["maddeler"], r"Pil şarj döngüsü (\d+)")
     if kriterler.get("dongu_max") and d is not None and d > kriterler["dongu_max"]:
         return f"Kriteriniz: pil döngüsü en çok {int(kriterler['dongu_max'])}"

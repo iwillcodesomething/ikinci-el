@@ -76,7 +76,7 @@ class DurumSozcugu(unittest.TestCase):
 
     def test_ayirma(self):
         self.assertEqual(ozellik.ozellik_ayir("canon 600d faturalı kutulu"), (("kutulu", "faturalı"), "canon 600d"))
-        for q in ("kutulu lego", "garantili elektrikli scooter", "sony a7 iii"):
+        for q in ("kutulu lego", "kutulu elektrikli scooter", "sony a7 iii"):
             self.assertEqual(ozellik.ozellik_ayir(q), ((), q))
 
     def test_olumsuz_kanit_sayilmaz(self):

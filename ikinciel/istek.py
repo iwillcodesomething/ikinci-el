@@ -22,6 +22,8 @@ class Istek(NamedTuple):
     shutter: Optional[int] = None  # en çok deklanşör sayısı (K-94)
     garanti: Optional[int] = None  # en az garanti süresi, ay
     pil: Optional[int] = None      # en az pil sağlığı, %
+    guc: Optional[int] = None      # en az güç, watt (K-95)
+    guc_ust: Optional[int] = None  # en çok güç, watt
 
 
 def _duz(s: str) -> str:
@@ -166,6 +168,28 @@ def _pil_ayir(ham: str) -> Tuple[str, Optional[int]]:
     return ham, None
 
 
+# "elektrikli scooter 500w", "350 watt", "en fazla 250w": yazılan güç en az, sınır sözü varsa en çok değerdir (K-95)
+_GUC = re.compile(rf"{_ON}(?:(?:motor )?gucu )?(?:(?:({_SINIR_COK})|{_SINIR_AZ})\s*)?(?<![0-9.,/-])(\d{{2,4}}|\d\.\d{{3}})\s*(?:watt?|vat|w)"
+                  rf"(?:'?(?:l[iu]k|[iu]n|[td]an))?(?:(?!\s*{_SINIR_COK}\s*\d)({_ALTI})|{_USTU})?(?:\s*(?:motor(?:lu|u)?|gucunde|gucu|guclu)(?![a-z]))*(?![a-z0-9])")
+_GUC_YOK = {"telefon", "tablet", "dizustu", "masaustu", "ekran_karti", "islemci", "fotograf", "lens", "monitor", "tv"}
+
+
+def _guc_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
+    from .kategori import AKSESUAR_SORGU, kategori_bul
+    m = _GUC.search(_duz(ham))
+    if not m or AKSESUAR_SORGU.search(_duz(ham)):
+        return ham, None, None  # "65w şarj aleti": sayı ürünün adıdır, başlıkta aranır
+    kalan = _kes(ham, *m.span())
+    if not kalan or kategori_bul(kalan) in _GUC_YOK:
+        return ham, None, None
+    n, ust = int(m.group(2).replace(".", "")), bool(m.group(1) or m.group(3))
+    m2 = _GUC.search(_duz(kalan))
+    if m2 and bool(m2.group(1) or m2.group(3)) != ust:  # "en az 350w en fazla 800w"
+        n2, kalan = int(m2.group(2).replace(".", "")), _kes(kalan, *m2.span())
+        return (kalan, n2, n) if ust else (kalan, n, n2)
+    return (kalan, None, n) if ust else (kalan, n, None)
+
+
 def _yalin_tutar(ham: str) -> Tuple[str, Optional[int]]:
     """Para ve sınır sözü olmadan yazılmış tutar: "sony a7c 40.000", "s24 ultra 45k", aramanın sonunda "iphone 17 pro max 50000".
     Noktalı binlik en az 2.000; "k" en az 15 ("4k", "8k", "12k" görüntü boyutudur); yalın sayı aramanın sonunda, en az 10.000,
@@ -222,6 +246,7 @@ def ayir(sorgu: str) -> Istek:
     kalan, shutter = _shutter_ayir(ham)
     kalan, garanti = _garanti_ayir(kalan)
     kalan, pil = _pil_ayir(kalan)
+    kalan, guc, guc_ust = _guc_ayir(kalan)
     kalan, cok, az = _butce_ayir(kalan)
     kalan, sehir = _sehir_ayir(kalan)
     d = re.sub(r"\s+", " ", _duz(kalan))
@@ -234,7 +259,7 @@ def ayir(sorgu: str) -> Istek:
         kalan, cok = _yalin_tutar(kalan)
     if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
         return Istek(sorgu or "", None, None, None)
-    return Istek(kalan, cok, az, sehir, shutter, garanti, pil)
+    return Istek(kalan, cok, az, sehir, shutter, garanti, pil, guc, guc_ust)
 
 
 def urun(sorgu: str) -> str:

@@ -45,6 +45,11 @@ OZELLIKLER = {
                    r"(?:fiziki|fiziksel) (?:sim|hat)(?!\w* ?(?:li )?model\w*imiz)" + _YOK + r"|(?:1|bir|tek|cift) (?:fiziki|sim)"),
     "faturalı": (r"faturali", r"faturali(?! satis)|fatura(?:si)?\W{0,3}(?:var|mevcut|ile|tam|full|duruyor)" + _YOK + r"|e-?fatura" + _YOK),
     "garantili": (r"garantili|garantisi (?:var|devam eden|suren)", r"garanti(?:lid?i?r?|l|si|)(?![a-z])" + _YOK + _SOZDE),
+    "takassız": (r"takassiz|takas(?:i)? (?:yok|olmaz|olmasin|istemiyorum)", r"takassiz|takas\w{0,3}\W{1,3}(?:\w+\W+)?(?:yok|olmaz|yapilmaz|yapmiyor\w*|istemi\w+|"
+                 r"dusunm\w+|kabul (?:etm|edilm)\w+|yollamayin|teklif etmeyin\w*)"),
+    "pazarlıksız": (r"pazarliksiz|pazarlik(?:i)? yok", r"pazarliksiz|pazarlik\w{0,3}\W{1,3}(?:\w+\W+)?(?:yok|olmaz|dusunm\w+|maalesef|yapilmaz)|son fiyat"),
+    "pazarlıklı": (r"pazarlikli|pazarlik (?:var|olur|payi)|pazarliga acik",
+                   r"pazarlikli|pazarlig\w* acik|pazarlik\w{0,3}\W{1,3}(?:\w+\W+)?(?:var|olur|yapilir|yapilabilir|konusulabilir|payi(?! (?:yok|maalesef))|mumkun)"),
     "takaslı": (r"takasli|takas olur", r"takasli|takas (?:olur|olabilir|yapilir|imkani|evet|mevcut)" + _YOK),
     "kumandalı": (r"(?<!uzaktan )kumandali", r"kumanda(?:li|si|)(?![a-z])" + _YOK),
     # Satıcı türü taranan ilanlarda ayrı bir alan değil; dükkân olduğunu kendisi yazan ilan öne geçer (K-93)
@@ -53,6 +58,12 @@ OZELLIKLER = {
 }
 # Yalnızca telefonda anlamlı olanlar; "tr", "yd", "çift hat" başka üründe model adının ya da başka bir sözün parçası olabilir
 TELEFONDA = ("yurt içi", "yurt dışı", "çift e-sim", "çift sim", "fiziki sim")
+# Bunların açık yazılışı her üründe aynı anlamdadır: "sony a7c yurt içi garantili" (K-95)
+_HER_URUNDE = {"yurt içi": re.compile(r"(?<![a-z0-9])(?:yurt ?ici|turkiye(?= garanti))(?![a-z0-9])"),
+               "yurt dışı": re.compile(r"(?<![a-z0-9])yurt ?disi\w*(?![a-z0-9])")}
+# Tür aramasında da ayrılanlar: başlıkta pek yazmaz, başlıkta aranınca bütün ilanlar eleniyordu ("elektrikli scooter
+# takassız", "garantili elektrikli scooter"). "kutulu" ve "faturalı" başlıkta yazar, eski yoldan aranır (K-95)
+TURDE = {"kumandalı", "garantili", "takaslı", "takassız", "pazarlıklı", "pazarlıksız", "mağazadan"}
 # Satıcının övgüsü değil doğrulanabilir bilgi: gövde ilanlarında yazmıyorsa paket/kit ilanındaki kanıt da sayılır
 SOMUT = {"kumandalı", "çantalı", "kutulu", "faturalı", "garantili", "takaslı"}
 # İlanın özellik tablosundaki karşılığı: ad → (alan, olumlu değer, olumsuz değer). Tablo dolduysa serbest metne bakılmaz:
@@ -60,6 +71,7 @@ SOMUT = {"kumandalı", "çantalı", "kutulu", "faturalı", "garantili", "takasl�
 ALANDAN = {
     "garantili": ("garanti", r"var|garantili|yil|ay\b", r"yok|garantisiz"),
     "takaslı": ("takas", r"evet|var", r"hayir|yok"),
+    "takassız": ("takas", r"hayir|yok", r"evet|var"),
     "mağazadan": ("kimden", r"magaza|galeri|kurumsal|yetkili", r"sahib"),
     "yurt içi": ("alindigi yer", r"yurt ?ici|turkiye", r"yurt ?disi"),
     "yurt dışı": ("alindigi yer", r"yurt ?disi", r"yurt ?ici|turkiye"),
@@ -88,7 +100,9 @@ def ozellik_ayir(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     telefon = kategori_bul(sorgu or "") == "telefon"
     for ad, d in _AYIR.items():
         if ad in TELEFONDA and not telefon:
-            continue
+            if ad not in _HER_URUNDE:
+                continue
+            d = _HER_URUNDE[ad]
         m = d.search(_k(kalan))
         if m:
             adlar.append(ad)
@@ -96,7 +110,7 @@ def ozellik_ayir(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     # Belirli bir ürün kalmalı: model kodu ("a7 iii") ya da marka + seri adı ("volta vsm"); "garantili volta" marka aramasıdır
     if not adlar or not (model_kodu_var(_k(kalan)) or
                          (marka(_k(kalan)) and not marka_sorgusu_mu(kalan) and not tur_sorgusu_mu(kalan)) or
-                         (adlar == ["kumandalı"] and tur_sorgusu_mu(kalan))):  # "kumandalı drone" (K-94)
+                         (set(adlar) <= TURDE and tur_sorgusu_mu(kalan))):  # "kumandalı drone" (K-94)
         return (), sorgu
     return tuple(adlar), kalan
 
@@ -109,6 +123,10 @@ def _yaziyor(ad: str, metin: str) -> bool:
     if pil:  # "pil 100", "%100 pil", "pil sağlığı: %100" aynı bilgidir (K-93)
         n = pil.group(1)
         return bool(re.search(rf"(?<![a-z])(?:pil|batarya)(?: sagligi| durumu)?\W{{0,4}}{n}(?!\d)|(?<!\d){n}\W{{0,3}}(?:pil|batarya)(?![a-z])", metin))
+    li = re.fullmatch(r"([a-z]{3,})l[iu]", _k(ad))
+    if li:  # "kafesli" sözünü "kafes dahil", "+ kafes" yazan ilan da karşılar (K-95)
+        g = li.group(1)
+        return bool(re.search(rf"(?<![a-z0-9]){g}l[iu](?![a-z])|(?<![a-z0-9]){g}\w{{0,3}}\W{{1,3}}(?:var|dahil|hediye|ile|mevcut)(?![a-z])|(?:\+|\bile|\bve)\s*{g}(?![a-z])", metin))
     sozler = [re.escape(w) for w in re.findall(r"\w+", _k(ad))]
     return bool(sozler) and bool(re.search(r"(?<![a-z0-9])" + r"\W{1,3}".join(sozler) + r"(?![a-z0-9])" + _YOK, metin))
 
