@@ -29,6 +29,7 @@ class Adet(unittest.TestCase):
         self.esit(DJI, "dji mini 4 pro 3 bataryalı", ("3 batarya",), "dji mini 4 pro")
         self.esit(DJI, "dji neo 3 batarya", ("3 batarya",), "dji neo")
         self.esit(DJI, "dji avata 2 3 bataryalı", ("3 batarya",), "dji avata 2")
+        self.esit(DJI, "dji neo 2 1 yedek batarya", ("yedek batarya",), "dji neo 2")
         self.esit(DJI, "3 bataryalı drone", ("3 batarya",), "drone")
 
     def test_model_numarasi_ve_parca_aramasi_kalir(self):
@@ -45,18 +46,23 @@ class Adet(unittest.TestCase):
         self.assertIn("ekranlı", tara(DJI, "dji flip ekranlı kumandalı")[0]["oneri"]["baslik"].replace("I", "ı").lower())
 
     def test_oneri(self):
-        a7c = tara(SONY, "sony a7c")[0]["oneri"]["id"]
-        for y in ("2 bataryalı", "2 batarya", "24 mp"):
-            s, n = tara(SONY, f"sony a7c {y}")
-            self.assertEqual(s["oneri"]["id"], a7c)
-            self.assertIn("ozellik_yok", n)
+        s, n = tara(SONY, "sony a7c 24 mp")
+        self.assertEqual(s["oneri"]["id"], tara(SONY, "sony a7c")[0]["oneri"]["id"])
+        self.assertIn("ozellik_yok", n)
+        for y in ("2 bataryalı", "2 batarya"):  # ilanda "2x fz100 batarya" yazıyor
+            s, _ = tara(SONY, f"sony a7c {y}")
+            self.assertEqual((s["oneri"]["fiyat"], s["ozellik_yok"]), (40000, []))
         s, _ = tara(SONY, "sony a7 iii 2 bataryalı")
         self.assertEqual(s["ozellik_yok"], [])
+        # Modelin bütün ilanlarında ortak olan ölçü için belirgin fazla ödenmez
+        s, n = tara(SONY, "sony a7 iii 4k")
+        self.assertEqual(s["oneri"]["id"], tara(SONY, "sony a7 iii")[0]["oneri"]["id"])
+        self.assertIn("daha pahalı", n["ozellik_yok"])
         self.assertTrue(tara(DJI, "dji avata 2 3 bataryalı")[0]["oneri"]["ozellikler"])
 
     def test_kanit(self):
         for metin, ad, var in (("sony a7 iii + 4 batarya", "2 batarya", True), ("2 adet bataryasi var", "2 batarya", True), ("yedek batarya", "2 batarya", True),
-                               ("batarya 3 adet", "3 batarya", True), ("cift bataryali sarj istasyonu", "3 batarya", False), ("a7 iii pil 92", "2 batarya", False),
+                               ("batarya 3 adet", "3 batarya", True), ("2x fz100 batarya", "2 batarya", True), ("combo seti +1 batarya", "yedek batarya", True), ("cift bataryali sarj istasyonu", "3 batarya", False), ("a7 iii pil 92", "2 batarya", False),
                                ("avata 2 combo (3 pil)", "3 batarya", True), ("8,5 inch teker", "8.5 inç", True), ("18.5 inc", "8.5 inç", False),
                                ("35 km/h", "25 km/sa", True), ("20 km/h", "25 km/sa", False), ("36v 10ah", "36 volt", True)):
             self.assertEqual(ozellik._yaziyor(ad, metin), var, (metin, ad))
@@ -67,6 +73,7 @@ class Olcu(unittest.TestCase):
         for a, beklenen in (("elektrikli scooter 25 km hız", (("25 km/sa",), "elektrikli scooter")), ("elektrikli scooter 25 km/h", (("25 km/sa",), "elektrikli scooter")),
                             ("elektrikli scooter 8,5 inç", (("8.5 inç",), "elektrikli scooter")), ("elektrikli scooter 10 inç teker", (("10 inç",), "elektrikli scooter")),
                             ("elektrikli scooter 36v", (("36 volt",), "elektrikli scooter")), ("elektrikli scooter 15 kg", (("15 kg",), "elektrikli scooter")),
+                            ("elektrikli scooter 20 kg ağırlık", (("20 kg",), "elektrikli scooter")),
                             ("sony a7c 24 mp", (("24 MP",), "sony a7c")), ("9 kg çamaşır makinesi", (("9 kg",), "çamaşır makinesi"))):
             self.assertEqual(teklif.aramayi_coz(a), beklenen, a)
 

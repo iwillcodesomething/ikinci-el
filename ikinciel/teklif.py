@@ -1855,6 +1855,7 @@ def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, k
         yd = [k for k in kartlar if k["grup"] == "kayitsiz" and k["supheli"] != "yüksek" and not k["model_belirsiz"]
               and not k["olcut_belirsiz"] and not k.get("cok_pahali") and "yurt dışı" in k["ozellikler"] and (not h_sorgu or k.get("hafiza_gb") == h_sorgu)]
         havuz = yd or havuz
+    ozellik_pahali = False
     if ozellikler and havuz:
         # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
         if any(ozellik_mod.somut_mu(o) for o in ozellikler) and not any(k["ozellikler"] for k in havuz):
@@ -1862,7 +1863,12 @@ def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, k
             havuz = [k for k in uygunlar if k["ozellikler"] and k["grup"] != "ek_lens"
                      and (not h_sorgu or k.get("hafiza_gb") in (h_sorgu, None))] or havuz
         en_cok = max(len(k["ozellikler"]) for k in havuz)
-        havuz = [k for k in havuz if len(k["ozellikler"]) == en_cok]
+        yazan = [k for k in havuz if len(k["ozellikler"]) == en_cok]
+        # "sony a7 iii 4k", "a7c 24 mp": ölçü modelin bütün ilanlarında aynıdır; yazıyor diye %20'den fazla ödenmez (K-98)
+        if not tur_modu and set(yazan[0]["ozellikler"]) <= set(ozellik_mod.olculer(istek.urun)[0]) and yazan[0]["fiyat"] > 1.2 * havuz[0]["fiyat"]:
+            ozellik_pahali = True
+        else:
+            havuz = yazan
     if istek.dis and havuz:
         # İstenmeyeni taşımadığı belli olan ilan varsa öneri ondan seçilir; yoksa bilginin yazmadığı söylenir (K-96)
         # Takas, çizik gibi ek bilgilerde bunun için %20'den fazla ödenmez.
@@ -1956,6 +1962,7 @@ def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, k
         "sorgu": sorgu_yazilan,
         "ozellik": list(ozellikler),  # aramada yazan durum sözcükleri (K-90)
         "ozellik_yok": yok_ozellik,
+        "ozellik_pahali": ozellik_pahali,  # ölçüyü yazan ilan var ama belirgin pahalı
         "cok_pahali": {"adet": len(pahali), **{a: en_az_pahali[a] for a in ("id", "baslik", "fiyat", "kiyas", "fiyat_farki")}} if en_az_pahali else None,
         "bilinmeyen_soz": bilinmeyen_soz,
         "secenekler": None,  # "a7c veya a7 iii": her seçeneğin önerisi (K-97)

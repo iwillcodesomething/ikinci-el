@@ -4,7 +4,7 @@
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 2 bataryalı", "kabul": ["488a5e", "a21d0b", "eabb09", "0739bc", "e8022b"]},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 dört bataryalı", "kabul": ["488a5e"]},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 4 bataryalı", "kabul": ["e9ccf3"]},
-  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c yedek bataryalı", "kabul": ["ad4c04", "95d59e"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c yedek bataryalı", "kabul": ["ad4c04"], "not": "Ölçümden SONRA daraltılan etiket: 95d59e yalnızca bir batarya veriyor, yedek değil"},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 24 megapiksel", "model": "6400", "degil": ["kafes", "cage"], "fiyat_min": 27000, "fiyat_max": 36500},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 4k", "model": "a ?7 ?(iii|3)", "degil": ["kafes seti", "uyumlu"], "fiyat_min": 28000, "fiyat_max": 46000},
   {"dosya": "dji_disa_aktarim.json", "sorgu": "dji avata 2 3 pilli", "kabul": ["448308", "f6c333"]},

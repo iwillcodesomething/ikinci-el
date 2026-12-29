@@ -178,7 +178,7 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
              "renk_yok")
     if s.get("ozellik_yok"):
         ekle("bilgi", f"Aranan özellik ({', '.join(s['ozellik_yok'])}) öneride yazmıyor; " + (
-             "yazan ilanın fiyatı çok yüksek. " if p else "uygun ilanlar arasında yazan da bulunamadı. ") +
+             "yazan ilanın fiyatı çok yüksek. " if p else "yazan ilan belirgin daha pahalı; bu bilgi aynı modelin bütün ilanlarında ortaktır. " if s.get("ozellik_pahali") else "uygun ilanlar arasında yazan da bulunamadı. ") +
              "Ürünün en iyi teklifi gösteriliyor.", "Almadan önce satıcıya sorun.", "ozellik_yok")
     if s.get("hafiza_yok") and not s.get("oneri"):
         ekle("bilgi", f"Aranan hafıza ({_hafiza(s['hafiza_yok'])}) ilanların hiçbirinde yok; başka hafızalı ilanlar elendi, bu yüzden "

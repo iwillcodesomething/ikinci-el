@@ -121,7 +121,7 @@ _AZ = r"(?:(?:en az|min(?:imum)?) )?"
 _OLCULER = [  # (aramadaki yazım, özelliğin adı)
     (re.compile(rf"(?<![a-z0-9.,]){_AZ}(\d{{1,3}}) ?{_KM}(?: (?:ve )?(?:ustu|uzeri))? (?:yol )?(?:menzil\w*|gid\w+|yol\w*|surus\w*)(?![a-z0-9])"), "{} km menzil"),
     (re.compile(rf"(?<![a-z0-9])menzil[a-z]* {_AZ}(\d{{1,3}})(?: ?{_KM})?(?: (?:ve )?(?:ustu|uzeri))?(?: olan)?(?![a-z0-9])"), "{} km menzil"),
-    (re.compile(rf"(?<![a-z0-9.,]){_AZ}(\d{{2,3}}) ?(?:kg|kilo)(?:luk|ya kadar|'?a kadar)?(?: (?:tasi\w*|kapasite\w*|yuk\w*|kaldir\w*|cek\w*))+(?![a-z0-9])"), "{} kg taşıma"),
+    (re.compile(rf"(?<![a-z0-9.,]){_AZ}(\d{{2,3}}) ?(?:kg|kilo)(?:luk|ya kadar|'?a kadar)?(?: agirlik)?(?: (?:tasi\w*|kapasite\w*|yuk\w*|kaldir\w*|cek\w*))+(?![a-z0-9])"), "{} kg taşıma"),
     (re.compile(r"(?<![a-z0-9.,])((?:4|8|2\.7|5\.[1-4])) ?k(?![a-z0-9])"), "{}k"),
     (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?volt(?:luk)?(?![a-z0-9])"), "{} volt"),
     (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:mp|megapiksel)(?:li)?(?![a-z0-9])"), "{} MP"),
@@ -129,7 +129,7 @@ _OLCULER = [  # (aramadaki yazım, özelliğin adı)
     (re.compile(rf"(?<![a-z0-9.,])(\d+) ?{_KM}(?![a-z0-9])"), "{} km"),
     (re.compile(r"(?<![a-z0-9.,])(\d{1,2}(?:[.,]\d)?) ?(?:inch|inc|\"|'')(?:lik|li)?(?: (?:teker|tekerlek|jant|lastik)\w*)?(?![a-z0-9])"), "{} inç"),
     (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?v(?![a-z0-9])"), "{} volt"),
-    (re.compile(r"(?<![a-z0-9.,])(\d{1,3}(?:[.,]\d)?) ?(?:kg|kilo)(?:lik|luk)?(?![a-z0-9])"), "{} kg"),
+    (re.compile(r"(?<![a-z0-9.,])(\d{1,3}(?:[.,]\d)?) ?(?:kg|kilo)(?:lik|luk)?(?: agirli\w*)?(?![a-z0-9])"), "{} kg"),
     (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?(?:litre|lt)(?:lik|li)?(?![a-z0-9])"), "{} litre"),
     (re.compile(r"(?<![a-z0-9.,])(\d{4,5}) ?btu(?:lik|luk|lu)?(?![a-z0-9])"), "{} BTU"),
     (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:dk|dakika)(?:lik)?(?: \w*(?:ucus|ucan|sure)\w*)*(?![a-z0-9])"), "{} dakika"),
@@ -189,7 +189,7 @@ def olculer(sorgu: str) -> Tuple[Tuple[str, ...], str]:
 _ADETLIK = {"batarya": r"batarya|pil|aku", "kumanda": r"kumanda", "şarj aleti": r"sarj (?:aleti|cihazi)", "hafıza kartı": r"hafiza karti?", "kol": r"kol",
             "kordon": r"kordon|kayis", "filtre": r"filtre", "lens": r"lens|objektif"}
 _SAYI_SOZU = {"iki": 2, "cift": 2, "uc": 3, "dort": 4, "bes": 5}
-_ADET_DESEN = re.compile(rf"(?<![a-z0-9.,])(?:([2-9])|({'|'.join(_SAYI_SOZU)})|(yedek|ekstra|ilave|ek))(?: ?(?:adet|tane|x))?(?: (?:yedek|orijinal|orjinal|ekstra))? ?"
+_ADET_DESEN = re.compile(rf"(?<![a-z0-9.,])(?:([2-9])|({'|'.join(_SAYI_SOZU)})|((?:(?:1|bir) (?:adet )?)?(?:yedek|ekstra|ilave|ek)))(?: ?(?:adet|tane|x))?(?: (?:yedek|orijinal|orjinal|ekstra))? ?"
                          rf"({'|'.join(_ADETLIK.values())})(l[iu])?(?![a-z0-9])")
 _CESIT = re.compile(r"(?<![a-z0-9])([a-z]{3,}l[iu]) (kumanda|motor|koltuk|sele)(?:l[iu])?(?![a-z0-9])")
 
@@ -213,7 +213,7 @@ def adet_ayir(sorgu: str, basliklar: Tuple[str, ...] = ()) -> Tuple[Tuple[str, .
         rakam, soz, yedek, parca, li = m.groups()
         ad = next(a for a, p in _ADETLIK.items() if re.fullmatch(p, parca))
         kalan = kalan_(m, "lensli" if ad == "lens" else "")
-        if not kalan or (yedek and not li):  # "dji neo yedek batarya" parçanın kendisidir
+        if not kalan or (yedek and not li and " " not in yedek):  # "dji neo yedek batarya" parçanın kendisidir
             continue
         once = d[:m.start()].split()
         # Her makinede batarya vardır, "bataryalı" ancak sayıyla anlam taşır; "dji neo 2 kumandalı", "sony a7c 2 lensli" ise modelin özelliğidir
@@ -302,10 +302,10 @@ def _olcu_yaziyor(ad: str, metin: str) -> Optional[bool]:
     m = re.fullmatch(r"(\d|yedek) (batarya|kumanda|şarj aleti|hafıza kartı|kol|kordon|filtre)", ad)
     if m:
         p, en_az = _ADETLIK[m.group(2)], 2 if m.group(1) == "yedek" else int(m.group(1))
-        if en_az == 2 and re.search(rf"(?<![a-z])(?:yedek|ekstra|ilave) (?:\w+ )?(?:{p})", metin):
+        if en_az == 2 and re.search(rf"(?<![a-z])(?:yedek|ekstra|ilave) (?:\w+ )?(?:{p})|\+ ?1 (?:\w+ )?(?:{p})", metin):
             return True
         return any(int(x.group(1) or x.group(3) or _SAYI_SOZU[x.group(2)]) >= en_az for x in re.finditer(
-            rf"(?<![a-z0-9.,])(?:([1-9])|({'|'.join(_SAYI_SOZU)}))(?: ?(?:adet|tane|x|li|lu))?(?: (?:yedek|orijinal|orjinal|ekstra))? ?(?:{p})(?!\w* ?%)|"
+            rf"(?<![a-z0-9.,])(?:([1-9])|({'|'.join(_SAYI_SOZU)}))(?: ?(?:adet|tane|x|li|lu))?(?: (?:yedek|orijinal|orjinal|ekstra))?(?: [a-z-]*\d+[a-z]*)? ?(?:{p})(?!\w* ?%)|"
             rf"(?<![a-z])(?:{p})[a-z]{{0,5}}\W{{1,3}}([1-9]) ?(?:adet|tane|x)", metin))
     m = re.fullmatch(r"([a-z]{3,}l[iu]) (kumanda|motor|koltuk|sele)", _k(ad))
     if m:
