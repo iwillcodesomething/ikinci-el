@@ -18,7 +18,7 @@ from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 23  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 24  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -522,12 +522,16 @@ def _durum_sozu(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     return (tuple(cikan), sade) if cikan + bos and _belirli_urun(sade) else ((), sorgu)
 
 
-def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
-    """Yazılan arama → (durum sözcükleri, ortak biçimdeki arama). "dji pocket 3 kutulu" → (("kutulu",), "dji pocket 3")."""
+def aramayi_coz(sorgu: str, basliklar: Tuple[str, ...] = ()) -> Tuple[Tuple[str, ...], str]:
+    """Yazılan arama → (durum sözcükleri, ortak biçimdeki arama). "dji pocket 3 kutulu" → (("kutulu",), "dji pocket 3").
+    basliklar: taranan başlıklar (katlanmış); "dji neo 3 batarya" içindeki 3'ün adet mi model numarası mı olduğunu gösterir (K-98)."""
     sorgu = istek_mod.urun(sorgu)
     sorgu = re.sub(r"(?i)%\s?(\d{2,3})\s+(pil|batarya)\w*|(pil|batarya)\w*\s+%\s?(\d{2,3})",
                    lambda m: f"pil {m.group(1) or m.group(4)}", sorgu)  # "%100 pil" = "pil 100" (K-93)
+    adet, sorgu = ozellik_mod.adet_ayir(sorgu, basliklar)
+    olcu, sorgu = ozellik_mod.olculer(sorgu)
     nitel, sorgu = ozellik_mod.tur_sozleri(sorgu)
+    nitel = tuple(dict.fromkeys(adet + olcu + nitel))
     ilk, sade = ozellik_mod.ozellik_ayir(sorgu)
     s = yazilis.sorgu_ortak(sade)
     sonra, kalan = ozellik_mod.ozellik_ayir(s)  # rakamı sözcükle yazılmış model ("a7 üç kutulu") ancak şimdi tanınır
@@ -1453,7 +1457,7 @@ def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, k
     # Renk ve aksesuar adı modelin parçası değildir; eleme özgün sorguyla, kategori/kıyas sade sorguyla yapılır (K-88)
     # Yazılış farkları önce ortak biçime gelir: "a7 3", "a7m3", "alpha 7 iii" aynı aramadır (K-89)
     sorgu_yazilan = sorgu
-    ozellikler, sorgu = aramayi_coz(sorgu)
+    ozellikler, sorgu = aramayi_coz(sorgu, tuple(_katla(i.get("baslik") or "") for i in ilanlar) if re.search(r"\d", sorgu) else ())
     sorgu_ham = sorgu
     menzil = next((int(o.split()[0]) for o in ozellikler if o.endswith(" km menzil")), None)
     if menzil and not kriterler.get("menzil_min"):
@@ -1853,7 +1857,7 @@ def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, k
         havuz = yd or havuz
     if ozellikler and havuz:
         # Aranan durum sözcüklerini ("kutulu", "düşük shutter") en çok yazan ilanların en iyisi (K-90)
-        if set(ozellikler) & ozellik_mod.SOMUT and not any(k["ozellikler"] for k in havuz):
+        if any(ozellik_mod.somut_mu(o) for o in ozellikler) and not any(k["ozellikler"] for k in havuz):
             # "dji neo 2 kumandalı": özelliği yazan ilan paket/kit grubundaysa öneri oradan seçilir (K-91)
             havuz = [k for k in uygunlar if k["ozellikler"] and k["grup"] != "ek_lens"
                      and (not h_sorgu or k.get("hafiza_gb") in (h_sorgu, None))] or havuz

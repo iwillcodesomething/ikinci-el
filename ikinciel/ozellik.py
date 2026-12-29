@@ -125,12 +125,118 @@ _OLCULER = [  # (aramadaki yazım, özelliğin adı)
     (re.compile(r"(?<![a-z0-9.,])((?:4|8|2\.7|5\.[1-4])) ?k(?![a-z0-9])"), "{}k"),
     (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?volt(?:luk)?(?![a-z0-9])"), "{} volt"),
     (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:mp|megapiksel)(?:li)?(?![a-z0-9])"), "{} MP"),
+    (re.compile(r"(?<![a-z0-9.,])(\d{2,3}) ?(?:km ?/ ?(?:h|s|sa|saat)|kmh|km ?sa(?:at)?|km(?:'?(?:lik))? hiz\w*)(?: hiz\w*)?(?: yapan)?(?![a-z0-9])"), "{} km/sa"),
     (re.compile(rf"(?<![a-z0-9.,])(\d+) ?{_KM}(?![a-z0-9])"), "{} km"),
+    (re.compile(r"(?<![a-z0-9.,])(\d{1,2}(?:[.,]\d)?) ?(?:inch|inc|\"|'')(?:lik|li)?(?: (?:teker|tekerlek|jant|lastik)\w*)?(?![a-z0-9])"), "{} inç"),
+    (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?v(?![a-z0-9])"), "{} volt"),
+    (re.compile(r"(?<![a-z0-9.,])(\d{1,3}(?:[.,]\d)?) ?(?:kg|kilo)(?:lik|luk)?(?![a-z0-9])"), "{} kg"),
+    (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?(?:litre|lt)(?:lik|li)?(?![a-z0-9])"), "{} litre"),
+    (re.compile(r"(?<![a-z0-9.,])(\d{4,5}) ?btu(?:lik|luk|lu)?(?![a-z0-9])"), "{} BTU"),
     (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:dk|dakika)(?:lik)?(?: \w*(?:ucus|ucan|sure)\w*)*(?![a-z0-9])"), "{} dakika"),
 ]
 _NITEL_EK = re.compile(r"[a-z]{3,}(?:l[iu]k?|s[iu]z)|[a-z]{2,}(?:[aeiu]bilen|y[ae]n|iden|eken|ucan|utan|isan|olan)|[a-z]{4,}(?:[dt][ae]n)")
 _SIFAT = {"hafif", "uzun", "genis", "yuksek", "dusuk", "profesyonel", "amator", "yeni", "saglam", "modern", "sik", "kompakt", "tasinabilir", "portatif",
           "sessiz", "buyuk", "guclu", "hizli", "dayanikli", "sade", "renkli", "farkli", "cift", "orijinal", "yerli"}
+
+
+def _sorgu_parca_mi(sorgu: str) -> bool:
+    """Parça ya da aksesuar araması: "elektrikli scooter batarya", "42v şarj aleti"; ölçü o parçanın adıdır."""
+    from .teklif import _katla, aksesuar_mi, aksesuar_sorgusu
+    from .tur import parca_mi
+    return bool(parca_mi(sorgu, []) or aksesuar_mi(_katla(sorgu)) or aksesuar_sorgusu(sorgu) or re.search(r"(?<![a-z])(?:batarya|pil|aku|kumanda|sarj)(?![a-z])", _k(sorgu)))
+
+
+def _yapi(sorgu: str) -> tuple:
+    """Aramadaki ayrı denetlenen yapılandırma ("55 inç televizyon", "26 jant") ve alt tür; ölçü bunlardan biriyse özellik sayılmaz."""
+    from . import kategori as kat_mod, tur
+    kat = kat_mod.kategori_bul(sorgu)
+    return kat, kat_mod.sorgu_yapilandirmasi(sorgu, kat), tur.sorgu_alt_turu(sorgu, kat) if tur.tur_sorgusu_mu(sorgu) else None
+
+
+@lru_cache(maxsize=2_000)
+def olculer(sorgu: str) -> Tuple[Tuple[str, ...], str]:
+    """("elektrikli scooter 25 km hız") → (("25 km/sa",), "elektrikli scooter"); ("sony a7c 24 mp") → (("24 MP",), "sony a7c").
+    Sayı + ölçü sözü modelin parçası değildir: yazan ilan öne geçer, yazan yoksa söylenir (K-98)."""
+    from .teklif import _belirli_urun
+    from .tur import tur_sorgusu_mu
+    from .yazilis import model_kodu_var
+    if not sorgu or len(_k(sorgu)) != len(sorgu) or _sorgu_parca_mi(sorgu):
+        return (), sorgu
+    yapi = _yapi(sorgu)
+    if yapi[0] == "telefon":
+        return (), sorgu
+    adlar, kalan = [], sorgu
+    for desen, ad in _OLCULER:
+        m = desen.search(_k(kalan))
+        if not m:
+            continue
+        yeni = re.sub(r"\s+", " ", f"{kalan[:m.start()]} {kalan[m.end():]}").strip(" -,/")
+        tur_mu = tur_sorgusu_mu(yeni)
+        if not tur_mu and (not _belirli_urun(yeni) or (ad == "{}k" and not model_kodu_var(_k(yeni))) or  # "dji mini 4k" modelin adıdır
+                           (ad == "{} inç" and yapi[0] != "bisiklet")):  # "macbook air 13 inç", "ipad 11 inç"
+            continue
+        y = _yapi(yeni)
+        ayri = y[:2] != yapi[:2] or (tur_sorgusu_mu(sorgu) and y[2] != yapi[2])
+        if ayri and not (ad == "{} inç" and yapi[0] == "bisiklet" and y[2] == yapi[2]):
+            continue
+        adlar.append(ad.format(m.group(1).replace(",", ".")))
+        if not ayri:  # scooterda "10 inç": başka ölçü yazan ilan yine elenir, yazmayan söylenir
+            kalan = yeni
+    return tuple(adlar), kalan
+
+
+# Ürünle birlikte verilen, sayılabilen parçalar
+_ADETLIK = {"batarya": r"batarya|pil|aku", "kumanda": r"kumanda", "şarj aleti": r"sarj (?:aleti|cihazi)", "hafıza kartı": r"hafiza karti?", "kol": r"kol",
+            "kordon": r"kordon|kayis", "filtre": r"filtre", "lens": r"lens|objektif"}
+_SAYI_SOZU = {"iki": 2, "cift": 2, "uc": 3, "dort": 4, "bes": 5}
+_ADET_DESEN = re.compile(rf"(?<![a-z0-9.,])(?:([2-9])|({'|'.join(_SAYI_SOZU)})|(yedek|ekstra|ilave|ek))(?: ?(?:adet|tane|x))?(?: (?:yedek|orijinal|orjinal|ekstra))? ?"
+                         rf"({'|'.join(_ADETLIK.values())})(l[iu])?(?![a-z0-9])")
+_CESIT = re.compile(r"(?<![a-z0-9])([a-z]{3,}l[iu]) (kumanda|motor|koltuk|sele)(?:l[iu])?(?![a-z0-9])")
+
+
+def adet_ayir(sorgu: str, basliklar: Tuple[str, ...] = ()) -> Tuple[Tuple[str, ...], str]:
+    """("sony a7c 2 bataryalı") → (("2 batarya",), "sony a7c"); ("dji mini 4 pro ekranlı kumanda") → (("ekranlı kumanda",), "dji mini 4 pro").
+    Adet sayısı model nesli değildir (K-98). Model kodu yazılmış aramada sayı adettir. "dji neo 2 batarya", "dji osmo action 4 batarya" gibi
+    aramada sayı modelin adı olabilir: taranan başlıklarda o numaralı model varsa parça araması olarak kalır, yoksa adettir."""
+    from .teklif import _belirli_urun
+    from .tur import tur_sorgusu_mu
+    from .yazilis import model_kodu_var
+    d = _k(sorgu or "")
+    if len(d) != len(sorgu or ""):
+        return (), sorgu
+
+    def kalan_(m, yerine=""):
+        s = re.sub(r"\s+", " ", f"{sorgu[:m.start()]} {yerine} {sorgu[m.end():]}").strip(" -,/+")
+        temiz = re.sub(r"\s+", " ", f"{sorgu[:m.start()]} {sorgu[m.end():]}").strip(" -,/+")
+        return s if (tur_sorgusu_mu(temiz) or _belirli_urun(temiz)) and not _sorgu_parca_mi(temiz) else None
+    for m in _ADET_DESEN.finditer(d):
+        rakam, soz, yedek, parca, li = m.groups()
+        ad = next(a for a, p in _ADETLIK.items() if re.fullmatch(p, parca))
+        kalan = kalan_(m, "lensli" if ad == "lens" else "")
+        if not kalan or (yedek and not li):  # "dji neo yedek batarya" parçanın kendisidir
+            continue
+        once = d[:m.start()].split()
+        # Her makinede batarya vardır, "bataryalı" ancak sayıyla anlam taşır; "dji neo 2 kumandalı", "sony a7c 2 lensli" ise modelin özelliğidir
+        sayilir = ad in ("batarya", "kol")
+        if rakam and once and not tur_sorgusu_mu(kalan) and not (sayilir and model_kodu_var(d[:m.start()].strip())):
+            seri = re.escape(once[-1])
+            numarali = sum(bool(re.search(rf"(?<![a-z0-9]){seri}[ -]?{rakam}(?![0-9])(?!\s*(?:adet|tane|{parca}))", b)) for b in basliklar)
+            yalin = sum(bool(re.search(rf"(?<![a-z0-9]){seri}(?![a-z0-9])(?!\W*\d)", b)) for b in basliklar)
+            if not basliklar or (numarali and not (sayilir and li and yalin >= 3)):
+                continue
+        n = int(rakam) if rakam else _SAYI_SOZU.get(soz)
+        return () if ad == "lens" else (f"{n} {ad}" if n else f"yedek {ad}",), kalan
+    m = _CESIT.search(d)
+    if m and m.group(1) != "uyumlu" and not any(x.fullmatch(m.group(1)) for x in _AYIR.values()):
+        kalan = kalan_(m)
+        if kalan and not re.search(r"(?<![a-z])(?:rc|controller)(?![a-z])", _k(kalan)):  # "dji rc 2 ekranlı kumanda": aranan kumandanın kendisi
+            return (f"{sorgu[m.start(1):m.end(1)]} {m.group(2)}",), kalan
+    return (), sorgu
+
+
+def somut_mu(ad: str) -> bool:
+    """Doğrulanabilir bilgi: gövde ilanlarında yazmıyorsa paket ilanındaki kanıt da sayılır ("3 bataryalı" combo)."""
+    return ad in SOMUT or bool(re.fullmatch(rf"(?:\d|yedek) (?:{'|'.join(_ADETLIK)})|\w+ kumanda", ad))
 
 
 @lru_cache(maxsize=2_000)
@@ -147,7 +253,7 @@ def tur_sozleri(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     for desen, ad in _OLCULER:
         m = desen.search(_k(kalan))
         if m:
-            adlar.append(ad.format(m.group(1)))
+            adlar.append(ad.format(m.group(1).replace(",", ".")))
             kalan = re.sub(r"\s+", " ", f"{kalan[:m.start()]} {kalan[m.end():]}").strip(" -,/")
     renksiz = set(_k(renk_ayir(kalan)[1]).split())
     ws, tut, soz = kalan.split(), [], []  # soz: art arda gelen niteleyen sözler ("uzun pilli")
@@ -173,7 +279,7 @@ def tur_sozleri(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     return tuple([w for _, w in soz] + adlar), kalan
 
 
-_BIRIM = {"volt": r"v(?:olt)?", "MP": r"(?:mp|megapiksel)", "km": r"(?:km|kilometre)", "dakika": r"(?:dk|dakika)"}
+_BIRIM = {"volt": r"v(?:olt)?", "MP": r"(?:mp|megapiksel)", "km": r"(?:km|kilometre)", "dakika": r"(?:dk|dakika)", "inç": r"(?:inch|inc|\"|''|”)", "kg": r"(?:kg|kilo)", "litre": r"(?:litre|lt|l)", "BTU": r"btu"}
 
 
 def _olcu_yaziyor(ad: str, metin: str) -> Optional[bool]:
@@ -189,8 +295,23 @@ def _olcu_yaziyor(ad: str, metin: str) -> Optional[bool]:
     m = re.fullmatch(r"([\d.]+)k", ad)
     if m:
         return bool(re.search(rf"(?<![a-z0-9.,]){re.escape(m.group(1))} ?k(?![a-z0-9])" + (r"|(?<![a-z])u(?:ltra )?hd(?![a-z])" if ad == "4k" else ""), metin))
-    m = re.fullmatch(r"([\d.,]+) (volt|MP|km|dakika)", ad)
-    return bool(re.search(rf"(?<![\d.,]){re.escape(m.group(1))} ?{_BIRIM[m.group(2)]}(?![a-z])", metin)) if m else None
+    m = re.fullmatch(r"(\d+) km/sa", ad)
+    if m:
+        return any(int(x.group(1) or x.group(2)) >= int(m.group(1)) for x in re.finditer(
+            r"(?<![\d.,])(\d{2,3}) ?(?:km ?/ ?(?:h|s)|kmh|km ?sa|km\w{0,4} hiz)|hiz\w*\W{1,3}(\d{2,3}) ?km", metin))
+    m = re.fullmatch(r"(\d|yedek) (batarya|kumanda|şarj aleti|hafıza kartı|kol|kordon|filtre)", ad)
+    if m:
+        p, en_az = _ADETLIK[m.group(2)], 2 if m.group(1) == "yedek" else int(m.group(1))
+        if en_az == 2 and re.search(rf"(?<![a-z])(?:yedek|ekstra|ilave) (?:\w+ )?(?:{p})", metin):
+            return True
+        return any(int(x.group(1) or x.group(3) or _SAYI_SOZU[x.group(2)]) >= en_az for x in re.finditer(
+            rf"(?<![a-z0-9.,])(?:([1-9])|({'|'.join(_SAYI_SOZU)}))(?: ?(?:adet|tane|x|li|lu))?(?: (?:yedek|orijinal|orjinal|ekstra))? ?(?:{p})(?!\w* ?%)|"
+            rf"(?<![a-z])(?:{p})[a-z]{{0,5}}\W{{1,3}}([1-9]) ?(?:adet|tane|x)", metin))
+    m = re.fullmatch(r"([a-z]{3,}l[iu]) (kumanda|motor|koltuk|sele)", _k(ad))
+    if m:
+        return bool(re.search(rf"(?<![a-z0-9]){m.group(1)}\W{{1,3}}{m.group(2)}", metin))
+    m = re.fullmatch(r"([\d.]+) (volt|MP|km|dakika|inç|kg|litre|BTU)", ad)
+    return bool(re.search(rf"(?<![\d.,]){re.escape(m.group(1)).replace(chr(92) + '.', '[.,]')} ?{_BIRIM[m.group(2)]}(?![a-z])", metin)) if m else None
 
 
 def _yaziyor(ad: str, metin: str) -> bool:
