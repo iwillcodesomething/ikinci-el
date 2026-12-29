@@ -2,6 +2,7 @@
 
 Her sürümün ayrıntısı docs/surumler/ altında; kararların gerekçesi docs/KARARLAR.md'de. Bu sayfa `python araclar/gunluk.py` ile üretilir.
 
+- **v2.7.4** · İstemediğinizi yazabilirsiniz: "iphone 17 pro max yurt dışı olmasın" araması yurt dışı bir telefonu öneriyordu: "olmasın" anlaşılmıyor, önündeki söz istenen özellik sayılıyordu. Artık istenmeyen olarak okunur.
 - **v2.7.3** · Bütçe, şehir, deklanşör, garanti ve pil arama kutusuna yazılabilir: "sony a7c 40 bin altı" ya da "sony a7 iii ankara" yazınca öneri çıkmıyordu; "iphone 17 pro max 50000 tl altı" ise 51.000 TL'lik ilanı öneriyordu. Artık bu sözler bütçe ve şehir olarak anlaşılır.
 - **v2.7.2** · Gözden kaçan ilanlar listede: 2.7.1'de bazı gerçek ürün ilanları listeye hiç girmiyordu: 43.000 TL'lik "Sony A7C - Smallrig Kafes" kafes satışı, 62.500 TL'lik "iPhone 17 Pro Max e SIM büyük batarya" batarya satışı sanılıyordu. Artık parça adına…
 - **v2.7.1** · Yanlış öneri düzeltmeleri: 2.7.0'da bazı aramalarda başka bir ürün öneriliyordu: "iphone 15" yazınca devir sayısı 15 olan 17 Pro Max, "iphone 17 pro max kılıf" yazınca telefonun kendisi gibi. Denetimde bulunan 9 yanlışın hepsi ürüne özel değil…

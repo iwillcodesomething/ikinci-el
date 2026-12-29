@@ -24,6 +24,7 @@ class Istek(NamedTuple):
     pil: Optional[int] = None      # en az pil sağlığı, %
     guc: Optional[int] = None      # en az güç, watt (K-95)
     guc_ust: Optional[int] = None  # en çok güç, watt
+    dis: tuple = ()                # istenmeyenler: dislama.Dis (K-96)
 
 
 def _duz(s: str) -> str:
@@ -243,7 +244,9 @@ _SOHBET = re.compile(
 def ayir(sorgu: str) -> Istek:
     """Aramayı ürün, bütçe ve şehre ayırır. Ayrılacak bir şey yoksa ya da ürün kalmıyorsa arama olduğu gibi döner."""
     ham = re.sub(r"\s+", " ", sorgu or "").strip()
-    kalan, shutter = _shutter_ayir(ham)
+    from . import dislama
+    kalan, dis = dislama.ayir(ham)  # önce: "yurt dışı olmasın", "50 bin üstü olmasın" sonraki adımlarda tersine okunmasın (K-96)
+    kalan, shutter = _shutter_ayir(kalan)
     kalan, garanti = _garanti_ayir(kalan)
     kalan, pil = _pil_ayir(kalan)
     kalan, guc, guc_ust = _guc_ayir(kalan)
@@ -259,7 +262,7 @@ def ayir(sorgu: str) -> Istek:
         kalan, cok = _yalin_tutar(kalan)
     if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
         return Istek(sorgu or "", None, None, None)
-    return Istek(kalan, cok, az, sehir, shutter, garanti, pil, guc, guc_ust)
+    return Istek(kalan, cok, az, sehir, shutter, garanti, pil, guc, guc_ust, dis)
 
 
 def urun(sorgu: str) -> str:

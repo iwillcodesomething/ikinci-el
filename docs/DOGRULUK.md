@@ -245,3 +245,21 @@ Sınırlar:
 - Scooter ilanlarının çoğunda güç yazmıyor (152 ilan); aramaya güç yazılınca seçenek azalır.
 - "xiaomi mi pro 4 350w" gibi "scooter" yazmayan aramada ürün telefon sanılabildiği için güç ayrılmaz.
 - "çocuk scooter 150w" araması çocuk ürünü olduğunu yazmayan bir scooter'ı önerebilir; güç yazılmadan da türü yazmayan ilanlar listeye giriyor.
+
+## 15. İstenmeyen özellikler (K-96, motor 22) — 2026-12-29
+| Set | 2.7.3 | Motor 22 ilk ölçüm | Bu sürümde |
+|---|---|---|---|
+| On beşinci tur (dogruluk_on_besinci.json, 33 arama) | 5/33 | 29/33 | 33/33 |
+
+**On beşinci tur bağımsızdır.** Motor donduruldu (3b248e5), 33 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi (4399be6). İkisi ("çiziksiz hatasız", "garantisiz") eski davranışı koruyan karşı örnektir. Dört yanlış vardı:
+- "hiç turuncu istemiyorum" → "hiç" aranan özellik sayıldı. Düzeltildi.
+- "sony a7 ii 28-70 olmasın" → odak aralığı istenmeyen olarak ayrılmadı, öneri çıkmadı. Düzeltildi.
+- "512 yurt dışından gelen değil" → nereden geldiği yazmayan 59.000 TL'lik ilan, bu bilginin olmadığı söylenerek önerildi; başlığında "TR" yazan ilan varken onun seçilmesi gerekirdi. Düzeltildi.
+- "drone avata hariç" → "DJI Neo (batarya 3 dolum)" önerildi. Doğru; başlığında "batarya" geçtiği için etiketim yanlıştı, düzeltildi.
+
+Eski 15 set tam doğru, ilan düzeyindeki ölçüm 247/249 kaldı.
+
+Sınırlar:
+- On beşinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- Taramalardaki ilanların çoğunda açıklama okunmamış. "çizik olmasın" gibi bir arama bu ilanlarda doğrulanamaz; öneri böyleyse söylenir.
+- Aramada iki dışlama biçimi karışınca ("a7 iii ama kit olmayan, kafesli olan") sonuç denenmedi.

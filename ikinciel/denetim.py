@@ -136,6 +136,9 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     elif ist_.get("belirsiz") and s.get("oneri"):
         ekle("bilgi", f"{ist_['belirsiz']} ilanda aradığınız bilgi ({', '.join(ist_['belirsiz_ad'])}) yazmıyor; uyduğu doğrulanmadığı "
              "için önerilmedi, listede duruyor.", None, "olcut_belirsiz")
+    if ist_.get("istenmeyen_belirsiz"):
+        ekle("uyari", f"İstemediğiniz özellik ({', '.join(ist_['istenmeyen_belirsiz'])}) için önerilen ilanda bilgi yok; "
+             "olmadığı doğrulanmadı.", "Almadan önce satıcıya sorun.", "istenmeyen_belirsiz")
     if ist_.get("konum_belirsiz"):
         ekle("uyari", f"Önerilen ilanın konumu okunamadı; aradığınız şehirde ({ist_['sehir']}) olduğu doğrulanmadı.",
              "Elden teslim için ilanı açıp konumuna bakın.", "konum_belirsiz")
