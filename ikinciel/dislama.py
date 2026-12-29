@@ -32,6 +32,7 @@ _OLUMSUZ = re.compile(
     rf"baska){_SON}")
 _DEN_BASKA = re.compile(rf"'?[dt][ae]n (?=baska{_SON})")
 _SEHIR_DISI = re.compile(rf" (?:disi|disinda|disindan) (?:olmasin|istemiyorum|olmaz){_SON}")  # "ankara dışı olmasın": Ankara istenir
+_PEKISTIR = re.compile(rf"{_BAS}(?:hic(?:bir)?|asla|kesinlikle|sakin) ")  # "hiç turuncu istemiyorum"
 _ARTIK = re.compile(rf"{_BAS}(?:renk(?:li|te|ler\w*|ten)?|rengi|olsun|olani?){_SON}")  # "rengi turuncu olmasın", "turuncu dışındaki renkler"
 _LENS_YOK = re.compile(rf"{_BAS}((?:kit )?(?:lens|objektif)\w*) yok{_SON}")
 _CIFT = re.compile(rf"{_BAS}(kutu|garanti|fatura)(?:s?[iu])? olmayan(?:lar\w*|i)? (?=(?:olmasin|istemiyorum|istemem|haric|cikmasin){_SON})")
@@ -91,6 +92,9 @@ def _bilinen(once: str, ham: str) -> Optional[Tuple[int, Optional[Dis]]]:
             en = (m.start(), Dis("ozellik", ad))
     if en:
         return en
+    m = re.search(rf"{_BAS}(\d{{2,3}} ?[-/] ?\d{{2,3}}(?: ?mm)?|\d{{2,3}} ?mm)(?: (?:lens|objektif)\w*)?$", once)
+    if m:  # "28-70 olmasın"
+        return m.start(), Dis("soz", ham[m.start(1):m.end(1)])
     m = re.search(rf"{_BAS}({'|'.join(URETICI)})(?: [\d.,/-]+ ?(?:mm)?)? (?:lens|objektif)\w*$", once)
     if m:  # "tamron lens olmasın": objektif değil, o üretici istenmiyor
         return m.start(), Dis("soz", ham[m.start(1):m.end(1)])
@@ -183,6 +187,8 @@ def ayir(sorgu: str) -> Tuple[str, Tuple[Dis, ...]]:
     ham = _yaz(_DEN_BASKA, ham, lambda m: " ")
     ham = _yaz(_SEHIR_DISI, ham, lambda m: "") if _sehir_mi(_d(ham)) else ham
     ham = _yaz(_LENS_YOK, ham, lambda m: f"{m.group(1)} olmasin")
+    if _OLUMSUZ.search(_d(ham)):
+        ham = _yaz(_PEKISTIR, ham, lambda m: "")
     dis: List[Dis] = []
     ekle: List[str] = []
     for m in list(_SIZ.finditer(_d(ham)))[::-1]:
@@ -297,6 +303,8 @@ def tasiyor(ilan: Dict, sey: Dis, sorgu: str) -> Optional[bool]:
             if ozellik.ilan_ozellikleri(ilan, ("yurt içi",)) or (ilan.get("yapilandirma") or {}).get("kayit") == "kayitli":
                 return False
             telefon = "kayit" in (ilan.get("yapilandirma") or {})
+            if telefon and re.search(r"(?<![a-z0-9])(?:tr|turkiye)(?![a-z0-9])", baslik) and not ozellik.ilan_ozellikleri(ilan, ("yurt dışı",)):
+                return False  # "17 pro max 512 TR", "… TÜRKİYE"
             var = ozellik.ilan_ozellikleri(ilan, ("yurt dışı",)) if telefon else re.search(r"yurt ?disi(?!\w* (?:degil|yok))", f"{baslik}\n{serbest}")
             return True if var else None
         if ozellik.ilan_ozellikleri(ilan, (sey.ad,)):
