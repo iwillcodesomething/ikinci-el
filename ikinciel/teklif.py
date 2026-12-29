@@ -13,12 +13,12 @@ from statistics import median
 from typing import Dict, List, Optional, Tuple
 
 from . import alanlar as alan_mod, deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
-from . import istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod
+from . import dislama as dis_mod, istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 21  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 22  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -1736,6 +1736,14 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                                               + ("|Kriteriniz: pil sağlığı" if istek.pil else ""), neden_k))
                 ele(i, neden_k)
                 continue
+        # "yurt dışı olmasın", "turuncu hariç", "kafessiz": taşıdığı bilinen ilan elenir, bilgi yazmayan kalır (K-96)
+        dis_durum = [(x, dis_mod.tasiyor(i, x, sorgu)) for x in istek.dis]
+        tasinan = [x.ad for x, v in dis_durum if v]
+        if tasinan:
+            istek_elenen += 1
+            ele(i, f"İstemediğiniz özellik: {', '.join(tasinan)}")
+            continue
+        dis_belirsiz = [x.ad for x, v in dis_durum if v is None]
         # Aramada yazılan deklanşör, garanti ya da pil ölçütü ilanda yazmıyorsa ilan listede kalır ama önerilmez (K-94)
         eksik_olcut = kriter_mod.belirsizler(maddeler, istek, i)
         if eksik_olcut:
@@ -1761,7 +1769,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
             "tur_sorgusu": tur_modu, "model_adi": i.get("kume_ad"),
             "kiyas": round(kiyas) if kiyas else None,
             "fiyat_dususu": egilim_mod.ilan_dususu(i.get("fiyat_gecmisi") or []),
-            "guven": sup["guven"], "ozellikler": ilan_ozellik, "olcut_belirsiz": eksik_olcut,
+            "guven": sup["guven"], "ozellikler": ilan_ozellik, "olcut_belirsiz": eksik_olcut, "dis_belirsiz": dis_belirsiz,
         })
 
     # Sıra: önce gövde/tek ürün (öneri en başta), sonra kit lensli setler, sonra ek lensli setler; model belirsizler sonda
@@ -1788,7 +1796,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     h_sorgu = hafiza_bul(sorgu)
     if h_sorgu and any(k.get("hafiza_gb") == h_sorgu for k in havuz):
         havuz = [k for k in havuz if k.get("hafiza_gb") == h_sorgu]
-    elif h_sorgu and (istek_elenen or istek_belirsiz or pahali) and any(i.get("hafiza_gb") == h_sorgu for i in adaylar):
+    elif h_sorgu and not istek.dis and (istek_elenen or istek_belirsiz or pahali) and any(i.get("hafiza_gb") == h_sorgu for i in adaylar):
         havuz = []  # 512 GB ilanların hepsi bütçenin üstünde: hafızası yazmayan ucuz telefon 512 GB diye önerilmez (K-93)
     if objektif and objektif.diyafram and any(obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif) for k in havuz):
         havuz = [k for k in havuz if obj_mod.diyafram_dogrulandi(k["baslik"] or "", objektif)]
@@ -1805,6 +1813,16 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                      and (not h_sorgu or k.get("hafiza_gb") in (h_sorgu, None))] or havuz
         en_cok = max(len(k["ozellikler"]) for k in havuz)
         havuz = [k for k in havuz if len(k["ozellikler"]) == en_cok]
+    if istek.dis and havuz:
+        # İstenmeyeni taşımadığı belli olan ilan varsa öneri ondan seçilir; yoksa bilginin yazmadığı söylenir (K-96)
+        # Takas, çizik gibi ek bilgilerde bunun için %20'den fazla ödenmez.
+        kimlik = dis_mod.kimlik_adlari(istek.dis)
+        en_az = min(sum(x in kimlik for x in k["dis_belirsiz"]) for k in havuz)
+        havuz = [k for k in havuz if sum(x in kimlik for x in k["dis_belirsiz"]) == en_az]
+        en_az = min(len(k["dis_belirsiz"]) for k in havuz)
+        belli = [k for k in havuz if len(k["dis_belirsiz"]) == en_az]
+        if belli[0]["fiyat"] <= 1.2 * havuz[0]["fiyat"]:
+            havuz = belli
     oneri = (havuz or [None])[0]
     if oneri and oneri["kiyas"] is None and not marka_modu:
         # Kıyas için yeterli ilan yokken puanda fiyat payı yoktur; 1 puan önde ama %20 pahalı ilan öneri oluyordu. Fiyat farkı,
@@ -1870,6 +1888,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
                        "belirsiz_ad": [ad for ad, v in (("deklanşör sayısı", istek.shutter), ("garanti süresi", istek.garanti),
                                                         ("pil sağlığı", istek.pil), ("güç (watt)", istek.guc or istek.guc_ust)) if v],
                        "oneri_yok": not oneri and not marka_modu,
+                       "istenmeyen": [x.ad for x in istek.dis], "istenmeyen_belirsiz": oneri["dis_belirsiz"] if oneri else [],
                        "konum_belirsiz": bool(istek.sehir and oneri and not oneri["konum"])}
     # Fiyatı yüzünden önerilmeyen ilan: hiç öneri yoksa ya da aranan özelliği yalnızca o yazıyorsa nedeni söylenir (K-95)
     yok_ozellik = [o for o in ozellikler if oneri and o not in oneri["ozellikler"]]

@@ -151,6 +151,8 @@ def ozet(kriterler: Dict, kat: str) -> List[str]:
         out.append(f"Fiyat en az: {int(kriterler['butce_min']):,} TL".replace(",", "."))
     if kriterler.get("garanti_min"):  # yalnızca aramada yazılır (K-94)
         out.append(f"Garanti süresi en az: {sure_adi(kriterler['garanti_min'])}")
+    if kriterler.get("istenmeyen"):  # yalnızca aramada yazılır (K-96)
+        out.append(f"İstenmeyen: {kriterler['istenmeyen']}")
     if kriterler.get("guc_min"):  # yalnızca aramada yazılır (K-95)
         out.append(f"Güç en az: {int(kriterler['guc_min'])} W")
     if kriterler.get("guc_max"):
@@ -178,6 +180,8 @@ def birlestir(kriterler: Optional[Dict], istek) -> Dict:
         k["guc_min"] = istek.guc
     if istek.guc_ust:
         k["guc_max"] = istek.guc_ust
+    if istek.dis:
+        k["istenmeyen"] = ", ".join(x.ad for x in istek.dis)
     return k
 
 
