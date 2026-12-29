@@ -308,8 +308,8 @@ def _aramayi_kaydet(sorgu: str) -> None:
 
 def _tarayici_adresleri(sorgu: str) -> Dict[str, str]:
     from .kaynaklar import _slug
-    from . import istek, kriter
-    urun = istek.urun(sorgu)  # siteye yalnızca ürün adı gider; bütçe fiyat filtresi olur (K-93)
+    from . import istek, kriter, secenek
+    urun = secenek.site_metni(sorgu)  # siteye yalnızca ürün adı gider; bütçe fiyat filtresi olur (K-93), seçeneklerin ilki aranır (K-97)
     adresler = {ad: s.format(q=quote_plus(urun), slug=quote(_slug(urun.replace("+", " plus "))))
                 for ad, s in TARAYICI_SITELERI.items()}
     # Yerel fiyat hafızası yeterliyse aksesuarlar sahibinden'in kendi fiyat filtresiyle baştan dışlanır (K-39)
@@ -429,6 +429,13 @@ def _sifir_cek(sorgu: str) -> Dict:
             json.dump(veri, f, ensure_ascii=False)
         return veri
     from .istek import urun
+    from .secenek import sorgular
+    if sorgular(sorgu):
+        veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
+                "mesaj": "Seçenekli aramada sıfır fiyatla karşılaştırma yapılmaz; tek modeli yazarak arayınca yapılır."}
+        with open(_sifir_yolu(sorgu), "w", encoding="utf-8") as f:
+            json.dump(veri, f, ensure_ascii=False)
+        return veri
     if _tur.tur_sorgusu_mu(urun(sorgu)) or _tur.marka_sorgusu_mu(urun(sorgu)):
         # "elektrikli scooter", "dji": model yok, Akakçe'nin ilk sonucu rastgele bir ürün olur (K-54)
         veri = {"durum": "atlandi", "urunler": [], "istek": 0, "zaman": datetime.now().isoformat(timespec="seconds"),
@@ -568,7 +575,7 @@ def _sonuc_paketi(sorgu: str, kaynak_durumu: List[Dict]) -> Dict:
     sifir_k = _sifir_karsilastir(sonuc, sifir, sorgu)
     sifir_egilim = _sifir_egilim_guncelle(sorgu, sifir_k)
     from . import nesil as _nesil
-    nesil_notu = None if (sonuc.get("marka_sorgusu") or sonuc.get("tur_sorgusu")) else \
+    nesil_notu = None if (sonuc.get("marka_sorgusu") or sonuc.get("tur_sorgusu") or sonuc.get("secenekler")) else \
         _nesil.notu(sorgu, ilanlar, sifir.get("arama_adlari"))
     # Açıklaması okunmamış olası birinciler (K-56): sonuç ekranında "Adayları aç" ile otomatik gezme bunlardan başlar
     olasi = set(sonuc.get("olasi_birinci_okunmadi") or [])

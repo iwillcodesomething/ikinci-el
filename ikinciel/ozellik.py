@@ -8,7 +8,7 @@ Durum sözcüğü model adının parçası değildir ve ilanı elemez. Aramadan 
 
 import re
 from functools import lru_cache
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from . import alanlar
 from .normalize import katla
@@ -115,10 +115,89 @@ def ozellik_ayir(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     return tuple(adlar), kalan
 
 
+# ---------------- tür aramasında ürünü niteleyen söz (K-97) ----------------
+_KM = r"(?:km|kilometre)(?:'?(?:lik|ye|ye kadar|den fazla))?"
+_AZ = r"(?:(?:en az|min(?:imum)?) )?"
+_OLCULER = [  # (aramadaki yazım, özelliğin adı)
+    (re.compile(rf"(?<![a-z0-9.,]){_AZ}(\d{{1,3}}) ?{_KM}(?: (?:ve )?(?:ustu|uzeri))? (?:yol )?(?:menzil\w*|gid\w+|yol\w*|surus\w*)(?![a-z0-9])"), "{} km menzil"),
+    (re.compile(rf"(?<![a-z0-9])menzil[a-z]* {_AZ}(\d{{1,3}})(?: ?{_KM})?(?: (?:ve )?(?:ustu|uzeri))?(?: olan)?(?![a-z0-9])"), "{} km menzil"),
+    (re.compile(rf"(?<![a-z0-9.,]){_AZ}(\d{{2,3}}) ?(?:kg|kilo)(?:luk|ya kadar|'?a kadar)?(?: (?:tasi\w*|kapasite\w*|yuk\w*|kaldir\w*|cek\w*))+(?![a-z0-9])"), "{} kg taşıma"),
+    (re.compile(r"(?<![a-z0-9.,])((?:4|8|2\.7|5\.[1-4])) ?k(?![a-z0-9])"), "{}k"),
+    (re.compile(r"(?<![a-z0-9.,])(\d+(?:[.,]\d+)?) ?volt(?:luk)?(?![a-z0-9])"), "{} volt"),
+    (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:mp|megapiksel)(?:li)?(?![a-z0-9])"), "{} MP"),
+    (re.compile(rf"(?<![a-z0-9.,])(\d+) ?{_KM}(?![a-z0-9])"), "{} km"),
+    (re.compile(r"(?<![a-z0-9.,])(\d+) ?(?:dk|dakika)(?:lik)?(?: \w*(?:ucus|ucan|sure)\w*)*(?![a-z0-9])"), "{} dakika"),
+]
+_NITEL_EK = re.compile(r"[a-z]{3,}(?:l[iu]k?|s[iu]z)|[a-z]{2,}(?:[aeiu]bilen|y[ae]n|iden|eken|ucan|utan|isan|olan)|[a-z]{4,}(?:[dt][ae]n)")
+_SIFAT = {"hafif", "uzun", "genis", "yuksek", "dusuk", "profesyonel", "amator", "yeni", "saglam", "modern", "sik", "kompakt", "tasinabilir", "portatif",
+          "sessiz", "buyuk", "guclu", "hizli", "dayanikli", "sade", "renkli", "farkli", "cift", "orijinal", "yerli"}
+
+
+@lru_cache(maxsize=2_000)
+def tur_sozleri(sorgu: str) -> Tuple[Tuple[str, ...], str]:
+    """("kameralı drone") → (("kameralı",), "drone"); ("elektrikli scooter 40 km menzil") → (("40 km menzil",), "elektrikli scooter").
+    Tür aramasında tanınmayan söz başlıkta aranınca bütün ilanlar eleniyordu. Yapısından nitelik olduğu belli söz (ek almış sıfat, ölçü,
+    "… için") ayrılır: yazan ilan öne geçer, yoksa söylenir. Marka ya da seri adı olabilecek söz ayrılmaz (K-97)."""
+    from .renk import renk_ayir
+    from .tur import DOLGU, NITELEYICI, TUR_KOKLERI, kok, marka, marka_sorgusu_mu, tur_sorgusu_mu
+    if not sorgu or len(_k(sorgu)) != len(sorgu) or tur_sorgusu_mu(sorgu) or marka_sorgusu_mu(sorgu):
+        return (), sorgu
+    adlar: List[str] = []
+    kalan = sorgu
+    for desen, ad in _OLCULER:
+        m = desen.search(_k(kalan))
+        if m:
+            adlar.append(ad.format(m.group(1)))
+            kalan = re.sub(r"\s+", " ", f"{kalan[:m.start()]} {kalan[m.end():]}").strip(" -,/")
+    renksiz = set(_k(renk_ayir(kalan)[1]).split())
+    ws, tut, soz = kalan.split(), [], []  # soz: art arda gelen niteleyen sözler ("uzun pilli")
+    for n, w in enumerate(ws):
+        d = _k(w).strip(".,!-")
+        icin = n + 1 < len(ws) and _k(ws[n + 1]) == "icin"
+        if d == "icin" and soz and soz[-1][0] == n - 1:
+            continue
+        if (d in DOLGU or d in ("inc", "inch", "numara", "beden", "jant", "litre", "lt", "kg", "gb", "tb") or d in NITELEYICI or d in TUR_KOKLERI or kok(d) in TUR_KOKLERI or kok(d) in NITELEYICI or marka(d) or re.search(r"\d", d) or _k(w) not in renksiz):
+            tut.append(w)
+            continue
+        if not (d in _SIFAT or _NITEL_EK.fullmatch(d) or icin):
+            return (), sorgu  # marka, seri ya da başka bir ürün adı olabilir
+        if soz and soz[-1][0] == n - 1 and _k(soz[-1][1].split()[-1]) in _SIFAT:
+            soz[-1] = (n, f"{soz[-1][1]} {w}")
+        else:
+            soz.append((n, w))
+    kalan = " ".join(tut)
+    if not (adlar or soz) or not tur_sorgusu_mu(kalan):
+        return (), sorgu
+    return tuple([w for _, w in soz] + adlar), kalan
+
+
+_BIRIM = {"volt": r"v(?:olt)?", "MP": r"(?:mp|megapiksel)", "km": r"(?:km|kilometre)", "dakika": r"(?:dk|dakika)"}
+
+
+def _olcu_yaziyor(ad: str, metin: str) -> Optional[bool]:
+    """Ölçülü özelliğin kanıtı; ad ölçülü değilse None."""
+    from .tur import menzil
+    m = re.fullmatch(r"(\d+) km menzil", ad)
+    if m:
+        return (menzil(metin) or 0) >= int(m.group(1))
+    m = re.fullmatch(r"(\d+) kg taşıma", ad)
+    if m:
+        return any(int(x.group(1) or x.group(2)) >= int(m.group(1)) for x in re.finditer(
+            r"(?<!\d)(\d{2,3}) ?(?:kg|kilo)\w{0,3}\W{1,3}(?:\w+\W+)?(?:tasi|kapasite|yuk|kadar)|(?:tasi\w*|kapasite\w*|yuk\w*)\W{1,3}(?:\w+\W+)?(\d{2,3}) ?(?:kg|kilo)", metin))
+    m = re.fullmatch(r"([\d.]+)k", ad)
+    if m:
+        return bool(re.search(rf"(?<![a-z0-9.,]){re.escape(m.group(1))} ?k(?![a-z0-9])" + (r"|(?<![a-z])u(?:ltra )?hd(?![a-z])" if ad == "4k" else ""), metin))
+    m = re.fullmatch(r"([\d.,]+) (volt|MP|km|dakika)", ad)
+    return bool(re.search(rf"(?<![\d.,]){re.escape(m.group(1))} ?{_BIRIM[m.group(2)]}(?![a-z])", metin)) if m else None
+
+
 def _yaziyor(ad: str, metin: str) -> bool:
     """Bilinen özellikte kanıt deseni; serbest sözde ("değişensiz", "pil 100") sözcüklerin yan yana geçmesi."""
     if ad in _KANIT:
         return bool(_KANIT[ad].search(metin))
+    olcu = _olcu_yaziyor(ad, metin)
+    if olcu is not None:
+        return olcu
     pil = re.fullmatch(r"(?:pil|batarya) (\d{2,3})", _k(ad))
     if pil:  # "pil 100", "%100 pil", "pil sağlığı: %100" aynı bilgidir (K-93)
         n = pil.group(1)

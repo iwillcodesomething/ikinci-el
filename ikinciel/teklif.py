@@ -13,12 +13,12 @@ from statistics import median
 from typing import Dict, List, Optional, Tuple
 
 from . import alanlar as alan_mod, deger as deger_mod, egilim as egilim_mod, kategori as kat_mod, pazarlik, renk as renk_mod, supheli, tur as tur_mod, yazilis
-from . import dislama as dis_mod, istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod
+from . import dislama as dis_mod, istek as istek_mod, objektif as obj_mod, ozellik as ozellik_mod, secenek as secenek_mod
 from .fiyat import ceyrek, istatistik
 from .normalize import SIFIR_GIBI, hafiza_bul, sifir_degil, katla, marka_bul, model_bul
 
 TABAN = 50
-MOTOR_SURUMU = 22  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
+MOTOR_SURUMU = 23  # puanlama kuralları değişince artırılır (dışa aktarımlar karşılaştırılabilsin)
 _ASCII = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 
 
@@ -527,11 +527,13 @@ def aramayi_coz(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     sorgu = istek_mod.urun(sorgu)
     sorgu = re.sub(r"(?i)%\s?(\d{2,3})\s+(pil|batarya)\w*|(pil|batarya)\w*\s+%\s?(\d{2,3})",
                    lambda m: f"pil {m.group(1) or m.group(4)}", sorgu)  # "%100 pil" = "pil 100" (K-93)
+    nitel, sorgu = ozellik_mod.tur_sozleri(sorgu)
     ilk, sade = ozellik_mod.ozellik_ayir(sorgu)
     s = yazilis.sorgu_ortak(sade)
     sonra, kalan = ozellik_mod.ozellik_ayir(s)  # rakamı sözcükle yazılmış model ("a7 üç kutulu") ancak şimdi tanınır
     if sonra:
         s = yazilis.sorgu_ortak(kalan)
+    ilk = nitel + tuple(o for o in ilk if o not in nitel)
     ozellikler = ilk + tuple(o for o in sonra if o not in ilk)
     soz, s = _serbest_soz(s)
     ozellikler += soz
@@ -1402,9 +1404,50 @@ def _log_istatistik(fiyatlar: List[float]) -> Optional[Dict]:
 def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler: Optional[Dict] = None) -> Dict:
     """Sorguya uyan ilanları puanlar; öneri, en ucuz uygun ilan ve sıralı liste döner.
     kriterler: kişinin isteğe bağlı "Benim için önemli" seçimleri (K-52); boşsa olağan puanlama."""
-    from . import kriter as kriter_mod
     # Aramada yazan bütçe ve şehir, "Benim için önemli" ölçütleri gibi uygulanır; yalnızca bu arama için (K-93)
     istek = istek_mod.ayir(sorgu)
+    secenekler = secenek_mod.ayir(istek.urun)[1]
+    if not secenekler:
+        return _degerlendir(ilanlar, sorgu, istek, en_az_kiyas, kriterler)
+    return _secenekleri_birlestir(sorgu, secenekler, [_degerlendir(ilanlar, s, istek._replace(urun=s), en_az_kiyas, kriterler) for s in secenekler])
+
+
+def _secenekleri_birlestir(sorgu: str, secenekler: Tuple[str, ...], sonuclar: List[Dict]) -> Dict:
+    """ "sony a7c veya a7 iii": her seçenek kendi ilanlarıyla kıyaslandı; en iyi önerisi olan seçenek sonucun temelidir (K-97).
+    Diğer seçeneklerin ilanları kendi puanlarıyla listeye eklenir."""
+    def sira(n):
+        o = sonuclar[n]["oneri"]
+        # Kıyası olmayan önerinin puanında fiyat payı yoktur; açıklaması okunmamış telefon da okunmuşun önüne geçmez
+        return (bool(o), bool(o and not (o.get("dogrulanmadi") and sonuclar[n]["kategori"] in kat_mod.DOGRULANMIS_ONERI)),
+                bool(o and o["kiyas"]), o["puan"] if o else len(sonuclar[n]["liste"]), -(o["fiyat"] if o else 0), -n)
+    en = max(range(len(sonuclar)), key=sira)
+    s = dict(sonuclar[en], sorgu=sorgu)
+    s["secenekler"] = [{"sorgu": q, "ilan_sayisi": r["ilan_sayisi"], "secildi": n == en and bool(r["oneri"]),
+                        "oneri": {a: r["oneri"][a] for a in ("id", "baslik", "fiyat", "puan", "kiyas", "fiyat_farki")} if r["oneri"] else None}
+                       for n, (q, r) in enumerate(zip(secenekler, sonuclar))]
+    liste = list(s["liste"])
+    var = {k["id"] for k in liste}
+    ek: List[Dict] = []
+    for n, r in enumerate(sonuclar):
+        if n != en:
+            yeni = [k for k in r["liste"] if k["id"] not in var]
+            var |= {k["id"] for k in yeni}
+            ek += yeni
+    ek.sort(key=lambda k: (k["model_belirsiz"], GRUP_SIRASI[k["grup"]], k["renk_belirsiz"], -k["puan"], k["fiyat"]))
+    bas = 1 if s["oneri"] else 0
+    s["liste"] = liste[:bas] + sorted(liste[bas:] + ek, key=lambda k: (k["model_belirsiz"], GRUP_SIRASI[k["grup"]], k["renk_belirsiz"], -k["puan"], k["fiyat"]))
+    s["ilan_sayisi"] = len(s["liste"])
+    s["elenen"] = [e for e in s["elenen"] if e["id"] not in var]
+    s["olasi_birinci_okunmadi"] = list(dict.fromkeys(x for r in [sonuclar[en]] + sonuclar for x in r["olasi_birinci_okunmadi"]))
+    s["kaynaklar"] = {}
+    for k in s["liste"]:
+        s["kaynaklar"][k["kaynak"]] = s["kaynaklar"].get(k["kaynak"], 0) + 1
+    return s
+
+
+def _degerlendir(ilanlar: List[Dict], sorgu: str, istek, en_az_kiyas: int = 3, kriterler: Optional[Dict] = None) -> Dict:
+    """Tek bir ürünün değerlendirmesi; istek: aramada yazan bütçe, şehir ve ölçütler."""
+    from . import kriter as kriter_mod
     kriterler = kriter_mod.birlestir(kriterler, istek)
     adaylar, elenen = [], []
     # Renk ve aksesuar adı modelin parçası değildir; eleme özgün sorguyla, kategori/kıyas sade sorguyla yapılır (K-88)
@@ -1412,6 +1455,9 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
     sorgu_yazilan = sorgu
     ozellikler, sorgu = aramayi_coz(sorgu)
     sorgu_ham = sorgu
+    menzil = next((int(o.split()[0]) for o in ozellikler if o.endswith(" km menzil")), None)
+    if menzil and not kriterler.get("menzil_min"):
+        kriterler = dict(kriterler, menzil_min=menzil)  # daha kısa menzil yazan ilan elenir, yazmayan kalır (K-97)
     renkler, sorgu = renk_mod.renk_ayir(sorgu or "")
     aks = aksesuar_sorgusu(sorgu)
     # "a7 iii samyang 35mm": gövde ve objektif ayrı denetlenir; kategori, kıyas ve açıklama denetimi gövdeyle yapılır (K-90)
@@ -1908,6 +1954,7 @@ def degerlendir(ilanlar: List[Dict], sorgu: str, en_az_kiyas: int = 3, kriterler
         "ozellik_yok": yok_ozellik,
         "cok_pahali": {"adet": len(pahali), **{a: en_az_pahali[a] for a in ("id", "baslik", "fiyat", "kiyas", "fiyat_farki")}} if en_az_pahali else None,
         "bilinmeyen_soz": bilinmeyen_soz,
+        "secenekler": None,  # "a7c veya a7 iii": her seçeneğin önerisi (K-97)
         "hafiza_yok": hafiza_yok,
         # Aramada yazan bütçe/şehir (K-93): ne anlaşıldı, uyan öneri yoksa kaç ilan bu yüzden elendi, konum doğrulanamadı mı
         "istek": istek_ozeti,

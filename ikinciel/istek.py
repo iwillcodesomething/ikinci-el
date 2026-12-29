@@ -73,11 +73,24 @@ def _kes(ham: str, bas: int, son: int) -> str:
     return re.sub(r"\s+", " ", f"{ham[:bas]} {ham[son:]}").strip()
 
 
+def _yalin_aralik(ham: str, s1: str, k1: Optional[str], ayrac: str, s2: str) -> bool:
+    """Para sözü olmadan yazılmış aralık: "55000-60000", "55000 60000", "55.000 - 60.000" (K-97). İki sayı da yuvarlak tutar olmalı;
+    çizgiyle en az 3.000 ("sony 6400-6600", "i5 10400-12400", "3000-3600 mhz" değil), boşlukla en az 10.000."""
+    if k1 or _TUTAR_DEGIL.search(_duz(ham)):
+        return False
+    a, b = _tutar(s1, None, "tl"), _tutar(s2, None, "tl")
+    en_az = 3_000 if ayrac.strip() else 10_000
+    return bool(a and b and a != b and min(a, b) >= en_az and max(a, b) <= 5 * min(a, b) and not a % 500 and not b % 500)
+
+
 def _butce_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
     cok = az = None
     m = _ARALIK.search(_duz(ham))
     while m:
         s1, k1, p1, ayrac, s2, k2, p2, arasi = m.groups()
+        if not (arasi or k2 or p2) and _yalin_aralik(ham, s1, k1, ayrac, s2):
+            a, b = _tutar(s1, k1, "tl"), _tutar(s2, None, "tl")
+            return _kes(ham, *m.span()), max(a, b), min(a, b)
         # "28-70", "rtx 4070 20.000 tl": yan yana iki sayı tek başına fiyat aralığı değildir
         if (arasi or k2 or p2) and (ayrac.strip() or k1 or p1):
             a, b = _tutar(s1, k1 or k2, p1 or p2), _tutar(s2, k2, p2)
@@ -221,8 +234,15 @@ _S_EK = r"(?:'?(?:d[ae]n?(?:ki)?|t[ae]n?(?:ki)?)|(?: ili| sehri)?(?: ic(?:i|inde
 _SEHIR_DESEN = re.compile(r"(?<![a-z0-9'])(" + "|".join(sorted(_SEHIR, key=len, reverse=True)) + rf")({_S_EK})?(?![a-z0-9'])")
 
 
+_SEHIR_VEYA = re.compile(rf"(?<![a-z0-9'])(?:{'|'.join(_SEHIR)}){_S_EK}?(\s*(?:,|/|\s(?:veya|veyahut|ya da|yada|ve)\s)\s*)(?=(?:{'|'.join(_SEHIR)}){_S_EK}?(?![a-z0-9']))")
+
+
 def _sehir_ayir(ham: str) -> Tuple[str, Optional[str]]:
     bulunan: List[str] = []
+    m = _SEHIR_VEYA.search(_duz(ham))
+    while m:  # "ankara veya izmir": bağlaç ürün adında kalmasın
+        ham = f"{ham[:m.start(1)]} {ham[m.end(1):]}"
+        m = _SEHIR_VEYA.search(_duz(ham))
     while True:
         m = next((m for m in _SEHIR_DESEN.finditer(_duz(ham)) if m.group(2) or m.group(1) not in _ORTAK_AD), None)
         if not m or not _kes(ham, *m.span()):
@@ -233,11 +253,17 @@ def _sehir_ayir(ham: str) -> Tuple[str, Optional[str]]:
 
 
 # ---------------- sohbet sözleri ----------------
+# Ürünü anlatmayan dilek: motor zaten en uygun ilanı arıyor. Tür aramasında ("en ucuz elektrikli scooter") tek böyle söz öneriyi yok ediyordu (K-97)
+_DILEK = (r"en (?:ucuz|uygun|hesapli|ekonomik|kaliteli|guzel|iyi|populer|cok satan|cok tercih edilen|dusuk fiyatli)(?:[iu]|(?:lar|ler)[iu]?)?(?: fiyat(?:li|a|lar\w*)?)?|"
+          r"(?:cok )?(?:uygun|ucuz|hesapli|makul|iyi) fiyat(?:li|a|tan|lar\w*)?|fiyat[ /-]performans\w*|f/p|"
+          r"fiyat(?:i|lari|lar)?(?: (?:uygun|ucuz|makul)(?: olan| olsun)?)?|hesapli|ekonomik|butce dostu|kaliteli(?: bir)?|(?:iyi|guzel)(?: bir)?(?! durum)|"
+          r"populer|cok satan(?:lar)?|baslangic (?:icin|seviyesi\w*|olarak|modeli)|(?:yeni )?baslayan(?:lar)?(?: icin)?|acemi(?:ler)?(?: icin)?|"
+          r"(?:model|cesit|ilan)leri|ilanlari|tavsiyesi?|onerilen|onerileri")
 _SOHBET = re.compile(
     r"(?<![a-z0-9'])(?:(?:satin )?alma(?:k|yi)?(?: (?:istiyorum|isterim|istiyom|dusunuyorum|planliyorum|lazim))|(?:satin )?al(?:acagim|icam|acam)|"
     r"ariyorum|ariyom|bakiyorum|istiyorum|lazim|gerekiyor|var mi(?:dir)?|bul(?:ur musun)?|"
     r"oner(?:ir misin|isi)?|goster(?:ir misin)?|(?:fiyat(?:i|lari|lar)? )?ne kadar|kac (?:para|tl|lira)|sahibinden(?:\.com|\.com'?da)?|letgo(?:'?da)?|"
-    r"butce(?:m|si)?(?: var)?|civarinda|lutfen|acil(?:en)?|bana|en iyi)(?![a-z0-9'])")
+    r"butce(?:m|si)?(?: var)?|civarinda|lutfen|acil(?:en)?|bana|" + _DILEK + r")(?![a-z0-9'])")
 
 
 @lru_cache(maxsize=2_000)
@@ -260,6 +286,8 @@ def ayir(sorgu: str) -> Istek:
     kalan = re.sub(r"^[\s,;:.–-]+|[\s,;:–?!.-]+$", "", kalan)
     if not cok and not az:
         kalan, cok = _yalin_tutar(kalan)
+    from . import secenek
+    kalan = secenek.ayir(kalan)[0]  # "ankara veya izmir", "mavi ya da gümüş" ayrılınca boşta kalan bağlaç (K-97)
     if not re.search(r"[a-zA-Z0-9]", _duz(kalan)) or kalan == ham:
         return Istek(sorgu or "", None, None, None)
     return Istek(kalan, cok, az, sehir, shutter, garanti, pil, guc, guc_ust, dis)
