@@ -273,12 +273,24 @@ _SOHBET = re.compile(
     r"butce(?:m|si)?(?: var)?|civarinda|lutfen|acil(?:en)?|bana|" + _DILEK + r")(?![a-z0-9'])")
 
 
+_E_ARAC = re.compile(r"(?<![a-z0-9])e[ -]?(?:(scooter|skuter|skoter|kick ?scooter)|(bike|bisiklet))(?![a-z0-9])")
+
+
+def _e_arac(ham: str) -> str:
+    """"e-scooter", "escooter", "ebike": elektrikli scooter ve elektrikli bisikletin kısa yazımı (K-98)."""
+    m = _E_ARAC.search(_duz(ham))
+    if not m:
+        return ham
+    on = "" if "elektrikli" in _duz(ham) else "elektrikli "
+    return f"{ham[:m.start()]}{on}{'scooter' if m.group(1) else 'bisiklet'}{ham[m.end():]}"
+
+
 @lru_cache(maxsize=2_000)
 def ayir(sorgu: str) -> Istek:
     """Aramayı ürün, bütçe ve şehre ayırır. Ayrılacak bir şey yoksa ya da ürün kalmıyorsa arama olduğu gibi döner."""
     ham = re.sub(r"\s+", " ", sorgu or "").strip()
     from . import dislama
-    kalan, dis = dislama.ayir(ham)  # önce: "yurt dışı olmasın", "50 bin üstü olmasın" sonraki adımlarda tersine okunmasın (K-96)
+    kalan, dis = dislama.ayir(_e_arac(ham))  # önce: "yurt dışı olmasın", "50 bin üstü olmasın" sonraki adımlarda tersine okunmasın (K-96)
     kalan, shutter = _shutter_ayir(kalan)
     kalan, garanti = _garanti_ayir(kalan)
     kalan, pil = _pil_ayir(kalan)

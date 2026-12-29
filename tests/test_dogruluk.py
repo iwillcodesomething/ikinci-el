@@ -133,6 +133,12 @@ class DurumOlcutuSeti(unittest.TestCase):
         self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 21)
 
+    def test_on_yedinci_set(self):
+        # Adet, ölçü, e-scooter yazımı; motor 24 dondurulduktan sonra yazıldı, ilk ölçüm 14/18 (motor 23: 2/18) (K-98)
+        r = dogruluk.olc("dogruluk_on_yedinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 18)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):

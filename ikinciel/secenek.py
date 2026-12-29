@@ -177,8 +177,15 @@ def sorgular(sorgu: str) -> Tuple[str, ...]:
 
 
 def site_metni(sorgu: str) -> str:
-    """Siteye giden arama: siteler "veya" bilmez, ilk seçenek aranır. Tür aramasındaki nitelikler ("100 kg taşıyan") de gitmez; başlıkta geçmez."""
+    """Siteye giden arama: siteler "veya" bilmez, ilk seçenek aranır. Tür aramasındaki nitelikler ("100 kg taşıyan"), ölçü ve
+    adet ("2 bataryalı") de gitmez; başlıkta pek geçmez."""
+    from .kategori import kategori_bul
     from .istek import urun
-    from .ozellik import tur_sozleri
+    from .ozellik import adet_ayir, olculer, tur_sozleri
     s = sorgular(sorgu)
-    return tur_sozleri(s[0] if s else urun(sorgu))[1]
+    metin = adet_ayir(s[0] if s else urun(sorgu))[1]
+    olcu, sade = olculer(metin)
+    # "9 kg çamaşır makinesi", "12000 btu klima", "18v matkap": ev aletinde ölçü ürünün adıdır, başlıkta yazar
+    if olcu and (kategori_bul(metin) == "bisiklet" or not any(re.search(r" (?:kg|litre|BTU|volt|inç)$", o) for o in olcu)):
+        metin = sade
+    return tur_sozleri(metin)[1]

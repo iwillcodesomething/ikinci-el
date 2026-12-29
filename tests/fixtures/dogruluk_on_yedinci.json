@@ -1,0 +1,23 @@
+{
+ "aciklama": "On yedinci tur (2026-12-29): adet, ölçü ve e-scooter yazımı. Motor 24 dondurulup commit'lendikten sonra, motor bu aramalarda çalıştırılmadan ham ilan metinlerinden yazıldı (K-98).",
+ "vakalar": [
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 2 bataryalı", "kabul": ["488a5e", "a21d0b", "eabb09", "0739bc", "e8022b"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 dört bataryalı", "kabul": ["488a5e"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 4 bataryalı", "kabul": ["e9ccf3"]},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c yedek bataryalı", "kabul": ["ad4c04"], "not": "Ölçümden SONRA daraltılan etiket: 95d59e yalnızca bir batarya veriyor, yedek değil"},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a6400 24 megapiksel", "model": "6400", "degil": ["kafes", "cage"], "fiyat_min": 27000, "fiyat_max": 36500},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7 iii 4k", "model": "a ?7 ?(iii|3)", "degil": ["kafes seti", "uyumlu"], "fiyat_min": 28000, "fiyat_max": 46000},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji avata 2 3 pilli", "kabul": ["448308", "f6c333"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 4 3 bataryalı", "kabul": ["18b4b9"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo 2 ekranlı kumandalı", "kabul": ["258ef4"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji flip çift bataryalı", "kabul": ["fcd971", "f78594"], "uyari": "2 batarya"},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji neo 2 1 yedek batarya", "kabul": ["da7974"]},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "elektrikli scooter 35 km/h", "kabul": ["abddfc"]},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "xiaomi e-scooter 25 km hız", "kabul": ["14aab5"]},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "escooter 10 bin altı", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 10000},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "elektrikli scooter 8 inç", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "8 inc"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "48v elektrikli scooter", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "48 volt"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "elektrikli scooter 20 kg ağırlık", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "20 kg"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "çift bataryalı elektrikli scooter", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "2 batarya"}
+ ]
+}

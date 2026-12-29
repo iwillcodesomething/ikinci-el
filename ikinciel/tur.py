@@ -445,7 +445,7 @@ ALT_TURLER = [
         ("cocuk", "çocuk scooterı",
          COCUK[2] + r"|\bcorby\b|globber|\brazor\b|\bmicro (mini|maxi)\b|\bc2( lite)?\b|ov-?kx|ev06c|gotrax cx|"
                     r"ride ?55|simate|jetson|aero g6|\bg2l\b|power ?core|power a2|\be9[05]\b|jetrider|"
-                    r"\b(80|90|100|120|130|150)\s*w(att)?\b|\b(4|5|6)\.?5?\s*(inc|inch|\")", COCUK[3]),
+                    r"\b(80|90|100|120|130|150)\s*w(att)?\b|(?<![\d.,])(4|5|6)(?:[.,]?5)?\s*(inc|inch|\")", COCUK[3]),
         ("motosiklet", "elektrikli motosiklet / moped",
          r"motosiklet|motorsiklet|\bmoped\b|\bvsm\b|plakali|ruhsatli|noter", r"elektrikli motosiklet"),
         ("bisiklet", "elektrikli bisiklet", r"\bbisiklet\w*\b(?!.*scooter)", r""),

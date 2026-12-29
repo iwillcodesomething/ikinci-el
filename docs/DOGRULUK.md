@@ -281,3 +281,21 @@ Sınırlar:
 - On altıncı turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
 - "en ucuz iphone", "iphone" gibi yalnızca marka araması sayılır: tek öneri yerine modele göre liste verilir.
 - "titan drone" gibi marka ya da seri adı olabilecek tanınmayan söz ayrılmaz; ilan yoksa öneri yapılmaz ve hangi sözün geçmediği söylenir.
+
+## 17. Adet, ölçü ve "e-scooter" yazımı (K-98, motor 24) — 2026-12-29
+| Set | Motor 23 | Motor 24 ilk ölçüm | Bu sürümde |
+|---|---|---|---|
+| On yedinci tur (dogruluk_on_yedinci.json, 18 arama) | 2/18 | 14/18 | 18/18 |
+
+**On yedinci tur bağımsızdır.** Motor donduruldu (171a0a7), 18 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi (9b025ad). Dört yanlış vardı, dördü de düzeltildi:
+- "sony a7c yedek bataryalı" → ilandaki "2x fz100 batarya" yazımı kanıt sayılmadı. Bu aramanın etiketi de daraltıldı: kabul edilen iki ilandan biri tek batarya veriyordu.
+- "sony a7 iii 4k" → 4K yazan 50.000 TL'lik ilan önerildi; 4K bu modelin bütün ilanlarında ortaktır.
+- "dji neo 2 1 yedek batarya" → "1 yedek" okunmadı.
+- "elektrikli scooter 20 kg ağırlık" → "ağırlık" sözü öneriyi yok etti.
+
+Eski 17 set tam doğru, ilan düzeyindeki ölçüm 247/249 kaldı.
+
+Sınırlar:
+- On yedinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- Scooter ilanlarının çoğunda teker ölçüsü, ağırlık ve hız yazmıyor; öneri böyleyse söylenir.
+- "dji neo 2 batarya" hem parça hem adet okunabilir; taramada Neo 2 ilanı varsa parça araması sayılır.
