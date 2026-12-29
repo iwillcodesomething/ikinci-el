@@ -76,7 +76,7 @@ def _kes(ham: str, bas: int, son: int) -> str:
 def _yalin_aralik(ham: str, s1: str, k1: Optional[str], ayrac: str, s2: str) -> bool:
     """Para sözü olmadan yazılmış aralık: "55000-60000", "55000 60000", "55.000 - 60.000" (K-97). İki sayı da yuvarlak tutar olmalı;
     çizgiyle en az 3.000 ("sony 6400-6600", "i5 10400-12400", "3000-3600 mhz" değil), boşlukla en az 10.000."""
-    if k1 or _TUTAR_DEGIL.search(_duz(ham)):
+    if k1 or _tutar_olamaz(_duz(ham)):
         return False
     a, b = _tutar(s1, None, "tl"), _tutar(s2, None, "tl")
     en_az = 3_000 if ayrac.strip() else 10_000
@@ -117,7 +117,14 @@ def _butce_ayir(ham: str) -> Tuple[str, Optional[int], Optional[int]]:
 
 
 # Sayının tutar değil kapasite, ayar ya da güç olduğu ürünler: "anker powerbank 20.000", "vestel klima 12000", "18k altın kolye"
-_TUTAR_DEGIL = re.compile(r"(?<![a-z])(?:power ?bank|klima|altin|gumus|gold|projeksiyon|jenerator|lumen|tasinabilir sarj)")
+_TUTAR_DEGIL = re.compile(r"(?<![a-z])(?:power ?bank|klima|projeksiyon|jenerator|lumen|tasinabilir sarj)")
+_MADEN = re.compile(r"(?<![a-z])(?:altin|gumus|gold)")
+
+
+def _tutar_olamaz(d: str) -> bool:
+    """d: katlanmış arama. "gümüş" ve "altın" markalı üründe renktir ("iphone 17 pro max gümüş 60000"), kolyede ağırlık ve ayar taşır (K-97)."""
+    from .tur import marka
+    return bool(_TUTAR_DEGIL.search(d) or (_MADEN.search(d) and not marka(d)))
 
 
 # ---------------- ürünün durumu: deklanşör, garanti süresi, pil (K-94) ----------------
@@ -209,7 +216,7 @@ def _yalin_tutar(ham: str) -> Tuple[str, Optional[int]]:
     Noktalı binlik en az 2.000; "k" en az 15 ("4k", "8k", "12k" görüntü boyutudur); yalın sayı aramanın sonunda, en az 10.000,
     bine tam bölünüyor ve kalan bölümde model numarası varsa ("rtx 4070", "i5 12500", "rolex 126610" tutar değildir)."""
     d = _duz(ham)
-    if _TUTAR_DEGIL.search(d):
+    if _tutar_olamaz(d):
         return ham, None
     for m in _YALIN.finditer(d):
         sayi, kat, _ = m.groups()
@@ -257,7 +264,7 @@ def _sehir_ayir(ham: str) -> Tuple[str, Optional[str]]:
 _DILEK = (r"en (?:ucuz|uygun|hesapli|ekonomik|kaliteli|guzel|iyi|populer|cok satan|cok tercih edilen|dusuk fiyatli)(?:[iu]|(?:lar|ler)[iu]?)?(?: fiyat(?:li|a|lar\w*)?)?|"
           r"(?:cok )?(?:uygun|ucuz|hesapli|makul|iyi) fiyat(?:li|a|tan|lar\w*)?|fiyat[ /-]performans\w*|f/p|"
           r"fiyat(?:i|lari|lar)?(?: (?:uygun|ucuz|makul)(?: olan| olsun)?)?|hesapli|ekonomik|butce dostu|kaliteli(?: bir)?|(?:iyi|guzel)(?: bir)?(?! durum)|"
-          r"populer|cok satan(?:lar)?|baslangic (?:icin|seviyesi\w*|olarak|modeli)|(?:yeni )?baslayan(?:lar)?(?: icin)?|acemi(?:ler)?(?: icin)?|"
+          r"(?:(?:ucuz|uygun|temiz) )?bir(?: adet| tane)?(?! (?:ay|yil|hafta|gun|kez|kere|sahip\w*|el)(?![a-z]))|populer|cok satan(?:lar)?|baslangic (?:icin|seviyesi\w*|olarak|modeli)|(?:yeni )?baslayan(?:lar)?(?: icin)?|acemi(?:ler)?(?: icin)?|"
           r"(?:model|cesit|ilan)leri|ilanlari|tavsiyesi?|onerilen|onerileri")
 _SOHBET = re.compile(
     r"(?<![a-z0-9'])(?:(?:satin )?alma(?:k|yi)?(?: (?:istiyorum|isterim|istiyom|dusunuyorum|planliyorum|lazim))|(?:satin )?al(?:acagim|icam|acam)|"

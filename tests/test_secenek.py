@@ -22,7 +22,7 @@ def tara(dosya, sorgu):
 class Dilek(unittest.TestCase):
     def test_urunu_anlatmayan_soz(self):
         for y in ("en ucuz {}", "{} en ucuz", "uygun fiyatlı {}", "{} fiyatları", "kaliteli {}", "en uygun fiyatlı {}", "fiyat performans {}",
-                  "başlangıç için {}", "yeni başlayanlar için {}", "ekonomik {}", "çok satan {}", "{} modelleri"):
+                  "başlangıç için {}", "yeni başlayanlar için {}", "ekonomik {}", "çok satan {}", "{} modelleri", "ucuz bir {}"):
             for u in ("elektrikli scooter", "sony a7c", I17, "bulaşık makinesi"):
                 self.assertEqual(istek.ayir(y.format(u)).urun, u, y)
         self.assertIn("iyi durumda", istek.ayir(f"iyi durumda {I17}").urun)
@@ -43,6 +43,7 @@ class Nitelik(unittest.TestCase):
                             ("menzili en az 40 km olan elektrikli scooter", (("40 km menzil",), "elektrikli scooter")),
                             ("elektrikli scooter 100 kg taşıyan", (("100 kg taşıma",), "elektrikli scooter")),
                             ("uzun menzilli elektrikli scooter", (("uzun menzilli",), "elektrikli scooter")),
+                            ("video çekimi için kamera", (("video çekimi",), "kamera")),
                             ("öğrenci için laptop", (("öğrenci",), "laptop"))):
             self.assertEqual(teklif.aramayi_coz(a), beklenen, a)
 
@@ -71,9 +72,10 @@ class Aralik(unittest.TestCase):
             i = istek.ayir(f"{I17} {y}")
             self.assertEqual((i.urun, i.en_az, i.en_cok), (I17, 55000, 60000), y)
         self.assertEqual(istek.ayir("elektrikli scooter 5000-10000")[:3], ("elektrikli scooter", 10000, 5000))
+        self.assertEqual(istek.ayir(f"{I17} 60000-70000 gümüş")[:3], (f"{I17} gümüş", 70000, 60000))
 
     def test_aralik_olmayan(self):
-        for a in ("sony 6400-6600", "rtx 4070-4080", "i5 10400-12400 işlemci", "canon 24-70", "powerbank 10000-20000", "sony a7 iii 28-70"):
+        for a in ("sony 6400-6600", "rtx 4070-4080", "i5 10400-12400 işlemci", "canon 24-70", "powerbank 10000-20000", "18k altın kolye 12000-15000", "sony a7 iii 28-70"):
             self.assertEqual(istek.ayir(a)[:3], (a, None, None), a)
 
     def test_oneri_aralikta(self):

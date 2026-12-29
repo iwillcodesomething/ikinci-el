@@ -5,7 +5,7 @@
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 52.000-58.000", "model": "17", "fiyat_min": 52000, "fiyat_max": 58000},
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 60000-70000 gümüş", "kabul": ["f6f27d", "4a2780", "24dfa9", "0fada0", "aac3f1", "ff751a", "715474", "754a16"]},
   {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 512 veya 1 tb", "model": "512|1 ?tb", "degil": ["yurt disi", "yd", "256"], "fiyat_min": 55000, "fiyat_max": 85000},
-  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max beyaz veya turuncu", "model": "beyaz|gumus|silver|turuncu|orange", "degil": ["yurt disi"], "fiyat_min": 45000, "fiyat_max": 70000},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max beyaz veya turuncu", "model": "beyaz|gumus|silver|turuncu|orange|256 gb karta 3 taksit", "not": "Ölçümden SONRA düzeltilen etiket: bu ilanın başlığında renk yok, özellik tablosunda Turuncu yazıyor", "degil": ["yurt disi"], "fiyat_min": 45000, "fiyat_max": 70000},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 35000-42000", "model": "a ?7 ?-?c", "degil": ["ii", "c2", "kafes", "cage"], "fiyat_min": 35000, "fiyat_max": 42000},
   {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c veya sony a7c ii", "model": "a ?7 ?-?c", "degil": ["kafes", "cage"], "fiyat_min": 35000, "fiyat_max": 43000},
   {"dosya": "sony_yedek_8.json", "sorgu": "ucuz bir fotoğraf makinesi", "model": "sony|a7|a6|canon|nikon|fuji", "degil": ["kafes", "cage", "sarj", "adaptor"], "fiyat_min": 5000, "fiyat_max": 45000},

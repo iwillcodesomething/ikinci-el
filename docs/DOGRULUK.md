@@ -263,3 +263,21 @@ Sınırlar:
 - On beşinci turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
 - Taramalardaki ilanların çoğunda açıklama okunmamış. "çizik olmasın" gibi bir arama bu ilanlarda doğrulanamaz; öneri böyleyse söylenir.
 - Aramada iki dışlama biçimi karışınca ("a7 iii ama kit olmayan, kafesli olan") sonuç denenmedi.
+
+## 16. Olağan arama sözleri, fiyat aralığı ve seçenekli arama (K-97, motor 23) — 2026-12-29
+| Set | Motor 22 | Motor 23 ilk ölçüm | Bu sürümde |
+|---|---|---|---|
+| On altıncı tur (dogruluk_on_altinci.json, 21 arama) | 4/21 | 17/21 | 21/21 |
+
+**On altıncı tur bağımsızdır.** Motor donduruldu (3e66cd0), 21 arama ve cevapları motor çalıştırılmadan yazılıp commit'lendi (94aeb1d). Bu dört taramada kullanılmamış arama azaldığı için set küçük tutuldu. Dört yanlış vardı:
+- "60000-70000 gümüş" → "gümüş" maden sanıldı, aralık okunmadı. Düzeltildi.
+- "ucuz bir fotoğraf makinesi" → "bir" sözü öneriyi yok etti. Düzeltildi.
+- "video çekimi için kamera" → iki sözcüklü amaç tanınmadı. Düzeltildi.
+- "beyaz veya turuncu" → önerilen ilanın başlığında renk yok, tablosunda "Turuncu" yazıyor. Öneri doğru, etiketim yanlıştı, düzeltildi.
+
+Eski 16 set tam doğru, ilan düzeyindeki ölçüm 247/249 kaldı.
+
+Sınırlar:
+- On altıncı turdan sonraki düzeltmeler bağımsız olarak ölçülmedi.
+- "en ucuz iphone", "iphone" gibi yalnızca marka araması sayılır: tek öneri yerine modele göre liste verilir.
+- "titan drone" gibi marka ya da seri adı olabilecek tanınmayan söz ayrılmaz; ilan yoksa öneri yapılmaz ve hangi sözün geçmediği söylenir.

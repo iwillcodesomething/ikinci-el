@@ -153,15 +153,17 @@ def tur_sozleri(sorgu: str) -> Tuple[Tuple[str, ...], str]:
     ws, tut, soz = kalan.split(), [], []  # soz: art arda gelen niteleyen sözler ("uzun pilli")
     for n, w in enumerate(ws):
         d = _k(w).strip(".,!-")
-        icin = n + 1 < len(ws) and _k(ws[n + 1]) == "icin"
+        sonra = [_k(x) for x in ws[n + 1:n + 3]]
+        icin = sonra[:1] == ["icin"]
+        ikili = sonra[1:] == ["icin"] and re.fullmatch(r"[a-z]{3,}[iu]", sonra[0])  # "video çekimi için kamera"
         if d == "icin" and soz and soz[-1][0] == n - 1:
             continue
         if (d in DOLGU or d in ("inc", "inch", "numara", "beden", "jant", "litre", "lt", "kg", "gb", "tb") or d in NITELEYICI or d in TUR_KOKLERI or kok(d) in TUR_KOKLERI or kok(d) in NITELEYICI or marka(d) or re.search(r"\d", d) or _k(w) not in renksiz):
             tut.append(w)
             continue
-        if not (d in _SIFAT or _NITEL_EK.fullmatch(d) or icin):
+        if not (d in _SIFAT or _NITEL_EK.fullmatch(d) or icin or ikili):
             return (), sorgu  # marka, seri ya da başka bir ürün adı olabilir
-        if soz and soz[-1][0] == n - 1 and _k(soz[-1][1].split()[-1]) in _SIFAT:
+        if soz and soz[-1][0] == n - 1 and (icin or _k(soz[-1][1].split()[-1]) in _SIFAT):
             soz[-1] = (n, f"{soz[-1][1]} {w}")
         else:
             soz.append((n, w))
