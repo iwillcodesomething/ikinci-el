@@ -1,0 +1,26 @@
+{
+ "aciklama": "On altıncı tur (2026-12-29): ürünü anlatmayan söz, fiyat aralığı ve seçenekli arama. Motor 23 dondurulup commit'lendikten sonra, motor bu aramalarda çalıştırılmadan ham ilan metinlerinden yazıldı (K-97).",
+ "vakalar": [
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "ucuz iphone 17 pro max almak istiyorum", "model": "17", "fiyat_min": 45000, "fiyat_max": 70000},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 52.000-58.000", "model": "17", "fiyat_min": 52000, "fiyat_max": 58000},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 60000-70000 gümüş", "kabul": ["f6f27d", "4a2780", "24dfa9", "0fada0", "aac3f1", "ff751a", "715474", "754a16"]},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max 512 veya 1 tb", "model": "512|1 ?tb", "degil": ["yurt disi", "yd", "256"], "fiyat_min": 55000, "fiyat_max": 85000},
+  {"dosya": "iphone17promax_disa_aktarim_2.json", "sorgu": "iphone 17 pro max beyaz veya turuncu", "model": "beyaz|gumus|silver|turuncu|orange", "degil": ["yurt disi"], "fiyat_min": 45000, "fiyat_max": 70000},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c 35000-42000", "model": "a ?7 ?-?c", "degil": ["ii", "c2", "kafes", "cage"], "fiyat_min": 35000, "fiyat_max": 42000},
+  {"dosya": "sony_yedek_8.json", "sorgu": "sony a7c veya sony a7c ii", "model": "a ?7 ?-?c", "degil": ["kafes", "cage"], "fiyat_min": 35000, "fiyat_max": 43000},
+  {"dosya": "sony_yedek_8.json", "sorgu": "ucuz bir fotoğraf makinesi", "model": "sony|a7|a6|canon|nikon|fuji", "degil": ["kafes", "cage", "sarj", "adaptor"], "fiyat_min": 5000, "fiyat_max": 45000},
+  {"dosya": "sony_yedek_8.json", "sorgu": "video çekimi için kamera", "model": "sony|a7|a6|canon|nikon|fuji", "degil": ["kafes", "cage", "sarj", "adaptor"], "fiyat_min": 5000, "fiyat_max": 45000},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo action 4 veya action 5 pro", "kabul": ["b2fd6b", "978579", "168b37", "e9ee8d", "51e536", "70fc6d"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji avata 2 ya da neo 2", "kabul": ["2a8f93", "dfdbf4", "d6e593", "648d5c", "d0c53a"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "en kaliteli drone", "model": "neo|mini|flip|avata|mavic|air ?\\d|lito|phantom|inspire", "degil": ["osmo", "pocket", "goggles", "gozlu", "rc 2 neo", "orijinal batarya", "neo 2 batarya", "plus batarya", "pervane", "alici", "gimbal", "kiral", "batarya seti"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "çocuklar için drone", "model": "neo|mini|flip|avata|mavic|air ?\\d|lito|phantom|inspire", "degil": ["osmo", "pocket", "goggles", "gozlu", "rc 2 neo", "orijinal batarya", "neo 2 batarya", "plus batarya", "pervane", "alici", "gimbal", "kiral", "batarya seti"]},
+  {"dosya": "dji_disa_aktarim.json", "sorgu": "dji osmo pocket 3 15000-20000", "model": "pocket 3", "degil": ["aksesuar", "kilif"], "fiyat_min": 15000, "fiyat_max": 20000},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "elektrikli scooter 8000-12000", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 8000, "fiyat_max": 12000},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "hızlı elektrikli scooter", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "150 kg taşıyan elektrikli scooter", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "150 kg"},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "scooter kugoo veya xiaomi", "model": "kugoo|xiaomi", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard", "yedek", "bakimlik"], "fiyat_min": 5500, "fiyat_max": 10500},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "en uygun xiaomi scooter", "model": "xiaomi", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard", "yedek", "bakimlik"], "fiyat_min": 5500, "fiyat_max": 10500},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "onvo ya da rks elektrikli scooter", "kabul": ["4775b4", "f7da9e", "8a5bdb", "acf500", "99b7cc", "617efe", "0a28ac", "e74518"]},
+  {"dosya": "elektrikli_scooter_disa_aktarim.json", "sorgu": "çift motorlu elektrikli scooter", "model": "scooter|skoter", "degil": ["cocuk", "sarj", "motor seti", "beyin", "adaptor", "batarya", "motoru", "kit", "aku", "hoverboard"], "fiyat_min": 5000, "fiyat_max": 16000, "uyari": "cift motorlu"}
+ ]
+}
