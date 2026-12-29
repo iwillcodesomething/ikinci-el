@@ -142,6 +142,11 @@ def oz_denetim(s: Dict, ist: Dict, sifir_k: Optional[Dict], teshis: Optional[Dic
     if ist_.get("konum_belirsiz"):
         ekle("uyari", f"Önerilen ilanın konumu okunamadı; aradığınız şehirde ({ist_['sehir']}) olduğu doğrulanmadı.",
              "Elden teslim için ilanı açıp konumuna bakın.", "konum_belirsiz")
+    if s.get("secenekler"):
+        from .teklif import tl_bicim
+        ekle("bilgi", "Seçenekler ayrı ayrı, her biri kendi ilanlarıyla kıyaslandı. " + "; ".join(
+            f"{x['sorgu']}: " + (f"{tl_bicim(x['oneri']['fiyat'])} ({x['oneri']['puan']} puan)" if x["oneri"] else "öneri yok") for x in s["secenekler"]) + ".",
+             f"Siteler \"veya\" ile aramaz; yalnızca \"{s['secenekler'][0]['sorgu']}\" aranır. Diğerini de ayrıca aratın, ilanları burada birleşir.", "secenek")
     if not s.get("liste"):
         ekle("bilgi", "Henüz uygun ilan yok.", "sahibinden'i uygulama içinde açıp aramayı gezin.", "ilan_yok")
         return d

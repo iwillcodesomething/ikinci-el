@@ -279,4 +279,4 @@ Ekrem (ana kanaldan): "olabildiğince iş yapsınlar", "vları gerekirse beni be
 - 2.7.1: denetimde bulunan 9 yanlış öneri giderildi; iki yeni turda ilk ölçüm 43/49 ve 30/36 (K-88).
 - 2.7.2: parça adı, bozuk yazım ya da komşu kategori yüzünden elenen gerçek ilanlar listeye alındı (K-92).
 - 2.7.3: arama kutusuna yazılan bütçe, şehir ve sohbet sözleri ölçüt olarak anlaşılır (K-93). Deklanşör, garanti süresi ve pil yüzdesi de (K-94). Kıyasının %50'den fazla üstündeki ilan önerilmez, tanınmayan söz ilanları elemez, yazılan motor gücü denetlenir (K-95).
-- 2.7.4: "olmasın", "hariç", "istemiyorum", "kafessiz" gibi sözler istenmeyeni anlatır; onu taşıyan ilan önerilmez (K-96).
+- 2.7.4: "olmasın", "hariç", "istemiyorum", "kafessiz" gibi sözler istenmeyeni anlatır; onu taşıyan ilan önerilmez (K-96). "en ucuz", "kameralı" gibi sözler öneriyi yok etmez, fiyat aralığı ve "veya" okunur (K-97).

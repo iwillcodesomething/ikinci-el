@@ -127,6 +127,12 @@ class DurumOlcutuSeti(unittest.TestCase):
         self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
         self.assertGreaterEqual(r["vaka"], 33)
 
+    def test_on_altinci_set(self):
+        # Ürünü anlatmayan söz, fiyat aralığı, seçenekli arama; motor 23 dondurulduktan sonra yazıldı, ilk ölçüm 17/21 (motor 22: 4/21) (K-97)
+        r = dogruluk.olc("dogruluk_on_altinci.json")
+        self.assertEqual([f"{x['sorgu']}: {x['oneri']} {x['hatalar']}" for x in r["sonuclar"] if not x["dogru"]], [])
+        self.assertGreaterEqual(r["vaka"], 21)
+
 
 class NedenlerTest(unittest.TestCase):
     def test_cok_secenekli_hafiza(self):
